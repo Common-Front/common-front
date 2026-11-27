@@ -1,0 +1,167 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// All tunable policy lives here so it can be reviewed in one place.
+// Every value can be overridden by an environment variable of the same name.
+
+const num = (name, dflt) => {
+  const v = process.env[name];
+  return v === undefined ? dflt : Number(v);
+};
+
+export const config = {
+  PORT: num('PORT', 8080),
+  DATA_DIR: process.env.DATA_DIR || new URL('../data/', import.meta.url).pathname,
+
+  // ---- Deployment identity -------------------------------------------------
+  PUBLIC_ORIGIN: process.env.PUBLIC_ORIGIN || 'https://commonfront.app',
+  CONTACT_ADMIN: process.env.CONTACT_ADMIN || 'admin@commonfront.app',
+  CONTACT_LEGAL: process.env.CONTACT_LEGAL || 'legal@commonfront.app',
+  CONTACT_PRESS: process.env.CONTACT_PRESS || 'pr@commonfront.app',
+
+  // ---- Coverage area ----------------------------------------------------------
+  // Hagerstown and Frederick west/north, Baltimore east, Northern Virginia south.
+  // "south,west,north,east" in degrees. Reports outside are refused politely.
+  SERVICE_AREA: (process.env.SERVICE_AREA || '38.40,-78.25,39.80,-76.30').split(',').map(Number),
+  SERVICE_AREA_NAME: process.env.SERVICE_AREA_NAME || 'the Washington–Baltimore region (Hagerstown and Frederick to Baltimore, DC and Northern Virginia)',
+  SERVICE_JURISDICTIONS: (process.env.SERVICE_JURISDICTIONS || 'US-DC,US-MD,US-VA,US-WV,US-PA').split(','),
+
+  // ---- Conservative defaults until a lawyer has reviewed the deployment --------
+  // Publishing even redacted photos carries privacy and copyright risk. Off by default.
+  PUBLISH_IMAGES: process.env.PUBLISH_IMAGES === '1',
+
+  // 32-byte master key (hex) used to wrap per-file evidence keys. REQUIRED in production.
+  MASTER_KEY_HEX: process.env.MASTER_KEY_HEX || '',
+
+  // ---- Location coarsening -------------------------------------------------
+  // Geohash precision stored for reports (6 ≈ 1.2 km x 0.6 km cell).
+  REPORT_GEOHASH_PRECISION: num('REPORT_GEOHASH_PRECISION', 6),
+  // Geohash precision shown publicly (5 ≈ 4.9 km x 4.9 km cell).
+  PUBLIC_GEOHASH_PRECISION: num('PUBLIC_GEOHASH_PRECISION', 5),
+  // Incident times are stored rounded to this many minutes.
+  TIME_ROUNDING_MINUTES: num('TIME_ROUNDING_MINUTES', 15),
+
+  // ---- Publication ----------------------------------------------------------
+  // Minimum delay between the incident and public visibility. This is what makes
+  // the public map historical documentation rather than an operational alert feed.
+  PUBLISH_DELAY_HOURS: num('PUBLISH_DELAY_HOURS', 24),
+  // Corroboration window: other firsthand reports within this many hours and the
+  // same or adjacent cell count as candidate corroboration.
+  CORROBORATION_WINDOW_HOURS: num('CORROBORATION_WINDOW_HOURS', 3),
+
+  // ---- Real-time alerts -------------------------------------------------------
+  // Alerts are a separate, ephemeral channel from the delayed public record.
+  ALERT_CELL_PRECISION: num('ALERT_CELL_PRECISION', 5),          // ≈4.9 km cells
+  ALERT_WINDOW_MINUTES: num('ALERT_WINDOW_MINUTES', 30),         // reports this close in time merge
+  ALERT_MIN_REPORTS: num('ALERT_MIN_REPORTS', 2),                // independent reports to auto-alert
+  ALERT_MAX_REPORT_AGE_MINUTES: num('ALERT_MAX_REPORT_AGE_MINUTES', 60), // older reports never alert
+  ALERT_TTL_MINUTES: num('ALERT_TTL_MINUTES', 120),              // alerts disappear after this
+  // Push subscriptions are filed under a very coarse region (3 ≈ 156 km cells) so the
+  // server never learns which neighbourhood a subscriber watches. The device filters finely.
+  PUSH_REGION_PRECISION: num('PUSH_REGION_PRECISION', 3),
+  PUSH_SUBSCRIPTION_DAYS: num('PUSH_SUBSCRIPTION_DAYS', 90),
+  VAPID_SUBJECT: process.env.VAPID_SUBJECT || `mailto:${process.env.CONTACT_ADMIN || 'admin@commonfront.app'}`,
+
+  // ---- Retention (days) -----------------------------------------------------
+  RETAIN_RAW_EVIDENCE_DAYS: num('RETAIN_RAW_EVIDENCE_DAYS', 14),
+  RETAIN_EVIDENCE_AFTER_CLOSE_DAYS: num('RETAIN_EVIDENCE_AFTER_CLOSE_DAYS', 7),
+  RETAIN_UNPUBLISHED_REPORT_DAYS: num('RETAIN_UNPUBLISHED_REPORT_DAYS', 30),
+  RETAIN_SOURCE_TEXT_AFTER_PUBLISH_DAYS: num('RETAIN_SOURCE_TEXT_AFTER_PUBLISH_DAYS', 90),
+  RETAIN_APPEALS_DAYS: num('RETAIN_APPEALS_DAYS', 365),
+  RETAIN_AUDIT_DAYS: num('RETAIN_AUDIT_DAYS', 365),
+  LEGAL_HOLD_MAX_DAYS: num('LEGAL_HOLD_MAX_DAYS', 180),
+  SWEEP_INTERVAL_MINUTES: num('SWEEP_INTERVAL_MINUTES', 60),
+  // Database backups (SQLite store). Deleted after this many days, so anything removed by
+  // the retention policy is gone from backups too within this window.
+  BACKUP_RETENTION_DAYS: num('BACKUP_RETENTION_DAYS', 7),
+  BACKUP_INTERVAL_HOURS: num('BACKUP_INTERVAL_HOURS', 24),
+
+  // ---- Abuse controls -------------------------------------------------------
+  MAX_REPORTS_PER_SOURCE_PER_DAY: num('MAX_REPORTS_PER_SOURCE_PER_DAY', 5),
+  MAX_EVIDENCE_BYTES: num('MAX_EVIDENCE_BYTES', 25 * 1024 * 1024),
+  MAX_EVIDENCE_FILES_PER_REPORT: num('MAX_EVIDENCE_FILES_PER_REPORT', 3),
+  POW_DIFFICULTY_BITS: num('POW_DIFFICULTY_BITS', 18),
+  SESSION_HOURS: num('SESSION_HOURS', 8),
+  // Reviewer two-factor: required by default in production.
+  REQUIRE_TOTP: process.env.REQUIRE_TOTP ? process.env.REQUIRE_TOTP === '1' : process.env.NODE_ENV === 'production',
+  // Per-connection limits (memory only, keyed by the daily-rotating source key).
+  LIMITS: {
+    pow: [120, 3600e3], status: [120, 3600e3], push: [30, 3600e3], dispute: [5, 86400e3], evidence: [20, 3600e3],
+  },
+};
+
+// Subject categories. A report must be about an organization's conduct, never
+// about a private individual. Admins maintain these lists in data/subjects.json;
+// these are only seed values. Every hate-group entry must cite a public source.
+export const SEED_SUBJECTS = {
+  // Grouped for the picker. Public institutions only.
+  agencies: [
+    // Federal
+    { id: 'ice', group: 'Federal', label: 'U.S. Immigration and Customs Enforcement (ICE)' },
+    { id: 'cbp', group: 'Federal', label: 'U.S. Customs and Border Protection (CBP)' },
+    { id: 'fbi', group: 'Federal', label: 'Federal Bureau of Investigation (FBI)' },
+    { id: 'us-marshals', group: 'Federal', label: 'U.S. Marshals Service' },
+    { id: 'atf', group: 'Federal', label: 'Bureau of Alcohol, Tobacco, Firearms and Explosives (ATF)' },
+    { id: 'dea', group: 'Federal', label: 'Drug Enforcement Administration (DEA)' },
+    { id: 'us-park-police', group: 'Federal', label: 'U.S. Park Police' },
+    { id: 'us-capitol-police', group: 'Federal', label: 'U.S. Capitol Police' },
+    { id: 'secret-service', group: 'Federal', label: 'U.S. Secret Service' },
+    { id: 'fps', group: 'Federal', label: 'Federal Protective Service' },
+    { id: 'national-guard', group: 'Federal', label: 'National Guard (any state or DC)' },
+    { id: 'military', group: 'Federal', label: 'Active-duty military' },
+    { id: 'other-federal', group: 'Federal', label: 'Other federal agency' },
+    // Regional
+    { id: 'wmata-police', group: 'Regional', label: 'Metro Transit Police (WMATA)' },
+    // District of Columbia
+    { id: 'dc-mpd', group: 'District of Columbia', label: 'DC Metropolitan Police Department' },
+    { id: 'dc-other', group: 'District of Columbia', label: 'Other DC government agency' },
+    // Maryland
+    { id: 'md-state-police', group: 'Maryland', label: 'Maryland State Police' },
+    { id: 'md-mta-police', group: 'Maryland', label: 'Maryland Transit Administration Police' },
+    { id: 'baltimore-pd', group: 'Maryland', label: 'Baltimore Police Department' },
+    { id: 'baltimore-county-pd', group: 'Maryland', label: 'Baltimore County Police' },
+    { id: 'anne-arundel-pd', group: 'Maryland', label: 'Anne Arundel County Police' },
+    { id: 'howard-county-pd', group: 'Maryland', label: 'Howard County Police' },
+    { id: 'montgomery-county-pd', group: 'Maryland', label: 'Montgomery County Police' },
+    { id: 'prince-georges-pd', group: 'Maryland', label: "Prince George's County Police" },
+    { id: 'frederick-pd', group: 'Maryland', label: 'Frederick Police Department' },
+    { id: 'frederick-county-sheriff', group: 'Maryland', label: 'Frederick County Sheriff' },
+    { id: 'hagerstown-pd', group: 'Maryland', label: 'Hagerstown Police Department' },
+    { id: 'washington-county-md-sheriff', group: 'Maryland', label: 'Washington County (MD) Sheriff' },
+    { id: 'md-other', group: 'Maryland', label: 'Other Maryland police or agency' },
+    // Virginia
+    { id: 'va-state-police', group: 'Virginia', label: 'Virginia State Police' },
+    { id: 'fairfax-county-pd', group: 'Virginia', label: 'Fairfax County Police' },
+    { id: 'arlington-county-pd', group: 'Virginia', label: 'Arlington County Police' },
+    { id: 'alexandria-pd', group: 'Virginia', label: 'Alexandria Police Department' },
+    { id: 'loudoun-county-sheriff', group: 'Virginia', label: "Loudoun County Sheriff's Office" },
+    { id: 'prince-william-county-pd', group: 'Virginia', label: 'Prince William County Police' },
+    { id: 'va-other', group: 'Virginia', label: 'Other Virginia police or agency' },
+    // Fallbacks
+    { id: 'other-government', group: 'Other', label: 'Other government agency' },
+    { id: 'unknown-official', group: 'Other', label: 'Unidentified, appeared official' },
+  ],
+  // Intentionally empty: an operator must add entries with a citation
+  // (e.g. a court record or a recognized research organization's listing).
+  groups: [],
+};
+
+export const CATEGORIES = [
+  { id: 'use-of-force', label: 'Use of force' },
+  { id: 'detention-arrest', label: 'Detention or arrest' },
+  { id: 'search-entry', label: 'Search or entry' },
+  { id: 'intimidation', label: 'Intimidation or threats' },
+  { id: 'surveillance', label: 'Visible surveillance of a gathering' },
+  { id: 'unidentified-agents', label: 'Agents without visible identification' },
+  { id: 'hate-rally', label: 'Organized hate rally or march' },
+  { id: 'hate-flyering', label: 'Hate flyers, graffiti, or banners' },
+  { id: 'harassment', label: 'Organized harassment' },
+  { id: 'other', label: 'Other' },
+];
+
+export const DIRECTIONS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW', 'stationary', 'unknown'];
+export const SIZE_BUCKETS = ['1', '2-5', '6-10', '11-25', '26-50', '51-100', '100+', 'unknown'];
+export const VEHICLE_BUCKETS = ['0', '1', '2-5', '6-10', '10+', 'unknown'];
+export const EQUIPMENT = [
+  'uniforms-marked', 'uniforms-unmarked', 'tactical-gear', 'face-coverings',
+  'visible-firearms', 'less-lethal', 'marked-vehicles', 'unmarked-vehicles',
+  'flags-banners', 'shields', 'drones', 'other',
+];

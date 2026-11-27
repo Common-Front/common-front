@@ -1,0 +1,285 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Reviewer console. All rules are enforced on the server; this UI only makes them easy to follow.
+import { esc, api as baseApi, toast, verifiedIcon, alertStatus, ago, clock } from './util.js';
+import { scrub, hasIdentifiers } from '/shared/scrub.js';
+
+const app = document.getElementById('app');
+const api = (path, opts = {}) => baseApi(path, { ...opts, headers: { 'X-Common-Front': '1', ...(opts.headers || {}) } });
+let META, Q;
+const FIELDS = { time: 'Time', area: 'Area', size: 'Number of people', activity: 'What happened', unit: 'Who', equipment: 'Equipment', direction: 'Direction' };
+const catLabel = (id) => META.categories.find((c) => c.id === id)?.label || id;
+const subjLabel = (u) => u.kind === 'agency' ? META.subjects.agencies.find((a) => a.id === u.subjectId)?.label : u.kind === 'group' ? (META.subjects.groups.find((g) => g.id === u.subjectId)?.label || 'Unlisted group') : 'Unidentified';
+
+async function boot() {
+  META = await baseApi('/api/meta');
+  try { const me = await api('/api/review/me'); dutyOn = me.onDuty; start(); } catch { login(); }
+}
+
+function login() {
+  app.innerHTML = `<h1>Reviewer sign in</h1>
+    <p class="muted">Accounts are created by an administrator. Every action you take is logged.</p>
+    <form id="lf" style="max-width:360px"><label for="u">Username</label><input type="text" id="u" autocomplete="username">
+      <label for="p">Password</label><input type="password" id="p" autocomplete="current-password">
+      <label for="c">Authenticator code <span class="hint">6 digits from your authenticator app</span></label><input type="text" id="c" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+      <p class="error" id="le"></p><button class="btn">Sign in</button></form>`;
+  document.getElementById('lf').onsubmit = async (e) => {
+    e.preventDefault();
+    try { await api('/api/review/login', { method: 'POST', body: { username: val('u'), password: val('p'), code: val('c') } }); start(); }
+    catch (ex) { document.getElementById('le').textContent = ex.message; }
+  };
+}
+const val = (id) => document.getElementById(id)?.value;
+
+function start() {
+  document.getElementById('tabs').hidden = false;
+  const lo = document.getElementById('logout'); lo.hidden = false;
+  lo.onclick = async () => { await api('/api/review/logout', { method: 'POST' }); location.reload(); };
+  window.onhashchange = route;
+  if (!location.hash) location.hash = '#alerts'; else route();
+  // Live alerts change quickly; refresh that tab every 20 s while open.
+  setInterval(() => { if (location.hash === '#alerts' && !document.hidden) route(); }, 20000);
+}
+
+async function route() {
+  const [tab, id] = location.hash.slice(1).split('/');
+  document.querySelectorAll('[data-nav]').forEach((a) => (a.dataset.nav === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+  try {
+    Q = await api('/api/review/queue');
+    ({ alerts: viewAlerts, queue: id ? () => viewReport(id) : viewQueue, summaries: viewSummaries, appeals: viewAppeals, admin: viewAdmin }[tab] || viewQueue)();
+  } catch (e) { if (/Sign in|expired/.test(e.message)) login(); else app.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
+}
+
+// ------------------------------------------------------------------------------- alerts
+function viewAlerts() {
+  const byId = Object.fromEntries(Q.reports.map((r) => [r.id, r]));
+  app.innerHTML = `<h1>Live alerts</h1>
+    <div class="card row" style="justify-content:space-between">
+      <span><span class="dot ${Q.me.onDuty ? '' : 'off'}"></span> <strong>${Q.me.onDuty ? 'You are on duty' : 'You are off duty'}</strong>
+        <span class="muted small"> · ${Q.staffed ? 'The public sees: reviewers on duty' : 'The public sees: no reviewers on duty'}</span></span>
+      <button class="btn ${Q.me.onDuty ? 'secondary' : ''}" id="duty">${Q.me.onDuty ? 'Go off duty' : 'Go on duty'}</button></div>
+    <p class="muted">Speed matters here, but so does restraint. Screen a single report only if it is plausible, firsthand, recent, and not an obvious attempt to draw people somewhere. Retract anything that looks false; retractions are pushed to devices.</p>
+    <h2>Active alerts</h2>
+    ${Q.alerts.length ? Q.alerts.map((a) => `<div class="card"><div class="row" style="justify-content:space-between"><strong>${esc(a.subject.label)} — ${esc(catLabel(a.category))}</strong>${alertStatus(a)}</div>
+      <p class="small muted">Cell ${esc(a.cell)} · ${esc(a.size)} people · ${a.reportCount} report(s) · first ${clock(a.firstReportedAt)} · expires ${clock(a.expiresAt)}${a.screenedBy ? ` · screened by ${esc(a.screenedBy)}` : ''}${a.verifiedBy ? ` · verified by ${esc(a.verifiedBy)}` : ''}</p>
+      <p class="small">Reports: ${a.reportIds.map((id) => `<a href="#queue/${esc(id)}">${esc(id.slice(0, 6))}</a>`).join(', ')}</p>
+      ${a.status !== 'retracted' ? `<div class="row">${a.status !== 'verified' ? `<button class="btn" data-verify="${a.id}">Verify alert</button>` : ''}
+        <input type="text" placeholder="Public reason for retraction" data-reason="${a.id}" style="max-width:300px"><button class="btn danger" data-retract="${a.id}">Retract</button></div>` : `<p class="small">Retracted: ${esc(a.retractionReason)}</p>`}
+    </div>`).join('') : '<p class="muted">None.</p>'}
+    <h2>Recent reports eligible for a screened alert</h2>
+    <p class="muted small">Single reports from the last ${META.alerts.maxReportAgeMinutes} minutes not already in an alert. ${META.alerts.minReports}+ independent reports alert automatically.</p>
+    ${Q.alertable.length ? Q.alertable.map((id) => { const r = byId[id]; return `<div class="card row" style="justify-content:space-between">
+      <span><a href="#queue/${esc(id)}">${esc(subjLabel(r.unit))} — ${esc(catLabel(r.category))}</a> <span class="muted small">${ago(r.occurredAt)} · ${esc(r.jurisdiction)} · ${r.evidence} file(s)</span></span>
+      <button class="btn secondary" data-screen="${esc(id)}">Release as unconfirmed alert</button></div>`; }).join('') : '<p class="muted">None.</p>'}`;
+  document.getElementById('duty').onclick = () => setDuty(!Q.me.onDuty).then(route);
+  app.querySelectorAll('[data-verify]').forEach((b) => b.onclick = () => act(`/api/review/alerts/${b.dataset.verify}/verify`, {}, 'Alert verified'));
+  app.querySelectorAll('[data-retract]').forEach((b) => b.onclick = () => act(`/api/review/alerts/${b.dataset.retract}/retract`, { reason: app.querySelector(`[data-reason="${b.dataset.retract}"]`).value }, 'Alert retracted'));
+  app.querySelectorAll('[data-screen]').forEach((b) => b.onclick = () => { if (confirm('Release this single report as an Unconfirmed area alert now?')) act(`/api/review/reports/${b.dataset.screen}/screen-alert`, {}, 'Alert released'); });
+}
+// While on duty, the console sends a heartbeat; closing the tab ends duty within 3 minutes.
+let dutyOn = false;
+async function setDuty(on) { dutyOn = on; try { await api('/api/review/duty', { method: 'POST', body: { on } }); } catch (e) { toast(e.message); } }
+setInterval(() => { if (dutyOn) api('/api/review/duty', { method: 'POST', body: { on: true } }).catch(() => {}); }, 60e3);
+
+async function act(path, body, msg) {
+  try { await api(path, { method: 'POST', body }); toast(msg); route(); } catch (e) { toast(e.message); }
+}
+
+// ------------------------------------------------------------------------------- reports
+function viewQueue() {
+  const rows = Q.reports;
+  app.innerHTML = `<h1>Reports</h1><p class="muted">Oldest first. Signed in as <strong>${esc(Q.me.username)}</strong> (${esc(Q.me.role)}).</p>
+    <table><thead><tr><th>Received</th><th>Subject</th><th>Category</th><th>State</th><th>Status</th><th>Files</th></tr></thead><tbody>
+    ${rows.map((r) => `<tr><td><a href="#queue/${esc(r.id)}">${esc(r.createdAt.slice(0, 16).replace('T', ' '))}</a></td><td>${esc(subjLabel(r.unit))}</td><td>${esc(catLabel(r.category))}</td><td>${esc(r.jurisdiction.slice(3))}</td>
+      <td>${esc(r.status)}${r.claimedBy ? ` · ${esc(r.claimedBy)}` : ''}${r.summaryId ? ' · in summary' : ''}</td><td>${r.evidence}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Queue is empty.</td></tr>'}
+    </tbody></table>`;
+}
+
+async function viewReport(id) {
+  const { report: r, corroboration } = await api(`/api/review/reports/${encodeURIComponent(id)}`);
+  const mine = r.review.claimedBy === Q.me.username;
+  const s = r.salute;
+  app.innerHTML = `<p><a href="#queue">← Reports</a></p>
+    <h1>${esc(subjLabel(s.unit))} — ${esc(catLabel(s.activity.category))}</h1>
+    <p class="muted">Status: <strong>${esc(r.status)}</strong>${r.review.claimedBy ? ` · claimed by ${esc(r.review.claimedBy)}` : ''} · received ${esc(r.createdAt.slice(0, 16).replace('T', ' '))}</p>
+    <div class="card"><dl class="facts">
+      <dt>When</dt><dd>${esc(new Date(r.occurredAt).toLocaleString())}</dd>
+      <dt>Where</dt><dd>cell <span class="mono">${esc(r.cell)}</span>, ${esc(r.jurisdiction)}${r.landmark ? ` · ${esc(r.landmark)}` : ''}</dd>
+      <dt>Who</dt><dd>${esc(subjLabel(s.unit))}${s.unit.markings ? ` · markings: ${esc(s.unit.markings)}` : ''}</dd>
+      <dt>People</dt><dd>${esc(s.size)}</dd><dt>Vehicles</dt><dd>${esc(s.vehicles)}</dd>
+      <dt>Equipment</dt><dd>${esc(s.equipment.join(', ') || '—')}</dd><dt>Direction</dt><dd>${esc(s.direction)}</dd>
+      <dt>Redactions</dt><dd>${r.redactions.map((x) => `${x.count} ${esc(x.label)}`).join(', ') || 'none'}</dd>
+    </dl><strong>Description</strong><div class="redaction-preview">${esc(s.activity.description)}</div>
+    ${r.corrections.length ? `<h3>Reporter corrections</h3><ul>${r.corrections.map((c) => `<li>${esc(c.at.slice(0, 16))}: ${esc(c.text)}</li>`).join('')}</ul>` : ''}
+    ${r.review.notes.length ? `<h3>Review notes</h3><ul>${r.review.notes.map((n) => `<li><strong>${esc(n.by)}</strong> ${esc(n.at.slice(0, 16))}: ${esc(n.text)}</li>`).join('')}</ul>` : ''}</div>
+
+    <h2>Evidence</h2>
+    <p class="muted small">Opening raw evidence is logged with your reason. Don't download or screenshot it. "Metadata stripped: no" means location or device details may still be inside the file.</p>
+    ${r.evidence.map((e) => `<div class="card"><strong>${esc(e.kind)}</strong> · ${Math.round(e.bytes / 1024)} KB · consent basis: ${esc(e.consentBasis)} · metadata stripped: ${e.metadataStripped ? 'yes' : '<strong>no</strong>'}
+      <div class="row" style="margin-top:6px"><input type="text" placeholder="Reason for opening" data-why="${e.id}" style="max-width:280px"><button class="btn secondary" data-open="${e.id}" data-kind="${e.kind}" data-mime="${esc(e.mime)}">Open</button></div>
+      <div data-view="${e.id}"></div></div>`).join('') || '<p class="muted">None.</p>'}
+
+    <h2>Possible corroboration</h2>
+    <p class="muted small">Other firsthand reports in this or adjacent cells within ${3} hours. Check they're independent (different wording, details, vantage point), not copies.</p>
+    ${corroboration.length ? `<table><thead><tr><th>Report</th><th>Time</th><th>Who</th><th>Category</th><th>Size</th><th>Dir.</th><th>Status</th></tr></thead><tbody>${corroboration.map((c) => `<tr><td><a href="#queue/${esc(c.id)}">${esc(c.id.slice(0, 6))}</a></td><td>${clock(c.occurredAt)}</td><td>${esc(subjLabel(c.unit))}</td><td>${esc(catLabel(c.category))}</td><td>${esc(c.size)}</td><td>${esc(c.direction)}</td><td>${esc(c.status)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">None found.</p>'}
+
+    <h2>Decision</h2>
+    ${!r.review.claimedBy || (!mine && r.status === 'submitted') ? `<form id="claim" class="card"><label class="check"><input type="checkbox" id="coi"> I have no personal connection to the people, place, agency or group involved, and no stake in the outcome.</label><button class="btn">Claim this report</button></form>` : ''}
+    ${mine && ['in_review'].includes(r.status) ? `<form id="dec" class="card">
+      <label>Decision</label><div class="choices">
+        <label><input type="radio" name="d" value="verify"> Verify</label><label><input type="radio" name="d" value="not_verified"> Can't verify</label><label><input type="radio" name="d" value="reject"> Reject</label></div>
+      <div id="vbox"><label>Which facts are confirmed? <span class="hint">Only these will carry the ${verifiedIcon(true)} mark.</span></label>
+        <div class="choices">${Object.entries(FIELDS).map(([k, l]) => `<label><input type="checkbox" name="fv" value="${k}"> ${l}</label>`).join('')}</div>
+        <label>Basis</label><div class="choices">
+          <label><input type="radio" name="basis" value="evidence"> Evidence</label><label><input type="radio" name="basis" value="independent-reports"> Independent firsthand reports</label>
+          <label><input type="radio" name="basis" value="both"> Both</label><label><input type="radio" name="basis" value="public-record"> Public record (e.g. agency statement, court filing)</label></div></div>
+      <label for="reason">Reason shown to the reporter (required unless verifying)</label><input type="text" id="reason" maxlength="500">
+      <label for="note">Internal note</label><textarea id="note"></textarea>
+      <p class="error" id="derr"></p><button class="btn">Record decision</button></form>` : ''}`;
+
+  app.querySelectorAll('[data-open]').forEach((b) => b.onclick = async () => {
+    const eid = b.dataset.open, why = app.querySelector(`[data-why="${eid}"]`).value;
+    try {
+      const blob = await api(`/api/review/evidence/${eid}?reason=${encodeURIComponent(why)}`);
+      const url = URL.createObjectURL(blob), box = app.querySelector(`[data-view="${eid}"]`);
+      const k = b.dataset.kind;
+      box.innerHTML = k === 'image' ? `<img src="${url}" alt="Evidence" style="max-width:100%;margin-top:8px">${META.policy.publishImages && pendingFor(r).length ? `<button class="btn secondary" id="redact-${eid}" style="margin-top:8px">Redact for a summary…</button>` : ''}`
+        : k === 'video' ? `<video src="${url}" controls style="max-width:100%;margin-top:8px"></video>` : `<audio src="${url}" controls style="margin-top:8px"></audio>`;
+      document.getElementById(`redact-${eid}`)?.addEventListener('click', () => redactor(blob, eid, pendingFor(r)));
+    } catch (e) { toast(e.message); }
+  });
+  document.getElementById('claim')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try { await api(`/api/review/reports/${id}/claim`, { method: 'POST', body: { conflictDeclaration: document.getElementById('coi').checked } }); route(); } catch (ex) { toast(ex.message); }
+  });
+  document.getElementById('dec')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fieldVerification = Object.fromEntries([...app.querySelectorAll('input[name=fv]:checked')].map((i) => [i.value, true]));
+    try {
+      await api(`/api/review/reports/${id}/decision`, { method: 'POST', body: {
+        decision: app.querySelector('input[name=d]:checked')?.value, fieldVerification,
+        basis: app.querySelector('input[name=basis]:checked')?.value, reason: val('reason'), note: val('note'),
+      } });
+      toast('Decision recorded'); route();
+    } catch (ex) { document.getElementById('derr').textContent = ex.message; }
+  });
+}
+const pendingFor = (r) => Q.summaries.filter((s) => s.status === 'pending_approval' && s.reportIds.includes(r.id) && s.draftedBy === Q.me.username);
+
+/** Black-box redaction. Boxes are opaque fills (not blur, which can be reversed). */
+function redactor(blob, sourceId, summaries) {
+  const box = document.createElement('div');
+  box.className = 'card redactor';
+  box.innerHTML = `<h3>Redact image</h3><p class="muted small">Drag to black out every face, tattoo, name tag, badge, plate, house number, and any bystander. When in doubt, cover it. A second reviewer checks before publication.</p>
+    <canvas></canvas><div class="row" style="margin-top:8px"><button class="btn secondary" id="undo">Undo</button>
+    <select id="sum">${summaries.map((s) => `<option value="${s.id}">${esc(s.areaLabel)} — ${esc(s.date)}</option>`).join('')}</select>
+    <label class="check small" style="margin:0"><input type="checkbox" id="done"> I covered all faces and identifying details</label>
+    <button class="btn" id="save">Attach to summary</button></div>`;
+  app.prepend(box); box.scrollIntoView();
+  const c = box.querySelector('canvas'), ctx = c.getContext('2d');
+  const rects = []; let img, start;
+  createImageBitmap(blob).then((b) => { img = b; c.width = b.width; c.height = b.height; draw(); });
+  const draw = (tmp) => { ctx.drawImage(img, 0, 0); ctx.fillStyle = '#000'; for (const r of [...rects, ...(tmp ? [tmp] : [])]) ctx.fillRect(r.x, r.y, r.w, r.h); };
+  const pt = (e) => { const b = c.getBoundingClientRect(); return { x: (e.clientX - b.left) * (c.width / b.width), y: (e.clientY - b.top) * (c.height / b.height) }; };
+  const norm = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
+  c.onpointerdown = (e) => { start = pt(e); c.setPointerCapture(e.pointerId); };
+  c.onpointermove = (e) => { if (start) draw(norm(start, pt(e))); };
+  c.onpointerup = (e) => { if (start) { const r = norm(start, pt(e)); if (r.w > 3 && r.h > 3) rects.push(r); start = null; draw(); } };
+  box.querySelector('#undo').onclick = () => { rects.pop(); draw(); };
+  box.querySelector('#save').onclick = async () => {
+    if (!box.querySelector('#done').checked) return toast('Confirm that all identifying details are covered');
+    if (!rects.length && !confirm('No boxes drawn. Is there really nothing identifying in this image?')) return;
+    draw();
+    const png = await new Promise((r) => c.toBlob(r, 'image/png')); // re-encode: no metadata survives
+    try {
+      await api(`/api/review/summaries/${box.querySelector('#sum').value}/image`, { method: 'POST', raw: png, headers: { 'Content-Type': 'image/png', 'X-Source-Evidence': sourceId } });
+      toast('Redacted image attached'); box.remove();
+    } catch (e) { toast(e.message); }
+  };
+}
+
+// ------------------------------------------------------------------------------- summaries
+function viewSummaries() {
+  const ready = Q.reports.filter((r) => r.status === 'verified' && !r.summaryId);
+  app.innerHTML = `<h1>Summaries</h1>
+    <h2>Awaiting second-reviewer approval</h2>
+    ${Q.summaries.length ? Q.summaries.map((s) => `<div class="card">
+      <div class="row" style="justify-content:space-between"><strong>${esc(s.subject.label)} — ${esc(catLabel(s.category))}</strong><span class="muted small">drafted by ${esc(s.draftedBy)}</span></div>
+      <p class="muted small">${esc(s.areaLabel)} · ${esc(s.date)} ${esc(s.partOfDay)} · ${s.reportIds.length} report(s) · ${s.images.length} redacted image(s)${s.needsRereview ? ' · <strong>needs re-review: a source was withdrawn</strong>' : ''}</p>
+      <p>${esc(s.summaryText)}</p>
+      <p class="small">Verified fields: ${Object.entries(s.verifiedFields).map(([k, v]) => `${FIELDS[k]} ${verifiedIcon(v)}`).join(' ')}</p>
+      ${s.images.map((_, i) => `<figure style="margin:8px 0"><img src="/api/review/summaries/${esc(s.id)}/image/${i}" alt="Redacted image ${i + 1} as it will be published" style="max-width:100%;max-height:420px;border:1px solid var(--line);border-radius:8px"><figcaption class="small muted">Image ${i + 1}, exactly as it will be published. Check every face, sign, plate, tattoo and bystander.</figcaption></figure>`).join('')}
+      ${s.status === 'pending_approval' ? (s.canApprove
+        ? `<label class="check"><input type="checkbox" data-chk="${s.id}"> I read the text and checked every image: no names, faces, plates, numbers, addresses or bystanders; every ✓ is supported.</label><button class="btn" data-approve="${s.id}">Approve for publication</button>`
+        : '<p class="muted small">You drafted this or verified its sources, so another reviewer must approve it.</p>') : ''}
+      <div class="row" style="margin-top:8px"><input type="text" placeholder="Public reason for withdrawal" data-wr="${s.id}" style="max-width:320px"><button class="btn danger" data-withdraw="${s.id}">Withdraw</button></div>
+    </div>`).join('') : '<p class="muted">None.</p>'}
+    <h2>Draft a new summary</h2>
+    ${ready.length ? `<form id="sf" class="card">
+      <label>Verified reports to include <span class="hint">Combine only reports about the same incident.</span></label>
+      ${ready.map((r) => `<label class="check"><input type="checkbox" name="rid" value="${r.id}"> ${esc(subjLabel(r.unit))} — ${esc(catLabel(r.category))} · ${esc(new Date(r.occurredAt).toLocaleString())} · ${esc(r.jurisdiction)}</label>`).join('')}
+      <label for="area">Public area name <span class="hint">Neighbourhood or town. Never an address.</span></label><input type="text" id="area" maxlength="60">
+      <label for="tz">Time zone for "morning/afternoon"</label><input type="text" id="tz" value="${esc(Intl.DateTimeFormat().resolvedOptions().timeZone)}">
+      <label for="txt">Summary text <span class="hint">Write it fresh in neutral language. Describe conduct, not people. No names, numbers, plates, faces, addresses, or details that would identify a bystander or the reporter.</span></label>
+      <textarea id="txt" maxlength="1500"></textarea><div id="chk" class="small"></div>
+      <p class="error" id="serr"></p><button class="btn">Save draft</button></form>` : '<p class="muted">No verified reports waiting.</p>'}`;
+  const txt = document.getElementById('txt');
+  if (txt) txt.oninput = () => { const r = scrub(txt.value); document.getElementById('chk').innerHTML = r.redactions.length ? `<span class="error">Contains: ${r.redactions.map((x) => esc(x.label)).join(', ')}</span>` : '<span class="muted">No identifiers detected.</span>'; };
+  document.getElementById('sf')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      if (hasIdentifiers(val('txt'))) throw new Error('Remove identifying details first');
+      await api('/api/review/summaries', { method: 'POST', body: { reportIds: [...app.querySelectorAll('input[name=rid]:checked')].map((i) => i.value), areaLabel: val('area'), summaryText: val('txt'), timeZone: val('tz') } });
+      toast('Draft saved'); route();
+    } catch (ex) { document.getElementById('serr').textContent = ex.message; }
+  });
+  app.querySelectorAll('[data-approve]').forEach((b) => b.onclick = () => {
+    if (!app.querySelector(`[data-chk="${b.dataset.approve}"]`).checked) return toast('Confirm the checklist first');
+    act(`/api/review/summaries/${b.dataset.approve}/approve`, {}, 'Approved. It will appear after the publication delay.');
+  });
+  app.querySelectorAll('[data-withdraw]').forEach((b) => b.onclick = () => act(`/api/review/summaries/${b.dataset.withdraw}/withdraw`, { reason: app.querySelector(`[data-wr="${b.dataset.withdraw}"]`).value }, 'Withdrawn'));
+}
+
+// ------------------------------------------------------------------------------- appeals
+function viewAppeals() {
+  app.innerHTML = `<h1>Disputes and appeals</h1>
+    <p class="muted">You can only resolve requests about work you weren't involved in. Write resolutions as if the requester will read them, because they may.</p>
+    ${Q.appeals.length ? Q.appeals.map((a) => `<form class="card" data-appeal="${a.id}">
+      <strong>${a.kind === 'dispute' ? 'Dispute of a published summary' : 'Reporter appeal'}</strong>
+      <p class="muted small">${esc(a.createdAt.slice(0, 16).replace('T', ' '))} · ${a.summaryId ? `summary ${esc(a.summaryId.slice(0, 6))}` : `<a href="#queue/${esc(a.reportId)}">report ${esc(a.reportId.slice(0, 6))}</a>`}${a.contact ? ' · contact provided' : ''}</p>
+      <div class="redaction-preview">${esc(a.text)}</div>
+      <div class="choices" style="margin-top:8px"><label><input type="radio" name="o" value="upheld"> Uphold</label><label><input type="radio" name="o" value="denied"> Deny</label></div>
+      <label>Resolution (explain your reasoning)</label><textarea name="res"></textarea>
+      ${a.kind === 'dispute' ? '<label>Public correction text (if upheld)</label><input type="text" name="corr" maxlength="600">' : ''}
+      <button class="btn">Resolve</button></form>`).join('') : '<p class="muted">Nothing open.</p>'}`;
+  app.querySelectorAll('[data-appeal]').forEach((f) => f.onsubmit = (e) => {
+    e.preventDefault();
+    act(`/api/review/appeals/${f.dataset.appeal}/resolve`, { outcome: f.querySelector('input[name=o]:checked')?.value, resolution: f.res.value, correctionText: f.corr?.value }, 'Resolved');
+  });
+}
+
+// ------------------------------------------------------------------------------- admin
+const accountHtml = () => `<h2>Your account</h2>
+    <form id="pwf" class="card" style="max-width:420px"><label for="cur">Current password</label><input type="password" id="cur" autocomplete="current-password">
+      <label for="nxt">New password (14+ characters)</label><input type="password" id="nxt" autocomplete="new-password">
+      <button class="btn">Change password</button><p class="muted small">Changing it signs you out everywhere else.</p></form>`;
+function bindAccount() {
+  document.getElementById('pwf').onsubmit = (e) => { e.preventDefault(); act('/api/review/password', { current: val('cur'), next: val('nxt') }, 'Password changed'); };
+}
+async function viewAdmin() {
+  if (Q.me.role !== 'admin') { app.innerHTML = `<h1>Account</h1>${accountHtml()}`; bindAccount(); return; }
+  const audit = await api('/api/review/audit');
+  app.innerHTML = `<h1>Admin</h1>${accountHtml()}
+    <h2>Legal hold</h2>
+    <p class="muted">Pauses automatic deletion for one report or summary. Needs a documented reason (e.g. a preservation letter), a second administrator to confirm, and expires within ${META.policy.retention.legalHoldMaxDays} days.</p>
+    <form id="hf" class="card"><label>Report or summary ID</label><input type="text" id="ht"><label>Reason</label><input type="text" id="hr"><label>Days</label><input type="text" id="hd" value="30">
+      <button class="btn">Propose hold</button></form>
+    <form id="hc" class="card row"><input type="text" id="hid" placeholder="Hold ID to confirm" style="max-width:260px"><button class="btn secondary">Confirm hold</button></form>
+    <h2>Audit log</h2><p class="muted small">Latest 500 entries. No report content is ever logged.</p>
+    <table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th></tr></thead><tbody>
+    ${audit.map((e) => `<tr><td>${esc(e.at.slice(0, 19).replace('T', ' '))}</td><td>${esc(e.actor)}</td><td>${esc(e.action)}</td><td class="mono small">${esc(e.target)}</td></tr>`).join('')}</tbody></table>`;
+  bindAccount();
+  document.getElementById('hf').onsubmit = async (e) => { e.preventDefault(); try { const h = await api('/api/review/holds', { method: 'POST', body: { targetId: val('ht'), reason: val('hr'), days: Number(val('hd')) } }); toast(`Hold ${h.id} proposed; another admin must confirm`); } catch (ex) { toast(ex.message); } };
+  document.getElementById('hc').onsubmit = (e) => { e.preventDefault(); act(`/api/review/holds/${val('hid')}/confirm`, {}, 'Hold confirmed'); };
+}
+
+boot();

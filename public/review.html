@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Common Front — Review console</title>
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/review.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/review"><img src="/icons/icon.svg" alt="" width="28" height="28"><span>Review console</span></a>
+    <nav class="nav" id="tabs" aria-label="Review sections" hidden>
+      <a href="#alerts" data-nav="alerts">Live alerts</a>
+      <a href="#queue" data-nav="queue">Reports</a>
+      <a href="#summaries" data-nav="summaries">Summaries</a>
+      <a href="#appeals" data-nav="appeals">Appeals</a>
+      <a href="#admin" data-nav="admin">Account &amp; admin</a>
+    </nav>
+    <button class="btn secondary" id="logout" hidden>Sign out</button>
+  </header>
+  <main id="app" tabindex="-1"></main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

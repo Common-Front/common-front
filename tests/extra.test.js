@@ -1,0 +1,150 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'cf-extra-'));
+process.env.MASTER_KEY_HEX = 'c'.repeat(64);
+process.env.POW_DIFFICULTY_BITS = '4';
+process.env.REQUIRE_TOTP = '1';
+process.env.PUBLISH_IMAGES = '1';
+
+const { totpAt, verifyTotp, newTotpSecret, hashPassword, encryptSmall } = await import('../server/crypto.js');
+const { SqliteStore, openStore } = await import('../server/store.js');
+const D = await import('../server/domain.js');
+const A = await import('../server/alerts.js');
+const gh = await import('../shared/geohash.js');
+const { config } = await import('../server/config.js');
+
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'cf-x-'));
+const input = (o = {}) => ({
+  firsthand: true, noPrivateIndividuals: true, occurredAt: new Date(Date.now() - 5 * 60e3).toISOString(),
+  cell: gh.encode(39.29, -76.61, 6), jurisdiction: 'US-MD',
+  salute: { size: '2-5', direction: 'S', vehicles: '1', equipment: [], activity: { category: 'intimidation', description: 'Several people in matching shirts blocked the entrance and shouted at people.' }, unit: { kind: 'group', subjectId: 'unlisted' } }, ...o,
+});
+
+test('TOTP matches the RFC 6238 test vector and rejects replays', () => {
+  const secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'; // ASCII "12345678901234567890"
+  assert.equal(totpAt(secret, 1), '287082');            // T = 59 s
+  assert.equal(totpAt(secret, 37037036), '081804');     // T = 1111111109 s
+  const s = newTotpSecret();
+  const now = Date.now(), code = totpAt(s, Math.floor(now / 30000));
+  const step = verifyTotp(s, code, -1, now);
+  assert.ok(step > 0);
+  assert.equal(verifyTotp(s, code, step, now), -1, 'same code cannot be reused');
+  assert.equal(verifyTotp(s, '000000x', -1, now), -1);
+});
+
+test('SQLite store persists incrementally, mirrors audit retention, and expires backups', () => {
+  const dir = tmp();
+  let s = new SqliteStore(dir);
+  const { report } = D.createReport(s, input());
+  s.save();
+  s = new SqliteStore(dir);
+  assert.ok(s.data.reports[report.id], 'report survives reopen');
+  assert.equal(s.data.counters['reports.received'], 1);
+  delete s.data.reports[report.id]; s.save();
+  s = new SqliteStore(dir);
+  assert.equal(s.data.reports[report.id], undefined, 'deletion persisted');
+  // audit trimming
+  s.data.audit = []; s.audit('x', 'y', 'z'); s.save();
+  s = new SqliteStore(dir);
+  assert.equal(s.data.audit.length, 1);
+  // backups
+  const b = s.backup(7);
+  assert.ok(fs.existsSync(b.file));
+  const old = path.join(dir, 'backups', 'db-old.sqlite');
+  fs.writeFileSync(old, 'x'); const t = (Date.now() - 8 * 86400e3) / 1000; fs.utimesSync(old, t, t);
+  assert.equal(s.backup(7).pruned, 1);
+  assert.ok(!fs.existsSync(old));
+});
+
+test('JSON store migrates into SQLite and the plaintext file is removed', () => {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'db.json'), JSON.stringify({ reports: { r1: { id: 'r1', status: 'submitted' } }, audit: [{ at: new Date().toISOString(), actor: 'a', action: 'b', target: 'c' }], counters: { n: 2 } }));
+  const s = openStore(dir);
+  assert.ok(s instanceof SqliteStore);
+  assert.equal(s.data.reports.r1.status, 'submitted');
+  assert.ok(!fs.existsSync(path.join(dir, 'db.json')));
+  assert.equal(new SqliteStore(dir).data.counters.n, 2);
+});
+
+test('reports with unknown source (e.g. from before a restart) never count toward an automatic alert', () => {
+  const s = new SqliteStore(tmp());
+  const { report: r1 } = D.createReport(s, input()); // no noteReportSource → unknown
+  const { report: r2 } = D.createReport(s, input());
+  A.noteReportSource(r2.id, 'fresh-source');
+  assert.equal(A.evaluateReport(s, r2), null);
+  const { report: r3 } = D.createReport(s, input());
+  A.noteReportSource(r3.id, 'another-source');
+  assert.equal(A.evaluateReport(s, r3).reportCount, 2, 'two known, different sources still alert');
+  void r1;
+});
+
+test('HTTP: two-factor login, password change ends other sessions, staffing, approver image preview, dispute limits', async () => {
+  const { createServer } = await import('../server/index.js');
+  const store = new SqliteStore(tmp());
+  const secret = newTotpSecret();
+  for (const u of ['ann', 'ben']) store.data.reviewers[u] = { username: u, role: 'admin', passwordHash: hashPassword('a-long-test-password'), active: true, totpSecret: u === 'ann' ? encryptSmall(secret) : undefined };
+  const server = createServer(store);
+  await new Promise((r) => server.listen(0, r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const post = (p, body, h = {}) => fetch(base + p, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Common-Front': '1', ...h }, body: JSON.stringify(body) });
+  try {
+    assert.equal((await post('/api/review/login', { username: 'ben', password: 'a-long-test-password' })).status, 403, 'unenrolled reviewer blocked when 2FA required');
+    assert.equal((await post('/api/review/login', { username: 'ann', password: 'a-long-test-password', code: '123456' })).status, 401);
+    const code = () => totpAt(secret, Math.floor(Date.now() / 30000));
+    const l1 = await post('/api/review/login', { username: 'ann', password: 'a-long-test-password', code: code() });
+    assert.equal(l1.status, 200);
+    const c1 = l1.headers.get('set-cookie').split(';')[0];
+    // second session needs the next code (replay protection), so fake one by inserting directly
+    const { hashToken } = await import('../server/crypto.js');
+    store.data.sessions[hashToken('other-session-token-xx')] = { username: 'ann', expiresAt: new Date(Date.now() + 3600e3).toISOString() };
+    assert.equal((await post('/api/review/password', { current: 'a-long-test-password', next: 'another-long-password!' }, { Cookie: c1 })).status, 200);
+    assert.equal(store.data.sessions[hashToken('other-session-token-xx')], undefined, 'other session ended');
+    assert.equal((await fetch(base + '/api/review/me', { headers: { Cookie: c1 } })).status, 200, 'current session kept');
+
+    assert.equal((await (await fetch(base + '/api/alerts/staffing')).json()).staffed, false);
+    await post('/api/review/duty', { on: true }, { Cookie: c1 });
+    assert.equal((await (await fetch(base + '/api/alerts/staffing')).json()).staffed, true);
+
+    // approver can preview a redacted image before approval
+    const { report } = D.createReport(store, input());
+    D.claimReport(store, { username: 'ben' }, report, { conflictDeclaration: true });
+    D.addEvidence(store, report, { mime: 'image/png', buf: Buffer.from('89504e470d0a1a0a00', 'hex') });
+    D.decide(store, { username: 'ben' }, report, { decision: 'verify', basis: 'evidence', fieldVerification: { activity: true } });
+    const sum = D.draftSummary(store, { username: 'ben' }, { reportIds: [report.id], areaLabel: 'The Loop', summaryText: 'A group in matching shirts blocked a building entrance and shouted at people entering it.' });
+    D.addRedactedImage(store, { username: 'ben' }, sum, Buffer.from('89504e470d0a1a0a0001', 'hex'), 'image/png');
+    const img = await fetch(`${base}/api/review/summaries/${sum.id}/image/0`, { headers: { Cookie: c1 } });
+    assert.equal(img.status, 200);
+    assert.equal(img.headers.get('content-type'), 'image/png');
+    assert.equal((await fetch(`${base}/api/summaries/${sum.id}/image/0`)).status, 404, 'not public before approval');
+
+    // dispute limit: 5 per day per connection
+    D.approveSummary(store, { username: 'ann' }, sum);
+    let last;
+    for (let i = 0; i < 6; i++) last = await post(`/api/summaries/${sum.id}/dispute`, { text: 'short' });
+    assert.equal(last.status, 429);
+  } finally { server.close(); }
+});
+
+test('video metadata (GPS, device) is stripped and a "no sound" video loses its audio track', async (t) => {
+  const { stripAV, ffmpegAvailable } = await import('../server/avstrip.js');
+  if (!(await ffmpegAvailable())) return t.skip('ffmpeg not installed');
+  const { execFileSync } = await import('node:child_process');
+  const dir = tmp(), src = path.join(dir, 'src.mp4');
+  execFileSync('ffmpeg', ['-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc=size=64x64:rate=5:duration=1', '-f', 'lavfi', '-i', 'sine=duration=1',
+    '-shortest', '-c:v', 'mpeg4', '-c:a', 'aac', '-metadata', 'location=+40.7128-074.0060/', '-metadata', 'make=TestPhone', '-metadata', 'model=X1', src]);
+  const probe = (f) => JSON.parse(execFileSync('ffprobe', ['-v', 'quiet', '-print_format', 'json', '-show_format', '-show_streams', f]).toString());
+  assert.match(JSON.stringify(probe(src).format.tags), /40\.7128/);
+  const cleaned = await stripAV(fs.readFileSync(src), 'video/mp4');
+  fs.writeFileSync(path.join(dir, 'a.mp4'), cleaned);
+  const p = probe(path.join(dir, 'a.mp4'));
+  assert.doesNotMatch(JSON.stringify(p), /40\.7128|TestPhone|X1/);
+  assert.ok(p.streams.some((s) => s.codec_type === 'audio'));
+  const silent = await stripAV(fs.readFileSync(src), 'video/mp4', { dropAudio: true });
+  fs.writeFileSync(path.join(dir, 'b.mp4'), silent);
+  assert.ok(!probe(path.join(dir, 'b.mp4')).streams.some((s) => s.codec_type === 'audio'), 'audio removed');
+});

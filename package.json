@@ -1,0 +1,22 @@
+{
+  "name": "common-front",
+  "version": "0.1.0",
+  "description": "Privacy-first, open-source web app for documenting and verifying incidents of alleged official misconduct, intimidation, and organized hate activity.",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test tests/*.test.js",
+    "add-reviewer": "node server/cli.js add-reviewer",
+    "sweep": "node server/cli.js sweep",
+    "backup": "node server/cli.js backup",
+    "transparency": "node server/cli.js transparency-report",
+    "loadtest": "node scripts/loadtest.mjs"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

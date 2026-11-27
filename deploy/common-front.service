@@ -1,0 +1,50 @@
+# /etc/systemd/system/common-front.service
+[Unit]
+Description=Common Front
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=commonfront
+Group=commonfront
+WorkingDirectory=/opt/common-front
+EnvironmentFile=/etc/common-front/env
+ExecStart=/usr/bin/node server/index.js
+Restart=on-failure
+RestartSec=3
+
+# --- sandboxing: the app (and the ffmpeg it runs) can only write its data dir and /tmp
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=no
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @mount @debug @cpu-emulation @obsolete @raw-io @reboot @swap
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077
+ReadWritePaths=/var/lib/common-front
+MemoryMax=1G
+TasksMax=256
+LimitNOFILE=65536
+# No journald copies of anything sensitive: the app never logs request bodies or IPs.
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

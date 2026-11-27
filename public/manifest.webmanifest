@@ -1,0 +1,22 @@
+{
+  "name": "Common Front",
+  "short_name": "Common Front",
+  "description": "Document and verify incidents of alleged official misconduct, intimidation and organized hate activity. Area-level real-time alerts. Privacy first.",
+  "id": "/",
+  "start_url": "/#/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6f4ef",
+  "theme_color": "#14213d",
+  "categories": ["news", "social", "utilities"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "Report an incident", "url": "/#/report" },
+    { "name": "Live alerts", "url": "/#/live" }
+  ]
+}

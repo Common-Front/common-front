@@ -1,0 +1,44 @@
+# /etc/caddy/Caddyfile — HTTPS certificates are automatic.
+{
+	# No access logs anywhere: they would record IP addresses.
+	log default {
+		output discard
+	}
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+{$CF_DOMAIN:commonfront.app}, www.{$CF_DOMAIN:commonfront.app} {
+	@www host www.{$CF_DOMAIN:commonfront.app}
+	redir @www https://{$CF_DOMAIN:commonfront.app}{uri} permanent
+
+	encode zstd gzip
+
+	# Self-hosted map tiles (tileserver-gl on localhost; see deploy/tiles/)
+	handle_path /tiles/* {
+		reverse_proxy 127.0.0.1:8081
+		header Cache-Control "public, max-age=86400"
+	}
+
+	# Live alert stream: no buffering, long-lived
+	handle /api/alerts/stream {
+		reverse_proxy 127.0.0.1:8080 {
+			flush_interval -1
+			transport http {
+				read_timeout 0
+			}
+		}
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:8080 {
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
+
+	# Basic flood protection is done in the app; add a CDN-free WAF only if needed.
+	request_body {
+		max_size 30MB
+	}
+}

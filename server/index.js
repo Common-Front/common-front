@@ -1,0 +1,494 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// HTTP server. Node built-ins only, so every line that touches user data is in this repo.
+
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { config, CATEGORIES, DIRECTIONS, SIZE_BUCKETS, VEHICLE_BUCKETS, EQUIPMENT } from './config.js';
+import { openStore } from './store.js';
+import * as D from './domain.js';
+import * as A from './alerts.js';
+import { stripAV } from './avstrip.js';
+import { issueChallenge, verifyPow, sourceKey, hashToken, verifyPassword, hashPassword, decryptEvidence, decryptSmall, verifyTotp, randomId } from './crypto.js';
+
+const ROOT = new URL('..', import.meta.url).pathname;
+const STATIC = { '/shared/': path.join(ROOT, 'shared'), '/': path.join(ROOT, 'public') };
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon', '.md': 'text/plain; charset=utf-8',
+};
+const TILE_URL = process.env.TILE_URL || ''; // e.g. https://tiles.example.org/{z}/{x}/{y}.png (self-host for privacy)
+const SOURCE_URL = process.env.SOURCE_URL || 'https://github.com/Common-Front/common-front';
+
+export function createServer(store = openStore()) {
+  const reportsToday = new Map(); // sourceKey -> count (memory only)
+  let reportsDay = '';
+  const loginFailures = new Map();
+  // Generic sliding-window limiter, memory only.
+  const hits = new Map();
+  function limit(req, name) {
+    const [max, win] = config.LIMITS[name];
+    const k = `${name}:${sourceKey(clientIp(req))}`;
+    const now = Date.now();
+    const arr = (hits.get(k) || []).filter((t) => now - t < win);
+    if (arr.length >= max) throw new D.RuleError('Too many requests from this connection. Please wait and try again.', 429);
+    arr.push(now); hits.set(k, arr);
+    if (hits.size > 50000) for (const [kk, v] of hits) if (!v.some((t) => now - t < 86400e3)) hits.delete(kk);
+  }
+  const onDuty = new Map(); // reviewer username -> last heartbeat (memory only)
+  const DUTY_TTL = 3 * 60e3;
+  const staffed = () => { for (const [u, t] of onDuty) if (Date.now() - t > DUTY_TTL) onDuty.delete(u); return onDuty.size > 0; };
+
+  const tileOrigin = TILE_URL ? new URL(TILE_URL.replace(/\{[a-z]\}/g, '0')).origin : '';
+  const securityHeaders = {
+    'Content-Security-Policy': [
+      "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
+      `img-src 'self' blob: data:${tileOrigin ? ' ' + tileOrigin : ''}`,
+      "media-src 'self' blob:", "connect-src 'self'", "worker-src 'self'",
+      "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
+    ].join('; '),
+    'Referrer-Policy': 'no-referrer',
+    'X-Content-Type-Options': 'nosniff',
+    'Cross-Origin-Opener-Policy': 'same-origin',
+    'Cross-Origin-Resource-Policy': 'same-origin',
+    'Permissions-Policy': 'geolocation=(self), camera=(self), microphone=(self), interest-cohort=()',
+    'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
+  };
+
+  function send(res, status, body, headers = {}) {
+    const isBuf = Buffer.isBuffer(body);
+    const payload = isBuf ? body : JSON.stringify(body);
+    res.writeHead(status, {
+      ...securityHeaders,
+      'Content-Type': isBuf ? 'application/octet-stream' : 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      ...headers,
+    });
+    res.end(payload);
+  }
+
+  function readBody(req, limit) {
+    return new Promise((resolve, reject) => {
+      const chunks = []; let n = 0;
+      req.on('data', (c) => {
+        n += c.length;
+        if (n > limit) { reject(new D.RuleError('Request too large', 413)); req.destroy(); return; }
+        chunks.push(c);
+      });
+      req.on('end', () => resolve(Buffer.concat(chunks)));
+      req.on('error', reject);
+    });
+  }
+  async function json(req) {
+    const buf = await readBody(req, 128 * 1024);
+    try { return JSON.parse(buf.toString('utf8') || '{}'); } catch { throw new D.RuleError('Invalid JSON'); }
+  }
+
+  function clientIp(req) {
+    if (process.env.TRUST_PROXY === '1') return String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+    return req.socket.remoteAddress;
+  }
+
+  function reviewer(req) {
+    const m = /(?:^|;\s*)cf_rev=([A-Za-z0-9_-]+)/.exec(req.headers.cookie || '');
+    if (!m) throw new D.RuleError('Sign in required', 401);
+    const s = store.data.sessions[hashToken(m[1])];
+    if (!s || Date.parse(s.expiresAt) < Date.now()) throw new D.RuleError('Session expired', 401);
+    const r = store.data.reviewers[s.username];
+    if (!r || !r.active) throw new D.RuleError('Account disabled', 403);
+    // CSRF: state-changing reviewer requests must carry a custom header (cookie is SameSite=Strict too).
+    if (req.method !== 'GET' && req.headers['x-common-front'] !== '1') throw new D.RuleError('Missing request header', 403);
+    return r;
+  }
+
+  const routes = [];
+  const on = (method, pattern, handler) => {
+    const keys = [];
+    const re = new RegExp('^' + pattern.replace(/:(\w+)/g, (_, k) => { keys.push(k); return '([A-Za-z0-9_-]+)'; }) + '$');
+    routes.push({ method, re, keys, handler });
+  };
+
+  // ------------------------------------------------------------------ public API
+  on('GET', '/api/meta', () => ({
+    categories: CATEGORIES, directions: DIRECTIONS, sizes: SIZE_BUCKETS, vehicles: VEHICLE_BUCKETS, equipment: EQUIPMENT,
+    subjects: { agencies: D.subjects(store).agencies, groups: D.subjects(store).groups.map(({ id, label, source }) => ({ id, label, source })) },
+    tileUrl: TILE_URL, sourceUrl: SOURCE_URL,
+    contacts: { admin: config.CONTACT_ADMIN, legal: config.CONTACT_LEGAL, press: config.CONTACT_PRESS },
+    serviceArea: { bounds: config.SERVICE_AREA, name: config.SERVICE_AREA_NAME, jurisdictions: config.SERVICE_JURISDICTIONS },
+    recordingGuideUrl: 'https://www.rcfp.org/reporters-recording-guide/',
+    vapidPublicKey: A.vapidKeys().pub,
+    alerts: {
+      cellKm: '≈4.9 × 4.9 km', windowMinutes: config.ALERT_WINDOW_MINUTES, minReports: config.ALERT_MIN_REPORTS,
+      ttlMinutes: config.ALERT_TTL_MINUTES, maxReportAgeMinutes: config.ALERT_MAX_REPORT_AGE_MINUTES,
+      pushRegionPrecision: config.PUSH_REGION_PRECISION,
+    },
+    policy: {
+      publishDelayHours: config.PUBLISH_DELAY_HOURS,
+      reportCellKm: '≈1.2 × 0.6 km', publicCellKm: '≈4.9 × 4.9 km',
+      timeRoundingMinutes: config.TIME_ROUNDING_MINUTES,
+      retention: {
+        rawEvidenceDays: config.RETAIN_RAW_EVIDENCE_DAYS,
+        evidenceAfterCloseDays: config.RETAIN_EVIDENCE_AFTER_CLOSE_DAYS,
+        unpublishedReportDays: config.RETAIN_UNPUBLISHED_REPORT_DAYS,
+        sourceTextAfterPublishDays: config.RETAIN_SOURCE_TEXT_AFTER_PUBLISH_DAYS,
+        appealsDays: config.RETAIN_APPEALS_DAYS,
+        auditDays: config.RETAIN_AUDIT_DAYS,
+        legalHoldMaxDays: config.LEGAL_HOLD_MAX_DAYS,
+      },
+      publishImages: config.PUBLISH_IMAGES,
+      maxEvidenceBytes: config.MAX_EVIDENCE_BYTES,
+      maxEvidenceFiles: config.MAX_EVIDENCE_FILES_PER_REPORT,
+    },
+  }));
+
+  on('GET', '/api/pow', (req) => { limit(req, 'pow'); return issueChallenge(); });
+
+  on('POST', '/api/reports', async (req) => {
+    const body = await json(req);
+    if (!verifyPow(body.pow?.challenge, body.pow?.nonce)) throw new D.RuleError('Anti-spam check failed. Please try again.', 429);
+    const day = new Date().toISOString().slice(0, 10);
+    if (day !== reportsDay) { reportsDay = day; reportsToday.clear(); }
+    const k = sourceKey(clientIp(req));
+    const n = (reportsToday.get(k) || 0) + 1;
+    if (n > config.MAX_REPORTS_PER_SOURCE_PER_DAY) throw new D.RuleError('Daily report limit reached from this connection.', 429);
+    const { report, receipt } = D.createReport(store, body);
+    reportsToday.set(k, n);
+    A.noteReportSource(report.id, k);
+    const alert = A.evaluateReport(store, report);
+    store.save();
+    if (alert) emit(alert);
+    return { id: report.id, receipt, redactions: report.redactions, status: report.status };
+  });
+
+  function emit(alert) {
+    A.broadcast(alert);
+    A.pushAlert(store, alert).then(() => store.save()).catch(() => {});
+  }
+
+  // ------------------------------------------------------------------ real-time alerts
+  on('GET', '/api/alerts/active', () => A.activeAlerts(store));
+  on('GET', '/api/alerts/staffing', () => ({ staffed: staffed() }));
+  on('GET', '/api/alerts/stream', (req, p, res) => { A.openStream(req, res, store, securityHeaders); });
+  on('POST', '/api/push/subscribe', async (req) => {
+    limit(req, 'push');
+    const b = await json(req);
+    A.subscribe(store, { endpoint: b.endpoint, regions: b.regions }); store.save();
+    return { ok: true };
+  });
+  on('POST', '/api/push/unsubscribe', async (req) => {
+    limit(req, 'push');
+    const b = await json(req); A.unsubscribe(store, b.endpoint); store.save(); return { ok: true };
+  });
+
+  const byReceipt = (req) => { limit(req, 'status'); return D.findByReceipt(store, req.headers['x-receipt']); };
+
+  on('POST', '/api/status/evidence', async (req) => {
+    const r = byReceipt(req);
+    limit(req, 'evidence');
+    let buf = await readBody(req, config.MAX_EVIDENCE_BYTES + 1024);
+    const mime = String(req.headers['content-type'] || '').split(';')[0].trim();
+    const hasAudio = req.headers['x-has-audio'] !== 'false';
+    let metadataStripped = req.headers['x-metadata-stripped'] === 'true';
+    D.preflightEvidence(r, { mime, buf, consentBasis: req.headers['x-consent-basis'], hasAudio }); // reject early, before running ffmpeg
+    if (/^(video|audio)\//.test(mime)) {
+      const clean = await stripAV(buf, mime, { dropAudio: mime.startsWith('video/') && !hasAudio });
+      if (clean) { buf = clean; metadataStripped = true; }
+    }
+    const ev = D.addEvidence(store, r, { mime, buf, consentBasis: req.headers['x-consent-basis'], hasAudio, metadataStripped });
+    store.save();
+    return { id: ev.id, kind: ev.kind, bytes: ev.bytes };
+  });
+  on('GET', '/api/status', (req) => D.reporterView(byReceipt(req)));
+  on('POST', '/api/status/correction', async (req) => {
+    const r = byReceipt(req); const b = await json(req);
+    const t = D.addCorrection(store, r, b.text); store.save();
+    return { ok: true, redactions: t.redactions };
+  });
+  on('POST', '/api/status/appeal', async (req) => {
+    const r = byReceipt(req); const b = await json(req);
+    D.openAppeal(store, { kind: 'appeal', reportId: r.id, text: b.text }); store.save();
+    return { ok: true };
+  });
+  on('POST', '/api/status/withdraw', (req) => {
+    const r = byReceipt(req);
+    for (const a of Object.values(store.data.alerts)) {
+      if (!a.reportIds.includes(r.id)) continue;
+      a.reportIds = a.reportIds.filter((x) => x !== r.id);
+      a.reportCount = a.reportIds.length;
+      if (a.reportCount === 0 && a.status !== 'retracted') {
+        A.retractAlert(store, { username: 'system' }, a, 'The report behind this alert was withdrawn.');
+      }
+      A.broadcast(a);
+    }
+    D.withdrawReport(store, r); store.save();
+    return { ok: true };
+  });
+
+  on('GET', '/api/summaries', () => D.visibleSummaries(store));
+  on('GET', '/api/summaries/:id', (req, p) => {
+    const s = D.visibleSummaries(store).find((x) => x.id === p.id);
+    if (!s) throw new D.RuleError('Not found', 404);
+    return s;
+  });
+  on('GET', '/api/summaries/:id/image/:n', (req, p, res) => {
+    const s = store.data.summaries[p.id];
+    if (!config.PUBLISH_IMAGES || !s || s.status !== 'published' || Date.parse(s.publishAfter) > Date.now()) throw new D.RuleError('Not found', 404);
+    const eid = s.images[Number(p.n)];
+    const ev = eid && store.data.evidence[eid];
+    if (!ev || ev.role !== 'redacted') throw new D.RuleError('Not found', 404);
+    send(res, 200, decryptEvidence(store.readEvidence(eid), ev.wrappedKey), { 'Content-Type': ev.mime, 'Cache-Control': 'public, max-age=3600' });
+  });
+  on('POST', '/api/summaries/:id/dispute', async (req, p) => {
+    limit(req, 'dispute');
+    const b = await json(req);
+    if (!verifyPow(b.pow?.challenge, b.pow?.nonce)) throw new D.RuleError('Anti-spam check failed', 429);
+    D.openAppeal(store, { kind: 'dispute', summaryId: p.id, text: b.text, contact: b.contact }); store.save();
+    return { ok: true };
+  });
+  on('GET', '/api/stats', () => D.stats(store));
+  on('GET', '/api/transparency', () => ({
+    counters: store.data.counters,
+    open: {
+      reports: Object.values(store.data.reports).filter((r) => ['submitted', 'in_review', 'under_appeal'].includes(r.status)).length,
+      appeals: Object.values(store.data.appeals).filter((a) => a.status === 'open').length,
+      activeLegalHolds: Object.values(store.data.holds).filter((h) => h.confirmedBy).length,
+    },
+    storedEvidenceFiles: Object.values(store.data.evidence).filter((e) => e.role === 'raw').length,
+  }));
+
+  // ------------------------------------------------------------------ reviewer API
+  on('POST', '/api/review/login', async (req, p, res) => {
+    const b = await json(req);
+    const u = String(b.username || '');
+    const f = loginFailures.get(u) || { n: 0, until: 0 };
+    if (f.until > Date.now()) throw new D.RuleError('Too many attempts. Try again later.', 429);
+    const r = store.data.reviewers[u];
+    const fail = (msg = 'Invalid username, password or code') => {
+      f.n++; if (f.n >= 5) { f.until = Date.now() + 15 * 60e3; f.n = 0; }
+      loginFailures.set(u, f);
+      throw new D.RuleError(msg, 401);
+    };
+    if (!r || !r.active || !verifyPassword(String(b.password || ''), r.passwordHash)) fail();
+    if (r.totpSecret) {
+      const step = verifyTotp(decryptSmall(r.totpSecret), b.code, r.totpLastStep ?? -1);
+      if (step < 0) fail();
+      r.totpLastStep = step; // a code can't be reused
+    } else if (config.REQUIRE_TOTP) {
+      throw new D.RuleError('Two-factor sign-in is required. Ask an admin to run: node server/cli.js enroll-totp ' + u, 403);
+    }
+    loginFailures.delete(u);
+    const token = randomId(32);
+    store.data.sessions[hashToken(token)] = { username: u, expiresAt: new Date(Date.now() + config.SESSION_HOURS * 3600e3).toISOString() };
+    store.audit(u, 'session.login', '-'); store.save();
+    const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+    send(res, 200, { username: u, role: r.role }, {
+      'Set-Cookie': `cf_rev=${token}; HttpOnly; SameSite=Strict; Path=/api/review; Max-Age=${config.SESSION_HOURS * 3600}${secure}`,
+    });
+  });
+  on('POST', '/api/review/logout', (req, p, res) => {
+    const m = /cf_rev=([A-Za-z0-9_-]+)/.exec(req.headers.cookie || '');
+    if (m) delete store.data.sessions[hashToken(m[1])];
+    store.save();
+    send(res, 200, { ok: true }, { 'Set-Cookie': 'cf_rev=; Path=/api/review; Max-Age=0' });
+  });
+  on('GET', '/api/review/me', (req) => { const r = reviewer(req); return { username: r.username, role: r.role, onDuty: onDuty.has(r.username), twoFactor: !!r.totpSecret }; });
+  on('POST', '/api/review/password', async (req) => {
+    const me = reviewer(req); const b = await json(req);
+    if (!verifyPassword(String(b.current || ''), me.passwordHash)) throw new D.RuleError('Current password is wrong', 403);
+    const next = String(b.next || '');
+    if (next.length < 14) throw new D.RuleError('New password must be at least 14 characters');
+    me.passwordHash = hashPassword(next);
+    // End every other session for this reviewer.
+    const mine = /cf_rev=([A-Za-z0-9_-]+)/.exec(req.headers.cookie || '')?.[1];
+    for (const [k, s] of Object.entries(store.data.sessions)) if (s.username === me.username && k !== hashToken(mine)) delete store.data.sessions[k];
+    store.audit(me.username, 'password.change', '-'); store.save();
+    return { ok: true };
+  });
+  on('POST', '/api/review/duty', async (req) => {
+    const me = reviewer(req); const b = await json(req);
+    const was = onDuty.has(me.username);
+    if (b.on) onDuty.set(me.username, Date.now()); else onDuty.delete(me.username);
+    if (was !== !!b.on) { store.audit(me.username, b.on ? 'duty.on' : 'duty.off', '-'); store.save(); }
+    return { onDuty: !!b.on, staffed: staffed() };
+  });
+  on('GET', '/api/review/summaries/:id/image/:n', (req, p, res) => {
+    const me = reviewer(req);
+    const s = store.data.summaries[p.id]; const eid = s?.images[Number(p.n)];
+    const ev = eid && store.data.evidence[eid];
+    if (!ev) throw new D.RuleError('Not found', 404);
+    store.audit(me.username, 'summary.image.view', p.id);
+    send(res, 200, decryptEvidence(store.readEvidence(eid), ev.wrappedKey), { 'Content-Type': ev.mime, 'Cache-Control': 'no-store, private' });
+  });
+
+  const reviewReport = (r) => ({
+    ...r, receiptHash: undefined,
+    evidence: r.evidenceIds.map((id) => {
+      const e = store.data.evidence[id];
+      return e && { id, kind: e.kind, mime: e.mime, bytes: e.bytes, consentBasis: e.consentBasis, metadataStripped: e.metadataStripped, createdAt: e.createdAt };
+    }).filter(Boolean),
+  });
+
+  on('GET', '/api/review/queue', (req) => {
+    const me = reviewer(req);
+    const reports = Object.values(store.data.reports)
+      .filter((r) => r.status !== 'published')
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .map((r) => ({ id: r.id, status: r.status, createdAt: r.createdAt, occurredAt: r.occurredAt, jurisdiction: r.jurisdiction,
+        category: r.salute.activity.category, unit: r.salute.unit, claimedBy: r.review.claimedBy, evidence: r.evidenceIds.length, summaryId: r.summaryId, verifiedBy: r.review.verifiedBy }));
+    const summaries = Object.values(store.data.summaries)
+      .filter((s) => s.status === 'pending_approval' || s.needsRereview)
+      .map((s) => ({ ...s, canApprove: s.draftedBy !== me.username && !s.verifiers.includes(me.username) }));
+    const appeals = Object.values(store.data.appeals).filter((a) => a.status === 'open').map((a) => ({ ...a, contact: a.contact ? '(provided)' : null }));
+    const alertable = Object.values(store.data.reports)
+      .filter((r) => ['submitted', 'in_review'].includes(r.status)
+        && Date.now() - Date.parse(r.occurredAt) <= config.ALERT_MAX_REPORT_AGE_MINUTES * 60e3
+        && !Object.values(store.data.alerts).some((a) => a.reportIds.includes(r.id)))
+      .map((r) => r.id);
+    const alerts = Object.values(store.data.alerts).filter((a) => Date.parse(a.expiresAt) > Date.now());
+    return { me: { username: me.username, role: me.role, onDuty: onDuty.has(me.username) }, staffed: staffed(), reports, summaries, appeals, alerts, alertable };
+  });
+  on('GET', '/api/review/reports/:id', (req, p) => {
+    reviewer(req);
+    const r = store.data.reports[p.id]; if (!r) throw new D.RuleError('Not found', 404);
+    return { report: reviewReport(r), corroboration: D.candidateCorroboration(store, r) };
+  });
+  on('POST', '/api/review/reports/:id/claim', async (req, p) => {
+    const me = reviewer(req); const b = await json(req);
+    const r = store.data.reports[p.id]; if (!r) throw new D.RuleError('Not found', 404);
+    D.claimReport(store, me, r, b); store.save(); return { ok: true };
+  });
+  on('POST', '/api/review/reports/:id/decision', async (req, p) => {
+    const me = reviewer(req); const b = await json(req);
+    const r = store.data.reports[p.id]; if (!r) throw new D.RuleError('Not found', 404);
+    D.decide(store, me, r, b); store.save(); return { ok: true, status: r.status };
+  });
+  on('GET', '/api/review/evidence/:id', (req, p, res) => {
+    const me = reviewer(req);
+    const reason = new URL(req.url, 'http://x').searchParams.get('reason') || '';
+    if (reason.length < 3) throw new D.RuleError('Give a reason for opening raw evidence; it is logged', 400);
+    const ev = store.data.evidence[p.id]; if (!ev || !ev.wrappedKey) throw new D.RuleError('Not found or already deleted', 404);
+    store.audit(me.username, 'evidence.open', `${p.id}:${reason.slice(0, 80)}`); store.save();
+    send(res, 200, decryptEvidence(store.readEvidence(p.id), ev.wrappedKey), {
+      'Content-Type': ev.mime, 'Content-Disposition': 'inline', 'Cache-Control': 'no-store, private',
+    });
+  });
+  on('POST', '/api/review/reports/:id/screen-alert', (req, p) => {
+    const me = reviewer(req);
+    const r = store.data.reports[p.id]; if (!r) throw new D.RuleError('Not found', 404);
+    const a = A.screenForAlert(store, me, r); store.save(); emit(a); return A.publicAlert(a);
+  });
+  on('POST', '/api/review/alerts/:id/verify', (req, p) => {
+    const me = reviewer(req);
+    const a = store.data.alerts[p.id]; if (!a) throw new D.RuleError('Not found', 404);
+    A.verifyAlert(store, me, a); store.save(); emit(a); return A.publicAlert(a);
+  });
+  on('POST', '/api/review/alerts/:id/retract', async (req, p) => {
+    const me = reviewer(req); const b = await json(req);
+    const a = store.data.alerts[p.id]; if (!a) throw new D.RuleError('Not found', 404);
+    A.retractAlert(store, me, a, b.reason); store.save(); A.broadcast(a); return A.publicAlert(a);
+  });
+  on('POST', '/api/review/summaries', async (req) => {
+    const me = reviewer(req); const b = await json(req);
+    const s = D.draftSummary(store, me, b); store.save(); return s;
+  });
+  on('POST', '/api/review/summaries/:id/image', async (req, p) => {
+    const me = reviewer(req);
+    const s = store.data.summaries[p.id]; if (!s) throw new D.RuleError('Not found', 404);
+    const buf = await readBody(req, 5 * 1024 * 1024 + 1024);
+    D.addRedactedImage(store, me, s, buf, String(req.headers['content-type'] || '').split(';')[0], req.headers['x-source-evidence']);
+    store.save(); return { ok: true };
+  });
+  on('POST', '/api/review/summaries/:id/approve', (req, p) => {
+    const me = reviewer(req);
+    const s = store.data.summaries[p.id]; if (!s) throw new D.RuleError('Not found', 404);
+    D.approveSummary(store, me, s); store.save(); return { ok: true, publishAfter: s.publishAfter };
+  });
+  on('POST', '/api/review/summaries/:id/withdraw', async (req, p) => {
+    const me = reviewer(req); const b = await json(req);
+    const s = store.data.summaries[p.id]; if (!s) throw new D.RuleError('Not found', 404);
+    D.withdrawSummary(store, me, s, b.reason); store.save(); return { ok: true };
+  });
+  on('POST', '/api/review/appeals/:id/resolve', async (req, p) => {
+    const me = reviewer(req); const b = await json(req);
+    const a = store.data.appeals[p.id]; if (!a) throw new D.RuleError('Not found', 404);
+    D.resolveAppeal(store, me, a, b); store.save(); return { ok: true };
+  });
+  on('POST', '/api/review/holds', async (req) => {
+    const me = reviewer(req); const b = await json(req);
+    const h = D.proposeHold(store, me, b); store.save(); return h;
+  });
+  on('POST', '/api/review/holds/:id/confirm', (req, p) => {
+    const me = reviewer(req);
+    const h = store.data.holds[p.id]; if (!h) throw new D.RuleError('Not found', 404);
+    D.confirmHold(store, me, h); store.save(); return h;
+  });
+  on('GET', '/api/review/audit', (req) => {
+    const me = reviewer(req);
+    if (me.role !== 'admin') throw new D.RuleError('Admins only', 403);
+    return store.data.audit.slice(-500).reverse();
+  });
+
+  // ------------------------------------------------------------------ static files
+  function serveStatic(req, res) {
+    let urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (urlPath === '/' || urlPath === '') urlPath = '/index.html';
+    if (urlPath === '/review') urlPath = '/review.html';
+    const prefix = urlPath.startsWith('/shared/') ? '/shared/' : '/';
+    const base = STATIC[prefix];
+    const file = path.normalize(path.join(base, urlPath.slice(prefix.length)));
+    if (!file.startsWith(base) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+      // SPA fallback for client routes
+      if (!path.extname(urlPath)) return serveFile(res, path.join(STATIC['/'], 'index.html'));
+      return send(res, 404, { error: 'Not found' });
+    }
+    serveFile(res, file);
+  }
+  function serveFile(res, file) {
+    const ext = path.extname(file);
+    res.writeHead(200, {
+      ...securityHeaders,
+      'Content-Type': TYPES[ext] || 'application/octet-stream',
+      'Cache-Control': ext === '.html' || file.endsWith('sw.js') ? 'no-cache' : 'public, max-age=300',
+    });
+    fs.createReadStream(file).pipe(res);
+  }
+
+  return http.createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://x');
+    if (!url.pathname.startsWith('/api/')) {
+      if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'Method not allowed' });
+      return serveStatic(req, res);
+    }
+    for (const rt of routes) {
+      if (rt.method !== req.method) continue;
+      const m = rt.re.exec(url.pathname);
+      if (!m) continue;
+      const params = Object.fromEntries(rt.keys.map((k, i) => [k, m[i + 1]]));
+      try {
+        const out = await rt.handler(req, params, res);
+        if (out !== undefined && !res.headersSent) send(res, 200, out);
+      } catch (e) {
+        if (e instanceof D.RuleError) return send(res, e.status, { error: e.message });
+        console.error('[common-front] internal error:', e.message); // never log request bodies
+        send(res, 500, { error: 'Internal error' });
+      }
+      return;
+    }
+    send(res, 404, { error: 'Not found' });
+  });
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const store = openStore();
+  const server = createServer(store);
+  if (store.backup) {
+    const runBackup = () => { try { const b = store.backup(); console.log(`[common-front] backup written; ${b.pruned} expired backup(s) removed`); } catch (e) { console.error('[common-front] backup failed:', e.message); } };
+    setInterval(runBackup, config.BACKUP_INTERVAL_HOURS * 3600e3).unref();
+  }
+  const runSweep = () => { try { D.sweep(store); A.sweepAlerts(store); store.save(); } catch (e) { console.error('[common-front] sweep failed:', e.message); } };
+  runSweep();
+  setInterval(runSweep, config.SWEEP_INTERVAL_MINUTES * 60e3).unref();
+  server.listen(config.PORT, () => console.log(`[common-front] listening on http://localhost:${config.PORT}`));
+}

@@ -1,0 +1,133 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Dependency-free canvas map. Draws coarse geohash cells, never points.
+// Basemap tiles are optional and come only from the operator's TILE_URL
+// (self-hosting is recommended: any tile server learns which area you view).
+
+import { bounds, encode } from '/shared/geohash.js';
+
+const TILE = 256;
+const lon2x = (lon, z) => ((lon + 180) / 360) * TILE * 2 ** z;
+const lat2y = (lat, z) => {
+  const s = Math.sin((Math.max(-85, Math.min(85, lat)) * Math.PI) / 180);
+  return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * TILE * 2 ** z;
+};
+const x2lon = (x, z) => (x / (TILE * 2 ** z)) * 360 - 180;
+const y2lat = (y, z) => { const n = Math.PI - (2 * Math.PI * y) / (TILE * 2 ** z); return (180 / Math.PI) * Math.atan(Math.sinh(n)); };
+
+export function createMap(container, { tileUrl = '', home = null } = {}) {
+  container.innerHTML = `
+    <div class="map-wrap">
+      <canvas aria-label="Map of coarse areas. Use the list below for the same information." role="img"></canvas>
+      <div class="map-controls"><button type="button" data-z="1" aria-label="Zoom in">+</button><button type="button" data-z="-1" aria-label="Zoom out">−</button></div>
+      <div class="map-legend"></div>
+      <div class="map-attrib">${tileUrl ? '© OpenStreetMap contributors · © OpenMapTiles' : 'No basemap configured'}</div>
+    </div>`;
+  const canvas = container.querySelector('canvas');
+  const ctx = canvas.getContext('2d');
+  const legend = container.querySelector('.map-legend');
+  const st = { lat: 39.5, lon: -98.35, z: 4, layers: [], onClick: null };
+  const tiles = new Map();
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+  function size() {
+    const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    canvas.width = r.width * dpr; canvas.height = r.height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return r;
+  }
+  function draw() {
+    const { width: w, height: h } = size();
+    const cx = lon2x(st.lon, st.z) - w / 2, cy = lat2y(st.lat, st.z) - h / 2;
+    ctx.fillStyle = css('--card'); ctx.fillRect(0, 0, w, h);
+
+    if (tileUrl) {
+      const n = 2 ** st.z;
+      for (let tx = Math.floor(cx / TILE); tx <= Math.floor((cx + w) / TILE); tx++) {
+        for (let ty = Math.max(0, Math.floor(cy / TILE)); ty <= Math.min(n - 1, Math.floor((cy + h) / TILE)); ty++) {
+          const wx = ((tx % n) + n) % n;
+          const url = tileUrl.replace('{z}', st.z).replace('{x}', wx).replace('{y}', ty);
+          let img = tiles.get(url);
+          if (!img) { img = new Image(); img.referrerPolicy = 'no-referrer'; img.onload = draw; img.src = url; tiles.set(url, img); if (tiles.size > 300) tiles.delete(tiles.keys().next().value); }
+          if (img.complete && img.naturalWidth) ctx.drawImage(img, tx * TILE - cx, ty * TILE - cy, TILE, TILE);
+        }
+      }
+    } else {
+      // graticule so the map is still usable without a tile server
+      ctx.strokeStyle = css('--line'); ctx.fillStyle = css('--muted'); ctx.lineWidth = 1; ctx.font = '11px system-ui';
+      const step = st.z >= 9 ? 0.1 : st.z >= 7 ? 0.5 : st.z >= 5 ? 2 : 10;
+      const lonA = x2lon(cx, st.z), lonB = x2lon(cx + w, st.z), latA = y2lat(cy + h, st.z), latB = y2lat(cy, st.z);
+      for (let lo = Math.ceil(lonA / step) * step; lo < lonB; lo += step) {
+        const x = lon2x(lo, st.z) - cx; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); ctx.fillText(lo.toFixed(step < 1 ? 1 : 0) + '°', x + 3, 12);
+      }
+      for (let la = Math.ceil(latA / step) * step; la < latB; la += step) {
+        const y = lat2y(la, st.z) - cy; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); ctx.fillText(la.toFixed(step < 1 ? 1 : 0) + '°', 3, y - 3);
+      }
+    }
+
+    for (const layer of st.layers) {
+      for (const item of layer.items) {
+        const b = bounds(item.cell);
+        const x1 = lon2x(b.west, st.z) - cx, x2 = lon2x(b.east, st.z) - cx;
+        const y1 = lat2y(b.north, st.z) - cy, y2 = lat2y(b.south, st.z) - cy;
+        const color = css(item.color || layer.color);
+        ctx.globalAlpha = layer.fill ?? 0.35; ctx.fillStyle = color; ctx.fillRect(x1, y1, Math.max(3, x2 - x1), Math.max(3, y2 - y1));
+        ctx.globalAlpha = 1; ctx.strokeStyle = color; ctx.lineWidth = layer.dashed ? 1.5 : 2;
+        ctx.setLineDash(layer.dashed ? [5, 4] : []); ctx.strokeRect(x1, y1, Math.max(3, x2 - x1), Math.max(3, y2 - y1)); ctx.setLineDash([]);
+        if (item.label && x2 - x1 > 30) {
+          ctx.font = '600 12px system-ui'; ctx.fillStyle = css('--ink');
+          ctx.fillText(item.label, x1 + 4, y1 + 15, Math.max(30, x2 - x1 - 8));
+        }
+      }
+    }
+    legend.innerHTML = st.layers.filter((l) => l.legend).map((l) => `<span><i style="background:${css(l.color)}"></i>${l.legend}</span>`).join('');
+  }
+
+  // --- interaction
+  let drag = null;
+  canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, moved: false }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+    st.lon = x2lon(lon2x(st.lon, st.z) - dx, st.z); st.lat = y2lat(lat2y(st.lat, st.z) - dy, st.z);
+    drag.x = e.clientX; drag.y = e.clientY; draw();
+  });
+  canvas.addEventListener('pointerup', (e) => {
+    if (drag && !drag.moved && st.onClick) {
+      const r = canvas.getBoundingClientRect();
+      const x = lon2x(st.lon, st.z) - r.width / 2 + (e.clientX - r.left);
+      const y = lat2y(st.lat, st.z) - r.height / 2 + (e.clientY - r.top);
+      st.onClick({ lat: y2lat(y, st.z), lon: x2lon(x, st.z), cellAt: (p) => encode(y2lat(y, st.z), x2lon(x, st.z), p) });
+    }
+    drag = null;
+  });
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoom(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+  container.querySelectorAll('[data-z]').forEach((b) => b.addEventListener('click', () => zoom(Number(b.dataset.z))));
+  function zoom(d) { st.z = Math.max(2, Math.min(14, st.z + d)); draw(); }
+  new ResizeObserver(draw).observe(canvas);
+
+  function fitBounds([s, w, n, e]) {
+    st.lat = (s + n) / 2; st.lon = (w + e) / 2;
+    const r = canvas.getBoundingClientRect();
+    let z = 14;
+    while (z > 2 && (lon2x(e, z) - lon2x(w, z) > (r.width || 400) || lat2y(s, z) - lat2y(n, z) > (r.height || 380))) z--;
+    st.z = z;
+  }
+  if (home) fitBounds(home);
+  return {
+    fitBounds(b) { fitBounds(b); draw(); },
+    setLayers(layers) { st.layers = layers; draw(); },
+    onClick(fn) { st.onClick = fn; },
+    fitCells(cells) {
+      if (!cells.length) { if (home) fitBounds(home); return draw(); }
+      let s = 90, n = -90, w = 180, e = -180;
+      for (const c of cells) { const b = bounds(c); s = Math.min(s, b.south); n = Math.max(n, b.north); w = Math.min(w, b.west); e = Math.max(e, b.east); }
+      st.lat = (s + n) / 2; st.lon = (w + e) / 2;
+      const r = canvas.getBoundingClientRect();
+      let z = 14;
+      while (z > 2 && (lon2x(e, z) - lon2x(w, z) > r.width * 0.8 || lat2y(s, z) - lat2y(n, z) > r.height * 0.8)) z--;
+      st.z = z; draw();
+    },
+    redraw: draw,
+  };
+}

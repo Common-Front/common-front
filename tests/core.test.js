@@ -1,0 +1,237 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'common-front-test-'));
+process.env.MASTER_KEY_HEX = 'a'.repeat(64);
+
+const { Store } = await import('../server/store.js');
+const D = await import('../server/domain.js');
+const A = await import('../server/alerts.js');
+const gh = await import('../shared/geohash.js');
+const { scrub } = await import('../shared/scrub.js');
+const { config } = await import('../server/config.js');
+
+const freshStore = () => new Store(fs.mkdtempSync(path.join(os.tmpdir(), 'common-front-s-')));
+const alice = { username: 'alice', role: 'admin' };
+const bob = { username: 'bob', role: 'admin' };
+const carol = { username: 'carol', role: 'reviewer' };
+
+function input(over = {}) {
+  return {
+    firsthand: true, noPrivateIndividuals: true,
+    occurredAt: new Date(Date.now() - 10 * 60e3).toISOString(),
+    cell: gh.encode(38.9072, -77.0369, 7),
+    jurisdiction: 'US-DC',
+    landmark: 'near the library',
+    salute: {
+      size: '6-10', direction: 'N', vehicles: '2-5', equipment: ['tactical-gear', 'nonsense'],
+      activity: { category: 'detention-arrest', description: 'Officer Smith detained a man; van plate ABC1234 parked outside.' },
+      unit: { kind: 'agency', subjectId: 'ice', markings: 'vests marked POLICE ICE' },
+    },
+    ...over,
+  };
+}
+
+test('geohash snaps and coarsens', () => {
+  const h = gh.encode(38.9072, -77.0369, 9);
+  assert.equal(h.length, 9);
+  assert.equal(gh.coarsen(h, 5), h.slice(0, 5));
+  const b = gh.bounds(gh.coarsen(h, 5));
+  assert.ok(b.south <= 38.9072 && b.north >= 38.9072);
+  assert.equal(gh.neighbourhood(gh.coarsen(h, 6)).length, 9);
+});
+
+test('scrubber removes names, plates, badges, contacts, addresses', () => {
+  const r = scrub('Officer Smith badge #4471 at 123 Main Street, plate ABC1234, call 555-123-4567 or x@y.org');
+  for (const bad of ['Smith', '4471', '123 Main', 'ABC1234', '555-123', 'x@y.org']) assert.ok(!r.text.includes(bad), bad);
+  assert.ok(r.redactions.length >= 5);
+  assert.equal(scrub('Group marched north toward the park.').redactions.length, 0);
+});
+
+test('intake minimises: coarse cell, rounded time, scrubbed text, allow-listed fields', () => {
+  const s = freshStore();
+  const { report, receipt } = D.createReport(s, { ...input(), extra: 'dropped', ip: '1.2.3.4' });
+  assert.equal(report.cell.length, config.REPORT_GEOHASH_PRECISION);
+  assert.equal(new Date(report.occurredAt).getMinutes() % 15, 0);
+  assert.ok(!report.salute.activity.description.includes('Smith'));
+  assert.ok(!report.salute.activity.description.includes('ABC1234'));
+  assert.deepEqual(report.salute.equipment, ['tactical-gear']);
+  assert.equal(report.extra, undefined);
+  assert.equal(report.ip, undefined);
+  assert.ok(!JSON.stringify(s.data).includes(receipt), 'receipt stored only as hash');
+  assert.equal(D.findByReceipt(s, receipt.toLowerCase()).id, report.id);
+});
+
+test('intake refuses secondhand reports and reports about private individuals', () => {
+  const s = freshStore();
+  assert.throws(() => D.createReport(s, input({ firsthand: false })), /firsthand/);
+  assert.throws(() => D.createReport(s, input({ noPrivateIndividuals: false })), /private individual/);
+});
+
+test('one uniform recording rule in every state: covert or unspecified audio refused', () => {
+  const s = freshStore();
+  const mp3 = Buffer.concat([Buffer.from('ID3'), Buffer.alloc(100)]);
+  for (const j of ['US-DC', 'US-MD', 'US-VA']) {
+    const { report } = D.createReport(s, input({ jurisdiction: j }));
+    for (const bad of ['one-party-participant', 'secret', undefined]) {
+      assert.throws(() => D.addEvidence(s, report, { mime: 'audio/mpeg', buf: mp3, consentBasis: bad }), /openly in a public place/);
+    }
+  }
+  // silent video needs no basis
+  const { report: rv } = D.createReport(s, input());
+  const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypmp42'), Buffer.alloc(50)]);
+  assert.equal(D.addEvidence(s, rv, { mime: 'video/mp4', buf: mp4, hasAudio: false }).consentBasis, 'no-audio');
+  const { report } = D.createReport(s, input({ jurisdiction: 'US-MD' }));
+  const ev = D.addEvidence(s, report, { mime: 'audio/mpeg', buf: mp3, consentBasis: 'open-in-public' });
+  assert.equal(ev.kind, 'audio');
+  // stored encrypted
+  assert.ok(!s.readEvidence(ev.id).includes(Buffer.from('ID3')));
+});
+
+test('evidence type is checked against file contents', () => {
+  const s = freshStore();
+  const { report } = D.createReport(s, input());
+  assert.throws(() => D.addEvidence(s, report, { mime: 'image/png', buf: Buffer.from('<svg>') }), /do not match/);
+});
+
+test('verify → summary → two-person approval → delayed publication', () => {
+  const s = freshStore();
+  const { report } = D.createReport(s, input());
+  D.addEvidence(s, report, { mime: 'image/jpeg', buf: Buffer.from([0xff, 0xd8, 0xff, 0, 1, 2]), metadataStripped: true });
+  assert.throws(() => D.decide(s, alice, report, { decision: 'verify' }), /Claim/);
+  D.claimReport(s, alice, report, { conflictDeclaration: true });
+  D.decide(s, alice, report, { decision: 'verify', basis: 'evidence', fieldVerification: { unit: true, activity: true } });
+  assert.throws(() => D.draftSummary(s, alice, { reportIds: [report.id], areaLabel: '123 Main Street', summaryText: 'x'.repeat(50) }), /general area/);
+  assert.throws(() => D.draftSummary(s, alice, { reportIds: [report.id], areaLabel: 'Lower Manhattan', summaryText: 'Agent Jones detained a person near the library during the afternoon.' }), /identifying/);
+  const sum = D.draftSummary(s, alice, { reportIds: [report.id], areaLabel: 'Lower Manhattan', summaryText: 'Federal immigration agents detained one person outside a public building. Several agents wore tactical gear.' });
+  assert.equal(sum.cell.length, config.PUBLIC_GEOHASH_PRECISION);
+  assert.throws(() => D.approveSummary(s, alice, sum), /two-person/);
+  D.approveSummary(s, carol, sum);
+  assert.equal(sum.status, 'published');
+  // incident was 10 minutes ago → not visible until the publish delay passes
+  assert.equal(D.visibleSummaries(s).length, 0);
+  const later = Date.now() + config.PUBLISH_DELAY_HOURS * 3600e3 + 60e3;
+  const vis = D.visibleSummaries(s, later);
+  assert.equal(vis.length, 1);
+  assert.equal(vis[0].verifiedFields.unit, true);
+  assert.equal(vis[0].verifiedFields.direction, false);
+  for (const k of ['reportIds', 'draftedBy', 'approvedBy', 'verifiers']) assert.equal(vis[0][k], undefined);
+});
+
+test('disputes are resolved by an uninvolved reviewer and leave a public correction', () => {
+  const s = freshStore();
+  const { report } = D.createReport(s, input());
+  D.claimReport(s, alice, report, { conflictDeclaration: true });
+  D.addEvidence(s, report, { mime: 'image/png', buf: Buffer.from('89504e470d0a1a0a00', 'hex') });
+  D.decide(s, alice, report, { decision: 'verify', basis: 'evidence', fieldVerification: { activity: true } });
+  const sum = D.draftSummary(s, alice, { reportIds: [report.id], areaLabel: 'Lower Manhattan', summaryText: 'Federal agents detained one person outside a public building in the afternoon.' });
+  D.approveSummary(s, carol, sum);
+  const a = D.openAppeal(s, { kind: 'dispute', summaryId: sum.id, text: 'This was a state agency, not a federal one; I was there.' });
+  assert.equal(sum.disputed, true);
+  assert.throws(() => D.resolveAppeal(s, carol, a, { outcome: 'upheld', resolution: 'checked the evidence', correctionText: 'Agency corrected.' }), /not involved/);
+  D.resolveAppeal(s, bob, a, { outcome: 'upheld', resolution: 'Evidence shows state vests.', correctionText: 'Correction: the agency was a state agency.' });
+  assert.equal(sum.disputed, false);
+  assert.equal(sum.corrections.length, 1);
+});
+
+test('reporter appeal of a rejection goes to a different reviewer', () => {
+  const s = freshStore();
+  const { report } = D.createReport(s, input());
+  D.claimReport(s, alice, report, { conflictDeclaration: true });
+  D.decide(s, alice, report, { decision: 'reject', reason: 'Not firsthand' });
+  const a = D.openAppeal(s, { kind: 'appeal', reportId: report.id, text: 'I was standing across the street the whole time.' });
+  assert.throws(() => D.resolveAppeal(s, alice, a, { outcome: 'upheld', resolution: 'reconsidered it' }), /different reviewer/);
+  D.resolveAppeal(s, bob, a, { outcome: 'upheld', resolution: 'Reopened for review.' });
+  assert.equal(report.status, 'in_review');
+});
+
+test('retention crypto-shreds evidence and deletes stale reports unless on a two-admin hold', () => {
+  const s = freshStore();
+  const { report: r1 } = D.createReport(s, input());
+  const { report: r2 } = D.createReport(s, input());
+  const ev1 = D.addEvidence(s, r1, { mime: 'image/png', buf: Buffer.from('89504e470d0a1a0a00', 'hex') });
+  const ev2 = D.addEvidence(s, r2, { mime: 'image/png', buf: Buffer.from('89504e470d0a1a0a00', 'hex') });
+  const h = D.proposeHold(s, alice, { targetId: r2.id, reason: 'Preservation letter received from counsel', days: 60 });
+  assert.throws(() => D.confirmHold(s, alice, h), /second admin/);
+  D.confirmHold(s, bob, h);
+  const out = D.sweep(s, Date.now() + (Math.max(config.RETAIN_RAW_EVIDENCE_DAYS, config.RETAIN_UNPUBLISHED_REPORT_DAYS) + 1) * 86400e3);
+  assert.equal(s.data.evidence[ev1.id], undefined);
+  assert.ok(!fs.existsSync(s.evidencePath(ev1.id)));
+  assert.ok(s.data.evidence[ev2.id], 'held evidence kept');
+  assert.ok(out.evidence >= 1);
+  assert.equal(s.data.reports[r1.id], undefined, 'stale unreviewed report deleted');
+  assert.ok(s.data.reports[r2.id]);
+});
+
+test('withdrawal deletes the report and its evidence immediately', () => {
+  const s = freshStore();
+  const { report } = D.createReport(s, input());
+  const ev = D.addEvidence(s, report, { mime: 'image/png', buf: Buffer.from('89504e470d0a1a0a00', 'hex') });
+  D.withdrawReport(s, report);
+  assert.equal(s.data.reports[report.id], undefined);
+  assert.equal(s.data.evidence[ev.id], undefined);
+});
+
+// ---------------------------------------------------------------- real-time alerts
+
+test('one report does not alert; a second independent report in the same cell does', () => {
+  const s = freshStore();
+  const { report: r1 } = D.createReport(s, input());
+  A.noteReportSource(r1.id, 'src-1');
+  assert.equal(A.evaluateReport(s, r1), null);
+  const { report: r2 } = D.createReport(s, input());
+  A.noteReportSource(r2.id, 'src-1'); // same connection → not independent
+  assert.equal(A.evaluateReport(s, r2), null);
+  const { report: r3 } = D.createReport(s, input());
+  A.noteReportSource(r3.id, 'src-2');
+  const a = A.evaluateReport(s, r3);
+  assert.ok(a);
+  assert.equal(a.status, 'unconfirmed');
+  assert.equal(a.reportCount, 2);
+  assert.equal(a.cell.length, config.ALERT_CELL_PRECISION);
+  const pub = A.publicAlert(a);
+  for (const k of ['direction', 'vehicles', 'description', 'reportIds', 'equipment']) assert.equal(pub[k], undefined, k);
+});
+
+test('old reports never alert; reviewer screening releases a single report', () => {
+  const s = freshStore();
+  const old = D.createReport(s, input({ occurredAt: new Date(Date.now() - 3 * 3600e3).toISOString() })).report;
+  assert.throws(() => A.screenForAlert(s, carol, old), /Too old/);
+  const { report } = D.createReport(s, input({ salute: { ...input().salute, unit: { kind: 'group', subjectId: 'unlisted' }, activity: { category: 'hate-rally', description: 'About twenty people marched with banners and chanted slogans.' } } }));
+  const a = A.screenForAlert(s, carol, report);
+  assert.equal(a.reportCount, 1);
+  assert.equal(A.publicAlert(a).screened, true);
+  A.verifyAlert(s, alice, a);
+  assert.equal(A.activeAlerts(s)[0].verified, true);
+  A.retractAlert(s, bob, a, 'Duplicate of an earlier, unrelated event');
+  assert.equal(A.activeAlerts(s)[0].status, 'retracted');
+  assert.equal(A.activeAlerts(s, Date.now() + (config.ALERT_TTL_MINUTES + 1) * 60e3).length, 0);
+});
+
+test('push subscriptions store only a coarse region and reject non-push hosts', async () => {
+  const s = freshStore();
+  assert.throws(() => A.subscribe(s, { endpoint: 'https://evil.example/x', regions: ['dr5ru'] }), /Unsupported/);
+  const sub = A.subscribe(s, { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', regions: ['dr5ru7', 'dr5rs'] });
+  assert.deepEqual(sub.regions, ['dr5']);
+  const calls = [];
+  const fakeFetch = async (url, opts) => { calls.push({ url, opts }); return { ok: true, status: 201 }; };
+  const sent = await A.pushAlert(s, { cell: 'dr5ru' }, fakeFetch);
+  assert.equal(sent, 1);
+  assert.match(calls[0].opts.headers.Authorization, /^vapid t=.+\..+\..+, k=/);
+  assert.equal(calls[0].opts.body, undefined, 'no payload is sent to the push service');
+  assert.equal(await A.pushAlert(s, { cell: '9q8yy' }, fakeFetch), 0, 'other regions not pushed');
+});
+
+test('coverage area: reports outside the region or from other states are refused; photos not published by default', () => {
+  const s = freshStore();
+  assert.throws(() => D.createReport(s, input({ cell: gh.encode(40.7128, -74.006, 6), jurisdiction: 'US-NY' })), /Choose the state|outside/);
+  assert.throws(() => D.createReport(s, input({ cell: gh.encode(40.7128, -74.006, 6) })), /outside/);
+  for (const [lat, lon, j] of [[39.6418, -77.72, 'US-MD'], [39.4143, -77.4105, 'US-MD'], [39.2904, -76.6122, 'US-MD'], [38.9072, -77.0369, 'US-DC'], [38.8462, -77.3064, 'US-VA']]) {
+    assert.ok(D.createReport(s, input({ cell: gh.encode(lat, lon, 6), jurisdiction: j })).report, `${lat},${lon}`);
+  }
+  assert.equal(config.PUBLISH_IMAGES, false);
+});

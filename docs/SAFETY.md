@@ -1,0 +1,49 @@
+# Safety rules
+
+Common Front exists to document and warn, never to direct people toward confrontation. Every design choice below follows from that.
+
+## For people using the app
+
+- **Your safety comes first.** If anyone is in danger, call 911. Common Front is not an emergency service.
+- **Never follow, block, or confront anyone** to get a report or evidence. Don't pursue vehicles.
+- **Record openly, from a distance.** Don't interfere with officers, don't trespass, and follow lawful orders to move back. Recordings with sound are accepted only if made openly in a public place or with everyone's knowledge. That one rule applies in every state.
+- **Don't go to an alert area.** Alerts are for staying away and staying safe. A false alert can be planted to draw people somewhere, so treat *Unconfirmed* as unconfirmed.
+- **Report only what you saw yourself.** Ask other witnesses to make their own reports; independent reports are what make verification possible.
+- **Protect your device.** Leave "remember receipt" off if someone else might see your phone. **Exit** (or Esc three times) wipes Common Front's data on the device and leaves the site.
+
+## Why alerts look the way they do
+
+| Alert includes | Alert excludes, and why |
+|---|---|
+| Agency or group, activity type, size bucket | **Direction of travel and vehicles.** With a live location these become pursuit guidance. |
+| ≈5 km cell | **Precise location.** Enough to avoid an area, not enough to find a person. |
+| Time rounded to 15 min | **Free text and media.** These could identify reporters, bystanders, or officers. |
+| Status and number of independent reports | **Names, badge numbers, plates, faces.** Never collected. |
+
+Alerts need either two independent firsthand reports (different connections, same cell, same subject and activity, within 30 minutes, about an incident less than an hour old) or one report released by an on-duty reviewer. Reviewers can retract an alert, and devices are notified. Alerts expire after 2 hours.
+
+**Not built, by design:** tracking specific people or vehicles, movement histories, predicting where a unit will go, and alerts about individuals. Requests to add them should be declined. They would turn a safety tool into a targeting tool, endanger officers and members of the public alike, and expose the project to serious legal risk.
+
+## Why one recording rule instead of 50
+
+U.S. states split between one-party and all-party consent, and some add exceptions for officials, public places, or open versus hidden recording. The app doesn't keep a table of those rules, which would need ongoing legal upkeep. Instead it accepts sound only on bases that hold everywhere:
+
+1. **Recorded openly, in a public place.** All-party statutes generally protect conversations with an expectation of privacy, and states that ban *secret* recording outright don't reach open recording.
+2. **Everyone recorded knew.** That satisfies even all-party consent.
+
+Hidden recordings of conversations are refused in every state, including states where they'd be legal. Photos and silent video of activity in public carry no consent requirement. This costs some lawful evidence in one-party states; in exchange, the app never has to tell a user what their state's law says.
+
+## For reviewers
+
+- Declare conflicts. Don't claim reports involving people, places, or groups you're connected to.
+- When screening a single report for a live alert, ask whether it is plausible, firsthand, and recent, and whether it is an obvious lure ("everyone come to X now"). When unsure, don't release it; two independent reports will trigger an alert on their own.
+- Retract fast when something looks wrong. A retraction costs little; a false alert can hurt people.
+- Write summaries about **conduct**, not people. Black out every face, tattoo, name tag, badge, plate, house number, and bystander. Use solid boxes, never blur.
+- Open raw evidence only when you need it, and write an honest reason (it's logged). Never download, screenshot, or share raw evidence.
+
+## For operators
+
+- Staff the live-alert queue during the hours you advertise, or say plainly when it's unstaffed.
+- Self-host map tiles. Any third-party tile server learns which areas your users look at.
+- Don't add analytics, third-party scripts, fonts, or CDNs. The Content-Security-Policy blocks them; keep it that way.
+- Respond to legal process through counsel. Publish what you can about requests received.

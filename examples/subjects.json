@@ -1,0 +1,21 @@
+{
+  "agencies": [
+    { "id": "local-police", "label": "Local police department" },
+    { "id": "sheriff", "label": "County sheriff" },
+    { "id": "state-police", "label": "State police / highway patrol" },
+    { "id": "ice", "label": "U.S. Immigration and Customs Enforcement (ICE)" },
+    { "id": "cbp", "label": "U.S. Customs and Border Protection (CBP)" },
+    { "id": "fbi", "label": "Federal Bureau of Investigation (FBI)" },
+    { "id": "national-guard", "label": "National Guard" },
+    { "id": "other-federal", "label": "Other federal agency" },
+    { "id": "other-government", "label": "Other government agency" },
+    { "id": "unknown-official", "label": "Unidentified, appeared official" }
+  ],
+  "groups": [
+    {
+      "id": "example-group",
+      "label": "Example Organized Group (replace me)",
+      "source": "Cite a public source for every group: a court record, government report, or a recognized research organization's published listing, with URL and date."
+    }
+  ]
+}

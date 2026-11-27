@@ -1,0 +1,266 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Real-time, area-level alerts.
+//
+// What an alert contains: subject (agency/group), activity category, size bucket,
+// time rounded to 15 min, a ≈5 km cell, a status (unconfirmed / verified / retracted),
+// and how many independent firsthand reports back it.
+// What it never contains: direction of travel, vehicles, free text, media, or anything
+// that would let someone follow a specific person or vehicle.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { config } from './config.js';
+import * as gh from '../shared/geohash.js';
+import { randomId } from './crypto.js';
+import { RuleError, subjects } from './domain.js';
+
+const MIN = 60e3;
+const iso = (t) => new Date(t).toISOString();
+
+// reportId -> { source, at }. Memory only, used to tell whether two reports came from
+// different connections. Cleared after the alert window; never written to disk.
+const reportSources = new Map();
+export function noteReportSource(reportId, source) {
+  reportSources.set(reportId, { source, at: Date.now() });
+  for (const [k, v] of reportSources) if (Date.now() - v.at > 2 * config.ALERT_WINDOW_MINUTES * MIN) reportSources.delete(k);
+}
+
+const SIZE_ORDER = ['unknown', '1', '2-5', '6-10', '11-25', '26-50', '51-100', '100+'];
+const maxSize = (a, b) => (SIZE_ORDER.indexOf(a) >= SIZE_ORDER.indexOf(b) ? a : b);
+
+function subjectLabel(store, unit) {
+  const s = subjects(store);
+  if (unit.kind === 'agency') return s.agencies.find((a) => a.id === unit.subjectId)?.label || 'Agency';
+  if (unit.kind === 'group') return s.groups.find((g) => g.id === unit.subjectId)?.label || 'Organized group (unlisted)';
+  return 'Unidentified';
+}
+const subjectKey = (u) => `${u.kind}:${u.subjectId || '-'}`;
+
+export function publicAlert(a) {
+  return {
+    id: a.id, cell: a.cell, status: a.status, subject: a.subject, category: a.category, size: a.size,
+    reportCount: a.reportCount, screened: !!a.screenedBy, verified: a.status === 'verified',
+    firstReportedAt: a.firstReportedAt, updatedAt: a.updatedAt, expiresAt: a.expiresAt,
+    retractionReason: a.retractionReason || null,
+  };
+}
+
+export function activeAlerts(store, at = Date.now()) {
+  return Object.values(store.data.alerts)
+    .filter((a) => Date.parse(a.expiresAt) > at)
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .map(publicAlert);
+}
+
+/** Find the live alert this report belongs to (same cell, subject, category, window). */
+function matchingAlert(store, report, cell) {
+  const t = Date.parse(report.occurredAt);
+  return Object.values(store.data.alerts).find((a) => a.status !== 'retracted'
+    && a.cell === cell && a.subjectKey === subjectKey(report.salute.unit)
+    && a.category === report.salute.activity.category
+    && Date.parse(a.expiresAt) > Date.now()
+    && Math.abs(Date.parse(a.firstReportedAt) - t) <= config.ALERT_WINDOW_MINUTES * MIN * 2);
+}
+
+/**
+ * Called after every new report. Creates or strengthens an alert when enough
+ * independent firsthand reports agree. Returns the alert if one changed.
+ */
+export function evaluateReport(store, report, now = Date.now()) {
+  if (now - Date.parse(report.occurredAt) > config.ALERT_MAX_REPORT_AGE_MINUTES * MIN) return null;
+  const cell = gh.coarsen(report.cell, config.ALERT_CELL_PRECISION);
+
+  const existing = matchingAlert(store, report, cell);
+  if (existing) {
+    if (!existing.reportIds.includes(report.id) && isIndependent(report.id, existing.reportIds)) {
+      existing.reportIds.push(report.id);
+      existing.reportCount = existing.reportIds.length;
+      existing.size = maxSize(existing.size, report.salute.size);
+      touch(existing, now);
+      store.audit('system', 'alert.strengthen', existing.id);
+      return existing;
+    }
+    return null;
+  }
+
+  const t = Date.parse(report.occurredAt);
+  const peers = Object.values(store.data.reports).filter((r) => r.id !== report.id
+    && gh.coarsen(r.cell, config.ALERT_CELL_PRECISION) === cell
+    && subjectKey(r.salute.unit) === subjectKey(report.salute.unit)
+    && r.salute.activity.category === report.salute.activity.category
+    && Math.abs(Date.parse(r.occurredAt) - t) <= config.ALERT_WINDOW_MINUTES * MIN
+    && !['rejected', 'withdrawn'].includes(r.status));
+  const independent = [report.id];
+  for (const p of peers) if (isIndependent(p.id, independent)) independent.push(p.id);
+  if (independent.length < config.ALERT_MIN_REPORTS) return null;
+  return createAlert(store, report, cell, independent, null, now);
+}
+
+function isIndependent(id, ids) {
+  if (ids.length === 0) return true;
+  const s = reportSources.get(id)?.source;
+  // Unknown source (e.g. the report arrived before a restart): we can't show it came from a
+  // different connection, so it does NOT count toward an automatic alert. A reviewer can still
+  // release it by screening.
+  if (!s) return false;
+  return !ids.some((o) => reportSources.get(o)?.source === s);
+}
+
+function createAlert(store, report, cell, reportIds, screenedBy, now) {
+  const a = {
+    id: randomId(),
+    cell,
+    status: 'unconfirmed',
+    subjectKey: subjectKey(report.salute.unit),
+    subject: { kind: report.salute.unit.kind, label: subjectLabel(store, report.salute.unit) },
+    category: report.salute.activity.category,
+    size: report.salute.size,
+    reportIds: [...reportIds],
+    reportCount: reportIds.length,
+    screenedBy,
+    verifiedBy: null,
+    firstReportedAt: report.occurredAt,
+    updatedAt: iso(now),
+    expiresAt: iso(now + config.ALERT_TTL_MINUTES * MIN),
+  };
+  store.data.alerts[a.id] = a;
+  store.bump('alerts.created');
+  store.audit(screenedBy || 'system', 'alert.create', a.id);
+  return a;
+}
+function touch(a, now) {
+  a.updatedAt = iso(now);
+  a.expiresAt = iso(Math.max(Date.parse(a.expiresAt), now + config.ALERT_TTL_MINUTES * MIN));
+}
+
+/** A reviewer on duty may release a single report as an unconfirmed alert after a quick check. */
+export function screenForAlert(store, reviewer, report, now = Date.now()) {
+  if (!['submitted', 'in_review'].includes(report.status)) throw new RuleError('Report is not open');
+  if (now - Date.parse(report.occurredAt) > config.ALERT_MAX_REPORT_AGE_MINUTES * MIN) throw new RuleError('Too old to alert on; it will go through normal review');
+  const cell = gh.coarsen(report.cell, config.ALERT_CELL_PRECISION);
+  const existing = matchingAlert(store, report, cell);
+  if (existing) {
+    if (!existing.reportIds.includes(report.id)) { existing.reportIds.push(report.id); existing.reportCount++; }
+    existing.screenedBy = existing.screenedBy || reviewer.username;
+    touch(existing, now);
+    return existing;
+  }
+  return createAlert(store, report, cell, [report.id], reviewer.username, now);
+}
+
+export function verifyAlert(store, reviewer, alert, now = Date.now()) {
+  if (alert.status === 'retracted') throw new RuleError('Alert was retracted');
+  alert.status = 'verified';
+  alert.verifiedBy = reviewer.username;
+  touch(alert, now);
+  store.audit(reviewer.username, 'alert.verify', alert.id);
+}
+
+export function retractAlert(store, reviewer, alert, reason, now = Date.now()) {
+  if (typeof reason !== 'string' || reason.trim().length < 5) throw new RuleError('Give a short public reason');
+  alert.status = 'retracted';
+  alert.retractionReason = reason.trim().slice(0, 200);
+  touch(alert, now); // keep it visible for one TTL so devices see the retraction
+  store.bump('alerts.retracted');
+  store.audit(reviewer.username, 'alert.retract', alert.id);
+}
+
+export function sweepAlerts(store, now = Date.now()) {
+  let n = 0;
+  for (const a of Object.values(store.data.alerts)) {
+    if (now - Date.parse(a.expiresAt) > 24 * 60 * MIN) { delete store.data.alerts[a.id]; n++; }
+  }
+  for (const s of Object.values(store.data.pushSubs)) {
+    if (now - Date.parse(s.renewedAt) > config.PUSH_SUBSCRIPTION_DAYS * 24 * 60 * MIN) delete store.data.pushSubs[s.id];
+  }
+  return n;
+}
+
+// =====================================================================================
+// Live delivery: Server-Sent Events for open apps
+// =====================================================================================
+
+const streams = new Set();
+export function openStream(req, res, store, headers) {
+  res.writeHead(200, { ...headers, 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
+  res.write(`retry: 5000\nevent: snapshot\ndata: ${JSON.stringify(activeAlerts(store))}\n\n`);
+  streams.add(res);
+  const ping = setInterval(() => res.write(': ping\n\n'), 25e3);
+  req.on('close', () => { clearInterval(ping); streams.delete(res); });
+}
+export function broadcast(alert) {
+  const msg = `event: alert\ndata: ${JSON.stringify(publicAlert(alert))}\n\n`;
+  for (const res of streams) res.write(msg);
+}
+
+// =====================================================================================
+// Background delivery: Web Push with NO payload.
+// The push service (Google, Apple, Mozilla) learns only that "something happened".
+// The device's service worker then fetches active alerts and decides locally whether
+// any fall inside the areas the user watches. The server never learns those areas.
+// =====================================================================================
+
+const PUSH_HOSTS = [/\.googleapis\.com$/, /\.push\.services\.mozilla\.com$/, /\.push\.apple\.com$/, /\.notify\.windows\.com$/];
+
+let vapid;
+export function vapidKeys() {
+  if (vapid) return vapid;
+  const file = path.join(config.DATA_DIR, 'vapid.json');
+  let jwk;
+  if (fs.existsSync(file)) jwk = JSON.parse(fs.readFileSync(file, 'utf8'));
+  else {
+    const { privateKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+    jwk = privateKey.export({ format: 'jwk' });
+    fs.mkdirSync(config.DATA_DIR, { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(jwk), { mode: 0o600 });
+  }
+  const priv = crypto.createPrivateKey({ key: jwk, format: 'jwk' });
+  const pub = Buffer.concat([Buffer.from([4]), Buffer.from(jwk.x, 'base64url'), Buffer.from(jwk.y, 'base64url')]).toString('base64url');
+  vapid = { priv, pub };
+  return vapid;
+}
+
+function vapidAuth(endpoint) {
+  const { priv, pub } = vapidKeys();
+  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const unsigned = `${b64({ typ: 'JWT', alg: 'ES256' })}.${b64({ aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: config.VAPID_SUBJECT })}`;
+  const sig = crypto.sign('sha256', Buffer.from(unsigned), { key: priv, dsaEncoding: 'ieee-p1363' }).toString('base64url');
+  return `vapid t=${unsigned}.${sig}, k=${pub}`;
+}
+
+export function subscribe(store, { endpoint, regions }) {
+  let u;
+  try { u = new URL(endpoint); } catch { throw new RuleError('Invalid subscription'); }
+  if (u.protocol !== 'https:' || !PUSH_HOSTS.some((re) => re.test(u.hostname))) throw new RuleError('Unsupported push service');
+  const regs = [...new Set((Array.isArray(regions) ? regions : []).map(String)
+    .filter((r) => gh.isValid(r) && r.length >= config.PUSH_REGION_PRECISION)
+    .map((r) => gh.coarsen(r, config.PUSH_REGION_PRECISION)))].slice(0, 10);
+  if (!regs.length) throw new RuleError('Watch at least one area first');
+  const existing = Object.values(store.data.pushSubs).find((s) => s.endpoint === endpoint);
+  const now = iso(Date.now());
+  if (existing) { existing.regions = regs; existing.renewedAt = now; return existing; }
+  const s = { id: randomId(), endpoint, regions: regs, createdAt: now, renewedAt: now };
+  store.data.pushSubs[s.id] = s;
+  return s;
+}
+export function unsubscribe(store, endpoint) {
+  for (const s of Object.values(store.data.pushSubs)) if (s.endpoint === endpoint) delete store.data.pushSubs[s.id];
+}
+
+export async function pushAlert(store, alert, fetchImpl = globalThis.fetch) {
+  const region = gh.coarsen(alert.cell, config.PUSH_REGION_PRECISION);
+  const targets = Object.values(store.data.pushSubs).filter((s) => s.regions.includes(region));
+  let sent = 0;
+  await Promise.all(targets.map(async (s) => {
+    try {
+      const res = await fetchImpl(s.endpoint, {
+        method: 'POST',
+        headers: { Authorization: vapidAuth(s.endpoint), TTL: String(config.ALERT_TTL_MINUTES * 60), Urgency: 'high', 'Content-Length': '0' },
+      });
+      if (res.status === 404 || res.status === 410) delete store.data.pushSubs[s.id];
+      else if (res.ok) sent++;
+    } catch { /* network errors are retried on the next alert */ }
+  }));
+  return sent;
+}
