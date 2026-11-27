@@ -4,35 +4,36 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#14213d">
+  <meta name="theme-color" content="#1b2a6b">
   <meta name="description" content="Document and verify incidents of alleged official misconduct, intimidation and organized hate activity — privately.">
   <title>Common Front</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/css/app.css">
   <script type="module" src="/js/app.js"></script>
 </head>
 <body>
   <a class="skip" href="#app">Skip to content</a>
   <header class="top">
-    <a class="brand" href="#/" aria-label="Common Front home">
-      <img src="/icons/icon.svg" alt="" width="28" height="28"><span>Common Front</span>
-    </a>
+    <a class="brand" href="#/" aria-label="Common Front home"><span>Common Front</span></a>
     <nav class="nav" aria-label="Main">
-      <a href="#/live" data-nav="live" data-i18n="nav.live">Live</a>
-      <a href="#/report" data-nav="report" data-i18n="nav.report">Report</a>
-      <a href="#/record" data-nav="record" data-i18n="nav.record">Record</a>
-      <a href="#/status" data-nav="status" data-i18n="nav.status">My report</a>
-      <a href="#/about" data-nav="about" data-i18n="nav.about">How it works</a>
+      <a href="#/" data-nav="" data-i18n="nav.home">Home</a>
+      <a href="#/map" data-nav="map" data-i18n="nav.map">Map</a>
+      <a href="#/report" data-nav="report" class="go" data-i18n="nav.report">+ Report</a>
+      <a href="#/join" data-nav="join" data-i18n="nav.join">Join</a>
     </nav>
-    <select id="lang" class="lang" aria-label="Language"></select>
-    <button class="exit" id="quick-exit" data-i18n="exit" data-i18n-title="exit.title" title="Quick exit: clears this app's data on this device and leaves (Esc ×3)">Exit</button>
+    <a id="live-banner" class="live-banner" href="#/map" hidden></a>
+    <span class="spacer"></span>
+    <select class="lang" data-lang aria-label="Language"></select>
+    <button class="exit" data-exit data-i18n="exit" data-i18n-title="exit.title" title="Quick exit: clears this app's data on this device and leaves (Esc ×3)">Exit</button>
   </header>
-  <div id="live-banner" class="live-banner" hidden></div>
   <main id="app" tabindex="-1"><p class="muted pad">Loading…</p></main>
   <footer class="foot">
-    <span><span data-i18n="foot.source">Open source (AGPL-3.0).</span> <a id="source-link" href="#/about" data-i18n="foot.code">Read the code</a> · <a href="#/terms" data-i18n="foot.terms">Terms</a> · <a href="#/about" data-i18n="foot.privacy">Privacy</a></span>
+    <span class="foot-tools"><select class="lang" data-lang aria-label="Language"></select>
+      <button class="exit" data-exit data-i18n="exit" data-i18n-title="exit.title" title="Quick exit: clears this app's data on this device and leaves (Esc ×3)">Exit</button></span>
+    <span><a href="#/about" data-i18n="foot.about">About and privacy</a> · <a href="#/terms" data-i18n="foot.terms">Terms</a> · <a id="source-link" href="#/about" data-i18n="foot.code">Source code</a> · <a href="#/status" data-i18n="foot.status">Check a report</a> · <span id="foot-units"></span></span>
     <span data-i18n="foot.danger">In danger? Call 911. This app is not an emergency service.</span>
   </footer>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

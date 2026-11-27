@@ -62,3 +62,29 @@ export function neighbourhood(hash) {
   }
   return [...out];
 }
+
+/**
+ * A watched area of about `widthKm` × `heightKm` (default 10 × 20 km): a block of ~5 km
+ * cells, sized for the latitude (cells get narrower away from the equator) and placed so
+ * the point is as close to its centre as the grid allows. Runs on the device; the point
+ * itself is discarded.
+ */
+export function areaAround(lat, lon, { widthKm = 10, heightKm = 20, precision = 5 } = {}) {
+  const cell = encode(lat, lon, precision);
+  const b = bounds(cell);
+  const dLat = b.north - b.south, dLon = b.east - b.west;
+  const cellW = dLon * 111.32 * Math.cos((lat * Math.PI) / 180), cellH = dLat * 110.57;
+  const cols = Math.max(1, Math.round(widthKm / cellW)), rows = Math.max(1, Math.round(heightKm / cellH));
+  const fy = (lat - b.south) / dLat, fx = (lon - b.west) / dLon; // where the point sits inside its cell
+  // Offset of the block's first column/row from the point's cell, chosen to centre the point.
+  const startCol = -Math.floor((cols - 1) / 2) - (cols % 2 === 0 && fx < 0.5 ? 1 : 0);
+  const startRow = -Math.floor((rows - 1) / 2) - (rows % 2 === 0 && fy < 0.5 ? 1 : 0);
+  const c = center(cell);
+  const out = [];
+  for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
+    const la = Math.max(-89.999, Math.min(89.999, c.lat + (startRow + r) * dLat));
+    let lo = c.lon + (startCol + k) * dLon; if (lo > 180) lo -= 360; if (lo < -180) lo += 360;
+    out.push(encode(la, lo, precision));
+  }
+  return out;
+}

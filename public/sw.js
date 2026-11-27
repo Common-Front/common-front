@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Common Front service worker: offline app shell + payload-less push alerts.
 
-const VERSION = 'cf-v2';
+const VERSION = 'cf-v4';
 const SHELL = [
   '/', '/index.html', '/css/app.css', '/js/app.js', '/js/util.js', '/js/i18n.js', '/i18n/en.js', '/i18n/es.json', '/i18n/zh.json', '/i18n/ko.json', '/i18n/vi.json', '/i18n/fr.json', '/i18n/ar.json', '/i18n/am.json', '/i18n/tl.json', '/i18n/ur.json', '/i18n/ru.json', '/js/map.js', '/js/media.js', '/js/pow-worker.js',
-  '/shared/scrub.js', '/shared/geohash.js', '/data/jurisdictions.json', '/manifest.webmanifest',
-  '/icons/icon.svg', '/icons/icon-192.png', '/icons/icon-512.png',
+  '/shared/scrub.js', '/shared/geohash.js', '/data/jurisdictions.json', '/data/resources.json', '/data/communities.json', '/manifest.webmanifest',
+  '/icons/icon.svg', '/icons/icon-192.png', '/icons/icon-512.png', '/fonts/anton.woff', '/fonts/inter-400.woff', '/fonts/inter-600.woff',
 ];
 
 self.addEventListener('install', (e) => {
@@ -60,14 +60,14 @@ self.addEventListener('push', (e) => {
     const seenTags = Array.isArray(seen) ? seen : [];
     const shown = [];
     for (const a of alerts) {
-      const w = areas.find((x) => a.cell.startsWith(x.cell));
+      const w = areas.find((x) => (x.cells || [x.cell]).some((c) => a.cell.startsWith(c)));
       if (!w) continue;
       const tag = `${a.id}:${a.status}:${a.reportCount}`;
       if (seenTags.includes(tag)) continue;
       const label = a.status === 'retracted' ? 'Retracted' : a.status === 'verified' ? 'Verified' : 'Unconfirmed';
       shown.push(self.registration.showNotification(`${label}: near ${w.name}`, {
         body: `${a.subject.label} · ${a.size} people · ${a.reportCount} firsthand report(s). Do not go to the area.`,
-        tag: a.id, renotify: true, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: '/#/live' },
+        tag: a.id, renotify: true, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: '/#/map' },
       }));
       seenTags.push(tag);
     }

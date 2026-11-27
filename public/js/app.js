@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { esc, api, toast, verifiedIcon, alertStatus, ago, clock, solvePow, kvGet, kvSet, wipeLocal } from './util.js';
-import { t, tt, LANGS, setLang, pickInitial, lang } from './i18n.js';
+import { esc, api, toast, verifiedIcon, alertStatus, ago, clock, solvePow, kvGet, kvSet, wipeLocal, units, setUnits, size, dist } from './util.js';
+import { t, tt, LANGS, setLang, setGlobals, pickInitial, lang } from './i18n.js';
 import { createMap } from './map.js';
 import { stripImage, kindOf, ACCEPTED } from './media.js';
 import { scrub } from '/shared/scrub.js';
-import { encode, coarsen, center } from '/shared/geohash.js';
+import { encode, coarsen, center, areaAround, bounds as geoBounds } from '/shared/geohash.js';
 
 const app = document.getElementById('app');
 let META, JURIS;
@@ -12,7 +12,8 @@ const catLabel = (id) => tt(`cat.${id}`);
 const eqLabel = (id) => tt(`eq.${id}`);
 const dirLabel = (id) => tt(`dir.${id}`);
 const sizeLabel = (s) => (s === 'unknown' ? tt('size.unknown') : s);
-const areaName = () => tt('area.name');
+// A copy of Common Front for another city names its own area; the built-in translations name the DMV.
+const areaName = () => (META.serviceArea.custom ? META.serviceArea.name : tt('area.name'));
 const translationNote = () => (lang() === 'en' ? '' : `<p class="muted small">${t('translation.note')}</p>`);
 
 // =====================================================================================
@@ -21,20 +22,25 @@ const translationNote = () => (lang() === 'en' ? '' : `<p class="muted small">${
 async function boot() {
   await setLang(pickInitial());
   [META, JURIS] = await Promise.all([api('/api/meta'), api('/data/jurisdictions.json')]);
-  const sel = document.getElementById('lang');
-  sel.innerHTML = LANGS.map((l) => `<option value="${l.code}" lang="${l.code}" ${l.code === lang() ? 'selected' : ''}>${esc(l.name)}</option>`).join('');
-  sel.onchange = async () => { await setLang(sel.value, true); live.update(); route(); };
+  setGlobals({ emergency: META.emergency });
+  await setLang(lang());
+  document.querySelectorAll('[data-lang]').forEach((sel) => {
+    sel.innerHTML = LANGS.map((l) => `<option value="${l.code}" lang="${l.code}" ${l.code === lang() ? 'selected' : ''}>${esc(l.name)}</option>`).join('');
+    sel.onchange = async () => { await setLang(sel.value, true); document.querySelectorAll('[data-lang]').forEach((x) => { x.value = sel.value; }); live.update(); route(); };
+  });
   document.getElementById('source-link').href = META.sourceUrl;
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
   setupQuickExit();
   live.connect();
+  renderFootUnits();
+  live.poll(); setInterval(() => { if (!document.hidden) live.poll(); }, 60e3);
   window.addEventListener('hashchange', route);
   route();
 }
 
 function setupQuickExit() {
   const exit = async () => { document.body.innerHTML = ''; await wipeLocal(); location.replace('https://www.weather.gov/'); };
-  document.getElementById('quick-exit').addEventListener('click', exit);
+  document.querySelectorAll('[data-exit]').forEach((b) => b.addEventListener('click', exit));
   let presses = [];
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
@@ -44,11 +50,16 @@ function setupQuickExit() {
 }
 
 const ROUTES = {
-  '': viewHome, terms: viewTerms, live: viewLive, report: viewReport, record: viewRecord, summary: viewSummary, status: viewStatus, about: viewAbout,
+  '': viewHome, alerts: quickAlerts, help: viewHelp, map: viewMap, live: () => viewMap('now'), record: () => viewMap('record'), summary: viewSummary,
+  report: viewReport, status: viewStatus, join: viewJoin, volunteer: () => viewJoin('volunteer'), support: () => viewJoin('donate'),
+  about: viewAbout, terms: viewTerms,
 };
+// Which of the four main places each screen belongs to.
+const SECTION = { help: '-', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-' };
 function route() {
   const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
-  document.querySelectorAll('[data-nav]').forEach((a) => { if (a.dataset.nav !== name) a.removeAttribute('aria-current'); else a.setAttribute('aria-current', 'page'); });
+  const section = ROUTES[name] ? (SECTION[name] ?? name) : '';
+  document.querySelectorAll('[data-nav]').forEach((a) => { if (a.dataset.nav !== section) a.removeAttribute('aria-current'); else a.setAttribute('aria-current', 'page'); });
   live.onView = null;
   (ROUTES[name] || viewHome)(arg);
   app.focus({ preventScroll: true });
@@ -87,12 +98,17 @@ const live = {
     const now = Date.now();
     return [...this.alerts.values()].filter((a) => Date.parse(a.expiresAt) > now).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   },
-  matchWatched(a) { return this.watched.find((w) => a.cell.startsWith(w.cell)); },
+  matchWatched(a) { return this.watched.find((w) => cellsOf(w).some((c) => a.cell.startsWith(c))); },
+  pulse: { staffed: false, watching: null, verified: null },
+  async poll() {
+    try { this.pulse = await api('/api/pulse'); } catch { /* keep the last value */ }
+    this.update();
+  },
   update() {
     const mine = this.active().filter((a) => a.status !== 'retracted' && this.matchWatched(a));
     const b = document.getElementById('live-banner');
-    b.hidden = mine.length === 0 || location.hash.startsWith('#/live');
-    b.innerHTML = t('banner.alerts', { n: mine.length });
+    b.hidden = !this.connected || /^#\/(map|live)/.test(location.hash);
+    b.innerHTML = `● ${t(this.pulse.staffed ? 'tape.staffed' : 'tape.unstaffed')}${mine.length ? ` · ${t('tape.alerts', { n: mine.length })}` : ''}`;
     this.onView?.();
   },
   async saveWatched() {
@@ -105,7 +121,7 @@ const live = {
 };
 
 async function pushSubscribe(sub) {
-  const regions = live.watched.map((w) => w.cell);
+  const regions = live.watched.flatMap(cellsOf);
   if (!regions.length) { await api('/api/push/unsubscribe', { method: 'POST', body: { endpoint: sub.endpoint } }); return; }
   await api('/api/push/subscribe', { method: 'POST', body: { endpoint: sub.endpoint, regions } });
 }
@@ -113,6 +129,78 @@ async function pushSubscribe(sub) {
 function inArea(cell) {
   const c = center(cell), [s, w, n, e] = META.serviceArea.bounds;
   return c.lat >= s && c.lat <= n && c.lon >= w && c.lon <= e;
+}
+
+/** Older saved areas were a single cell; new ones are a block of ~5 km cells. */
+const cellsOf = (w) => w.cells || [w.cell];
+/** The outline of a block of cells, as [south, west, north, east]. */
+function boxOf(cells) {
+  const bs = cells.map(geoBounds);
+  return [Math.min(...bs.map((b) => b.south)), Math.min(...bs.map((b) => b.west)), Math.max(...bs.map((b) => b.north)), Math.max(...bs.map((b) => b.east))];
+}
+
+/** About 10 × 20 km around where the phone is. Precise coordinates are used here, on the device, and discarded. */
+function approxArea() {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) return reject(new Error(tt('loc.unavailable')));
+    navigator.geolocation.getCurrentPosition(
+      (p) => resolve(areaAround(p.coords.latitude, p.coords.longitude)),
+      () => reject(new Error(tt('loc.denied'))),
+      { enableHighAccuracy: false, maximumAge: 300000, timeout: 15000 },
+    );
+  });
+}
+
+/** Save a watched area. Returns false (after telling the person why) if it can't be added. */
+async function addWatched(cells, name) {
+  name = name || tt('live.area.default', { n: live.watched.length + 1 });
+  if (live.watched.some((w) => cellsOf(w).join() === cells.join())) { toast(tt('live.area.dup')); return false; }
+  if (live.watched.length >= 10) { toast(tt('live.area.max')); return false; }
+  live.watched.push({ name, cells });
+  await live.saveWatched();
+  return true;
+}
+
+/** Turn on push notifications for the watched areas. Resolves true if they're on. */
+async function enablePush() {
+  if (!('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)) return false;
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) {
+    if (await Notification.requestPermission() !== 'granted') return false;
+    const key = Uint8Array.from(atob(META.vapidPublicKey.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  }
+  await pushSubscribe(sub);
+  return true;
+}
+
+/** "Get alerts for my area": one tap. Falls back to the map's area picker if location is refused. */
+/** km / miles switch. Re-renders the page when changed. */
+function unitSwitch() {
+  const u = units();
+  return `<span class="units" role="group" aria-label="${tt('u.label')}"><button type="button" data-units="km" aria-pressed="${u === 'km'}">${t('u.km')}</button><button type="button" data-units="mi" aria-pressed="${u === 'mi'}">${t('u.mi')}</button></span>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-units]'); if (!b) return;
+  setUnits(b.dataset.units); route(); renderFootUnits();
+});
+function renderFootUnits() { const el = document.getElementById('foot-units'); if (el) el.innerHTML = unitSwitch(); }
+
+async function quickAlerts() {
+  app.innerHTML = `<h1>${t('qa.h1')}</h1><p class="lede">${t('qa.working')}</p>`;
+  try {
+    const cells = await approxArea();
+    if (!cells.some(inArea)) { toast(tt('loc.outside', { area: areaName() })); location.hash = '#/map/areas'; return; }
+    const name = tt('qa.name');
+    if (!live.watched.some((w) => cellsOf(w).join() === cells.join())) await addWatched(cells, name);
+    const push = await enablePush().catch(() => false);
+    location.hash = '#/map';
+    toast(push ? tt('qa.done', { name }) : tt('qa.done.nopush', { name }));
+  } catch (e) {
+    toast(e.message);
+    location.hash = '#/map/areas';
+  }
 }
 
 function approxLocation(precision) {
@@ -135,56 +223,106 @@ function viewHome() {
   renderHome();
 }
 function renderHome() {
-  const mine = live.active().filter((a) => a.status !== 'retracted' && live.matchWatched(a)).length;
+  const p = live.pulse;
+  const lines = tt('home.h1').split(/(?<=[.!?。！？])\s*/).filter(Boolean);
+  const nums = [p.watching != null && t('home.pulse.watching', { n: p.watching.toLocaleString(lang()) }), p.verified != null && t('home.pulse.verified', { n: p.verified.toLocaleString(lang()) })].filter(Boolean);
   app.innerHTML = `
-    <h1>${t('home.h1')}</h1>
-    <p class="small muted">${t('home.covering', { area: areaName() })}</p>
-    <p class="lede">${t('home.lede')}</p>
-    <div class="grid" style="margin-top:18px">
-      <a class="tile" href="#/live"><strong><span class="dot ${live.connected ? '' : 'off'}"></span> ${t('home.live')}</strong><span class="muted">${mine ? t('home.live.active', { n: mine }) : t('home.live.none', { h: META.alerts.ttlMinutes / 60 })}</span></a>
-      <a class="tile" href="#/report"><strong>${t('home.report')}</strong><span class="muted">${t('home.report.sub')}</span></a>
-      <a class="tile" href="#/record"><strong>${t('home.record')}</strong><span class="muted">${t('home.record.sub', { h: META.policy.publishDelayHours })}</span></a>
-      <a class="tile" href="#/status"><strong>${t('home.status')}</strong><span class="muted">${t('home.status.sub')}</span></a>
-    </div>
-    <div class="notice safety">${t('home.safety')}</div>
-    <h2>${t('home.never.h')}</h2>
-    <p>${t('home.never')} <a href="#/about">${t('home.how')}</a>.</p>
+    <section class="hero">
+      <h1>${lines.map((l) => `<span>${esc(l)}</span>`).join('')}</h1>
+      <p class="lede">${t('home.lede')}</p>
+      <div class="cta">
+        <a class="btn go" href="#/report">${t('home.cta.report')}</a>
+        <a class="btn secondary" href="#/alerts">${t('home.cta.alerts')}</a>
+      </div>
+      <p class="helplink"><a href="#/help">${t('help.link')}</a></p>
+      ${nums.length ? `<p class="pulse">${nums.join(' · ')}</p>` : ''}
+    </section>
     ${translationNote()}`;
+  fitHeadline(app.querySelector('.hero h1'));
+}
+
+/** Poster headline: as big as it can be while the first line (the name) stays on one line. */
+function fitHeadline(h1) {
+  const first = h1?.querySelector('span'); if (!first) return;
+  h1.style.fontSize = '';
+  const rest = first.nextElementSibling;
+  if (rest && !rest.dataset.text) rest.dataset.text = rest.textContent;
+  const run = () => {
+    let size = parseFloat(getComputedStyle(h1).fontSize);
+    while (first.getBoundingClientRect().height > size * 1.2 && size > 30) { size -= 1; h1.style.fontSize = `${size}px`; }
+    if (!rest) return;
+    // The line under the name is set as a solid block: split into two lines as evenly as
+    // possible, then size each line to the full width (never bigger than the name).
+    const words = rest.dataset.text.split(' ');
+    if (words.length < 3) return;
+    let best = 1, bestDiff = Infinity;
+    for (let i = 1; i < words.length; i++) {
+      const d = Math.abs(words.slice(0, i).join(' ').length - words.slice(i).join(' ').length);
+      if (d < bestDiff) { bestDiff = d; best = i; }
+    }
+    rest.innerHTML = [words.slice(0, best), words.slice(best)].map((w) => `<b class="fit">${esc(w.join(' '))}</b>`).join('');
+    const width = h1.getBoundingClientRect().width;
+    rest.querySelectorAll('.fit').forEach((line) => {
+      line.style.fontSize = '100px';
+      const w = line.getBoundingClientRect().width;
+      line.style.fontSize = `${Math.min(size * 0.9, (100 * width) / w) - 0.5}px`;
+    });
+  };
+  (document.fonts?.ready || Promise.resolve()).then(run);
+}
+window.addEventListener('resize', () => fitHeadline(document.querySelector('.hero h1')));
+
+// ------------------------------------------------------------------------------- Map (live + record)
+function viewMap(mode) {
+  if (mode === 'communities') return viewCommunities();
+  const toAreas = mode === 'areas';
+  mode = mode === 'record' ? 'record' : 'now';
+  app.innerHTML = `<h1 class="sr-only">${t('map.h1')}</h1>
+    <div class="split" role="group" aria-label="${tt('map.mode')}">
+      <button class="now" data-mode="now" aria-pressed="${mode === 'now'}">${t('map.now')}</button>
+      <button data-mode="record" aria-pressed="${mode === 'record'}">${t('map.record')}</button>
+    </div>
+    <nav class="sublinks" aria-label="${tt('map.communities')}">
+      <a href="#/map/communities">${t('map.communities')}</a>
+      ${META.community.chatUrl ? `<a href="${esc(META.community.chatUrl)}" target="_blank" rel="noopener noreferrer">${t('map.chat', { name: META.community.chatName })}</a>` : ''}
+    </nav>
+    <div id="pane"></div>`;
+  app.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { location.hash = b.dataset.mode === 'record' ? '#/map/record' : '#/map'; });
+  const pane = document.getElementById('pane');
+  if (mode === 'record') viewRecord(pane); else viewLive(pane);
+  if (toAreas) requestAnimationFrame(() => { const box = document.getElementById('areas'); box?.scrollIntoView({ block: 'start' }); document.getElementById('w-name')?.focus({ preventScroll: true }); });
 }
 
 // ------------------------------------------------------------------------------- Live
-function viewLive() {
-  let showAll = false;
-  app.innerHTML = `
-    <h1>${t('live.h1')}</h1>
-    <p class="row"><span class="dot ${live.connected ? '' : 'off'}" id="conn"></span><span class="muted" id="conn-label"></span></p>
-    <p id="staffing" class="small"></p>
-    <div class="notice safety">${t('live.safety')}</div>
+function viewLive(pane) {
+  let showAll = false, fitted = false;
+  pane.innerHTML = `
     <div id="map"></div>
-    <h2>${t('live.watched.h')}</h2>
-    <p class="muted small">${t('live.watched.note')}</p>
-    <div id="watched"></div>
-    <div class="row">
-      <input type="text" id="w-name" placeholder="${tt('live.name.ph')}" maxlength="24" style="max-width:220px">
-      <button class="btn secondary" id="w-here">${t('live.add.here')}</button>
-      <span class="muted small">${t('live.or.tap')}</span>
+    <div id="alerts" class="rows"></div>
+    <label class="check small" style="margin-top:10px"><input type="checkbox" id="show-all"> ${t('live.showall')}</label>
+    <p class="row small muted"><span class="dot ${live.connected ? '' : 'off'}" id="conn"></span><span id="conn-label"></span></p>
+    <p id="staffing" class="small"></p>
+    <div class="card" id="areas" style="scroll-margin-top:70px">
+      <h3 style="margin-top:0">${t('live.watched.h')}</h3>
+      <p class="muted small">${t('live.watched.note', { size: size(10, 20) })} ${unitSwitch()}</p>
+      <div id="watched"></div>
+      <div class="row">
+        <input type="text" id="w-name" placeholder="${tt('live.name.ph')}" maxlength="24" style="max-width:220px">
+        <button class="btn secondary" id="w-here">${t('live.add.here')}</button>
+        <span class="muted small">${t('live.or.tap')}</span>
+      </div>
+      <div id="push-card" class="pushbox"></div>
     </div>
-    <div class="card" id="push-card"></div>
-    <h2 class="row" style="justify-content:space-between">${t('live.alerts.h')} <label class="check small" style="margin:0"><input type="checkbox" id="show-all"> ${t('live.showall')}</label></h2>
-    <div id="alerts"></div>`;
+    <p class="small muted">${t('live.safety')}</p>`;
 
   const map = createMap(document.getElementById('map'), { tileUrl: META.tileUrl, home: META.serviceArea.bounds });
   const nameInput = document.getElementById('w-name');
-  const addArea = async (cell) => {
-    const name = nameInput.value.trim() || tt('live.area.default', { n: live.watched.length + 1 });
-    if (live.watched.some((w) => w.cell === cell)) return toast(tt('live.area.dup'));
-    if (live.watched.length >= 10) return toast(tt('live.area.max'));
-    live.watched.push({ name, cell }); nameInput.value = '';
-    await live.saveWatched(); render(true);
+  const addArea = async (cells) => {
+    if (await addWatched(cells, nameInput.value.trim())) { nameInput.value = ''; render(true); }
   };
-  map.onClick(({ cellAt }) => addArea(cellAt(4)));
+  map.onClick(({ lat, lon }) => addArea(areaAround(lat, lon)));
   document.getElementById('w-here').onclick = async () => {
-    try { await addArea(await approxLocation(4)); } catch (e) { toast(e.message); }
+    try { await addArea(await approxArea()); } catch (e) { toast(e.message); }
   };
   document.getElementById('show-all').onchange = (e) => { showAll = e.target.checked; render(); };
 
@@ -196,7 +334,7 @@ function viewLive() {
     const sub = await reg.pushManager.getSubscription();
     card.innerHTML = `<strong>${t('push.h')}</strong>
       <p class="muted">${sub ? t('push.on') : t('push.off')}</p>
-      <button class="btn ${sub ? 'secondary' : ''}" id="push-toggle">${sub ? t('push.turnoff') : t('push.turnon')}</button>`;
+      <button class="btn ${sub ? 'secondary' : 'go'}" id="push-toggle">${sub ? t('push.turnoff') : t('push.turnon')}</button>`;
     document.getElementById('push-toggle').onclick = async () => {
       try {
         if (sub) { await api('/api/push/unsubscribe', { method: 'POST', body: { endpoint: sub.endpoint } }); await sub.unsubscribe(); }
@@ -216,7 +354,7 @@ function viewLive() {
     document.getElementById('conn').className = `dot ${live.connected ? '' : 'off'}`;
     document.getElementById('conn-label').textContent = live.connected ? tt('live.connected') : tt('live.reconnecting');
     document.getElementById('watched').innerHTML = live.watched.length
-      ? `<ul>${live.watched.map((w, i) => `<li>${esc(w.name)} <button class="btn secondary small" data-rm="${i}" style="padding:2px 10px;font-size:13px">${t('remove')}</button></li>`).join('')}</ul>`
+      ? `<div class="chips">${live.watched.map((w, i) => `<span class="chip">${esc(w.name)} <button type="button" data-rm="${i}" aria-label="${tt('remove')} ${esc(w.name)}">×</button></span>`).join('')}</div>`
       : `<p class="muted">${t('live.area.none')}</p>`;
     document.querySelectorAll('[data-rm]').forEach((b) => b.onclick = async () => { live.watched.splice(Number(b.dataset.rm), 1); await live.saveWatched(); render(); });
 
@@ -225,12 +363,14 @@ function viewLive() {
     document.getElementById('alerts').innerHTML = shown.length ? shown.map(alertCard).join('')
       : `<p class="muted">${live.watched.length ? t('live.empty.watched') : t('live.empty.none')}</p>`;
     map.setLayers([
-      { legend: tt('legend.watched'), color: '--ink-2', fill: 0.06, dashed: true, items: live.watched.map((w) => ({ cell: w.cell, label: w.name })) },
-      { legend: tt('legend.unconfirmed'), color: '--unconfirmed', items: shown.filter((a) => a.status === 'unconfirmed').map((a) => ({ cell: a.cell, label: a.subject.label })) },
-      { legend: tt('legend.verified'), color: '--verified', items: shown.filter((a) => a.status === 'verified').map((a) => ({ cell: a.cell, label: a.subject.label })) },
+      { legend: tt('legend.watched'), color: '--ink-2', fill: 0.06, dashed: true, items: live.watched.map((w) => ({ box: boxOf(cellsOf(w)), label: w.name })) },
+      { legend: tt('legend.unconfirmed'), color: '--live', stroke: '--ink', fill: 0.5, dashed: true, items: shown.filter((a) => a.status === 'unconfirmed').map((a) => ({ cell: a.cell })) },
+      { legend: tt('legend.verified'), color: '--live', stroke: '--ink', fill: 0.9, items: shown.filter((a) => a.status === 'verified').map((a) => ({ cell: a.cell })) },
       { color: '--retracted', fill: 0.1, dashed: true, items: shown.filter((a) => a.status === 'retracted').map((a) => ({ cell: a.cell })) },
     ]);
-    if (refit) map.fitCells([...live.watched.map((w) => w.cell), ...shown.map((a) => a.cell)]);
+    // Zoom to the person's areas and alerts once they've loaded (they arrive after the page draws).
+    const cells = [...live.watched.flatMap(cellsOf), ...shown.map((a) => a.cell)];
+    if (refit || (!fitted && cells.length)) { fitted = cells.length > 0; requestAnimationFrame(() => map.fitCells(cells)); }
   }
   const staffing = async () => {
     const el = document.getElementById('staffing'); if (!el) return clearInterval(st);
@@ -247,19 +387,112 @@ function viewLive() {
   renderPush();
 }
 
+const shortSubject = (label) => (/\(([^)]+)\)\s*$/.exec(label)?.[1] || label);
+const lowerFirst = (x) => x.charAt(0).toLocaleLowerCase(lang()) + x.slice(1);
 function alertCard(a) {
   const w = live.matchWatched(a);
-  return `<article class="card alert ${a.status}">
-    <div><h3>${esc(a.subject.label)} — ${esc(catLabel(a.category))}</h3>
-      <dl class="facts">
-        <dt>${t('a.people')}</dt><dd>${esc(sizeLabel(a.size))} ${verifiedIcon(a.verified)}</dd>
-        <dt>${t('a.first')}</dt><dd>${t('a.first.v', { time: clock(a.firstReportedAt), ago: ago(a.firstReportedAt) })}</dd>
-        <dt>${t('a.area')}</dt><dd>${w ? t('a.in', { name: w.name }) : t('a.out')} · ${t('a.cell')}</dd>
-        <dt>${t('a.backed')}</dt><dd>${t('a.backed.v', { n: a.reportCount })}${a.screened ? ` · ${t('a.screened')}` : ''}</dd>
-        ${a.status === 'retracted' ? `<dt>${t('a.retracted')}</dt><dd>${esc(a.retractionReason)}</dd>` : `<dt>${t('a.expires')}</dt><dd>${clock(a.expiresAt)}</dd>`}
-      </dl></div>
-    <div>${alertStatus(a)}</div>
+  const n = a.reportCount;
+  return `<article class="alert ${a.status}">
+    <h3>${esc(shortSubject(a.subject.label))} · ${esc(lowerFirst(catLabel(a.category)))} ${alertStatus(a)}</h3>
+    <p>${w ? t('a.row.area', { name: w.name }) : t('a.row.out')} · ${n === 1 ? t('a.row.one') : t('a.row.many', { n })} · ${ago(a.firstReportedAt)}</p>
+    ${a.status === 'retracted' ? `<p>${t('a.retracted')}: ${esc(a.retractionReason)}</p>` : ''}
   </article>`;
+}
+
+// ------------------------------------------------------------------------------- Communities
+async function viewCommunities() {
+  const { communities = [] } = await api('/data/communities.json').catch(() => ({}));
+  const here = location.origin;
+  const chat = META.community;
+  app.innerHTML = `<p><a href="#/map">${t('sum.back.map')}</a></p>
+    <h1>${t('com.h1')}</h1>
+    <p class="lede">${t('com.lede')}</p>
+    <div id="map"></div>
+    <div class="rows">${communities.map((c) => {
+      const mine = c.url && new URL(c.url).origin === here;
+      return `<article class="alert">
+        <h3>${esc(c.name)} ${mine ? `<span class="status verified">${t('com.here')}</span>` : ''}</h3>
+        <p>${esc(c.area)} · ${esc(c.country)}${c.since ? ` · ${t('com.since', { date: new Date(c.since + '-15').toLocaleDateString(lang(), { month: 'short', year: 'numeric' }) })}` : ''}</p>
+        ${!mine && /^https:\/\//.test(c.url || '') ? `<p><a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${t('com.visit')} ${esc(new URL(c.url).host)}</a></p>` : ''}
+      </article>`;
+    }).join('')}</div>
+    <h2>${t('com.add.h')}</h2>
+    <p>${t('com.add.p')}</p>
+    <p><a class="btn secondary" href="#/join/host">${t('com.add.btn')}</a></p>
+    <h2>${t('com.chat.h')}</h2>
+    ${chat.chatUrl ? `<p>${t('com.chat.p', { name: chat.chatName })}</p>
+      <div class="notice">${t('com.chat.warn', { name: chat.chatName })}</div>
+      <p><a class="btn go" href="${esc(chat.chatUrl)}" target="_blank" rel="noopener noreferrer">${t('com.chat.btn', { name: chat.chatName })}</a></p>` : `<p class="muted">${t('com.chat.none')}</p>`}
+    ${translationNote()}`;
+  const map = createMap(document.getElementById('map'), { tileUrl: META.tileUrl, home: META.serviceArea.bounds });
+  const valid = communities.filter((c) => Array.isArray(c.bounds) && c.bounds.length === 4 && c.bounds.every(Number.isFinite));
+  map.setLayers([{ color: '--live', stroke: '--ink', fill: 0.55, items: valid.map((c) => ({ box: c.bounds, label: c.name })) }]);
+  map.fitBoxes(valid.map((c) => c.bounds));
+}
+
+// ------------------------------------------------------------------------------- Get help
+// The whole list is downloaded and sorted here, on the device, so the server never learns
+// who looked for which kind of help, or from where.
+async function viewHelp() {
+  const data = await api('/data/resources.json').catch(() => null);
+  if (!data) { app.innerHTML = `<h1>${t('help.h1')}</h1><p class="error">${t('load.fail', { msg: '' })}</p>`; return; }
+  let point = null, pointName = '';
+  const w = live.watched[0];
+  if (w) { const b = boxOf(cellsOf(w)); point = { lat: (b[0] + b[2]) / 2, lon: (b[1] + b[3]) / 2 }; pointName = w.name; }
+  const inBox = (pt, b) => pt.lat >= b[0] && pt.lat <= b[2] && pt.lon >= b[1] && pt.lon <= b[3];
+  const boxArea = (b) => (b[2] - b[0]) * (b[3] - b[1]);
+  // A listing is "near" if any region it serves contains the point; smaller regions rank first.
+  const rank = (r) => {
+    if (!point) return 0;
+    const hits = r.serves.map((k) => data.regions[k]?.box).filter((b) => b && inBox(point, b));
+    return hits.length ? Math.min(...hits.map(boxArea)) : Infinity;
+  };
+  const langName = (c) => LANGS.find((l) => l.code === c)?.name || c;
+  const month = (m) => new Date(`${m}-15`).toLocaleDateString(lang(), { month: 'short', year: 'numeric' });
+  const card = (r) => {
+    // For groups with several offices, show the line for the smallest region the person is in.
+    let phones = r.phones;
+    if (point && r.phones.some((ph) => ph.region)) {
+      const m = r.phones.filter((ph) => ph.region && inBox(point, data.regions[ph.region].box));
+      const best = Math.min(...m.map((ph) => boxArea(data.regions[ph.region].box)));
+      phones = m.filter((ph) => boxArea(data.regions[ph.region].box) === best);
+    }
+    const shownPhones = phones.length ? phones : r.phones;
+    return `<article class="res">
+      <h3>${esc(r.name)}</h3>
+      <p>${esc(r.what)}</p>${r.note ? `<p class="small">${esc(r.note)}</p>` : ''}
+      <div class="res-actions">${shownPhones.map((ph) => `<a class="btn go" href="tel:${esc(ph.number)}">${t('help.call', { number: ph.display })}${r.phones.length > 1 ? ` <span class="small">${esc(ph.label)}</span>` : ''}</a>${ph.sms ? `<a class="btn secondary" href="sms:${esc(ph.number)}">${t('help.text')}</a>` : ''}`).join('')}
+        ${r.url ? `<a class="btn secondary" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${t('help.web')}</a>` : ''}
+        ${r.email ? `<a class="btn secondary" href="mailto:${esc(r.email)}">${t('help.email')}</a>` : ''}</div>
+      <p class="small muted">${[r.hours && t('help.hours', { hours: r.hours }), r.languages?.length && t('help.langs', { langs: r.languages.map(langName).join(', ') }), t('help.serves', { areas: r.serves.map((k) => data.regions[k]?.name || k).join(', ') }), t('help.checked', { date: month(r.checked) })].filter(Boolean).join(' · ')}</p>
+    </article>`;
+  };
+  const render = () => {
+    const near = [], far = [];
+    for (const r of data.resources) (rank(r) === Infinity ? far : near).push(r);
+    near.sort((a, b) => rank(a) - rank(b));
+    app.innerHTML = `<h1>${t('help.h1')}</h1>
+      <p class="lede">${t('help.lede')}</p>
+      <div class="notice safety">${t('help.danger')}</div>
+      <p class="small">${point ? t('help.near', { name: pointName }) : t('help.near.none')}
+        <button type="button" class="btn secondary" id="help-here" style="padding:6px 12px;font-size:14px;margin-inline-start:6px">${t('help.here')}</button></p>
+      <p class="small muted">${t('help.here.note')}</p>
+      ${data.categories.map((c) => { const list = near.filter((r) => r.category === c); return list.length ? `<h2>${t(`help.cat.${c}`)}</h2>${list.map(card).join('')}` : ''; }).join('')}
+      ${far.length ? `<details><summary>${t('help.more', { n: far.length })}</summary>${far.map(card).join('')}</details>` : ''}
+      <p class="small muted">${t('help.disclaimer', { _email: `<a href="mailto:${esc(META.contacts.admin)}">${esc(META.contacts.admin)}</a>` })}</p>
+      ${translationNote()}`;
+    document.getElementById('help-here').onclick = () => {
+      if (!navigator.geolocation) return toast(tt('loc.unavailable'));
+      navigator.geolocation.getCurrentPosition((p) => {
+        // Rounded to about 1 km and kept only in this page; never saved or sent.
+        point = { lat: Math.round(p.coords.latitude * 100) / 100, lon: Math.round(p.coords.longitude * 100) / 100 };
+        pointName = tt('qa.name'); render();
+      }, () => toast(tt('loc.denied')), { enableHighAccuracy: false, maximumAge: 300000, timeout: 15000 });
+    };
+  };
+  if (!live.watched.length) live.watched = (await kvGet('watched')) || [];
+  if (!point && live.watched[0]) { const b = boxOf(cellsOf(live.watched[0])); point = { lat: (b[0] + b[2]) / 2, lon: (b[1] + b[3]) / 2 }; pointName = live.watched[0].name; }
+  render();
 }
 
 // ------------------------------------------------------------------------------- Report
@@ -271,10 +504,11 @@ function viewReport() {
     app.innerHTML = `<h1>${t('r.h1')}</h1>
       <div class="steps" aria-hidden="true">${STEPS.map((_, i) => `<span class="${i <= st.step ? 'on' : ''}"></span>`).join('')}</div>
       <p class="muted">${t('r.step', { n: st.step + 1, total: STEPS.length, name: STEPS[st.step] })}</p>
+      ${st.step === 0 ? `<p class="small">${t('r.already')} <a href="#/status">${t('r.already.link')}</a></p>` : ''}
       <form id="f" novalidate>${inner}<p class="error" id="err" role="alert"></p>
         <div class="row" style="margin-top:12px">
           ${st.step > 0 ? `<button type="button" class="btn secondary" id="back">${t('r.back')}</button>` : ''}
-          <button class="btn" id="next">${st.step === STEPS.length - 1 ? t('r.submit') : t('r.next')}</button>
+          <button class="btn go ${st.step === STEPS.length - 1 ? 'big' : ''}" id="next">${st.step === STEPS.length - 1 ? t('r.submit') : t('r.next')}</button>
         </div></form>`;
     document.getElementById('back')?.addEventListener('click', () => { st.step--; render(); });
     document.getElementById('f').addEventListener('submit', async (e) => {
@@ -313,8 +547,8 @@ function viewReport() {
           </fieldset>
           <fieldset><legend>${t('r.where')}</legend>
             <label for="j">${t('r.state')}</label>
-            <select id="j"><option value="">${t('r.choose')}</option>${Object.entries(JURIS).filter(([k]) => META.serviceArea.jurisdictions.includes(k)).sort((a, b) => a[1].localeCompare(b[1])).map(([k, v]) => `<option value="${k}" ${st.data.jurisdiction === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
-            <label>${t('r.area')} <span class="hint">${t('r.area.hint')}</span></label>
+            <select id="j"><option value="">${t('r.choose')}</option>${META.serviceArea.jurisdictions.map((k) => [k, JURIS[k] || k]).sort((a, b) => a[1].localeCompare(b[1])).map(([k, v]) => `<option value="${k}" ${st.data.jurisdiction === k || META.serviceArea.jurisdictions.length === 1 ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
+            <label>${t('r.area')} <span class="hint">${t('r.area.hint', { size: dist(1) })}</span></label>
             <div class="row"><button type="button" class="btn secondary" id="here">${t('r.here')}</button><span id="cell-label" class="muted">${st.data.cell ? t('r.area.set') : t('r.area.unset')}</span></div>
             <div id="map" style="margin-top:10px"></div>
             <label for="lm">${t('r.landmark')} <span class="hint">${t('r.landmark.hint')}</span></label>
@@ -359,6 +593,8 @@ function viewReport() {
             <textarea id="desc" maxlength="2000">${esc(s.activity.description || '')}</textarea>
             <div id="preview"></div>
           </fieldset>
+          <details class="more" ${s.equipment.length || (s.direction && s.direction !== 'unknown') || (s.vehicles && s.vehicles !== 'unknown') ? 'open' : ''}><summary>${t('r.more')}</summary>
+          <p class="muted small">${t('r.more.hint')}</p>
           <fieldset><legend>${t('r.equip')}</legend>
             <div class="choices">${META.equipment.map((e) => `<label><input type="checkbox" name="eq" value="${e}" ${s.equipment.includes(e) ? 'checked' : ''}> ${esc(eqLabel(e))}</label>`).join('')}</div>
             <label>${t('r.vehicles')} <span class="hint">${t('r.vehicles.hint')}</span></label>${radios('veh', META.vehicles, s.vehicles || 'unknown', sizeLabel)}
@@ -366,7 +602,7 @@ function viewReport() {
           <fieldset><legend>${t('r.dir')}</legend>
             <p class="muted small">${t('r.dir.note')}</p>
             ${radios('dir', META.directions, s.direction || 'unknown', dirLabel)}
-          </fieldset>`);
+          </fieldset></details>`);
         const sync = () => {
           const k = document.querySelector('input[name=kind]:checked')?.value;
           document.getElementById('agency-box').hidden = k !== 'agency';
@@ -457,7 +693,7 @@ function viewReport() {
         shell(`
           <div class="card"><dl class="facts">
             <dt>${t('f.when')}</dt><dd>${t('r.rv.when.v', { time: new Date(st.data.occurredAt).toLocaleString(lang()), n: META.policy.timeRoundingMinutes })}</dd>
-            <dt>${t('f.where')}</dt><dd>${t('r.rv.where.v', { state: JURIS[st.data.jurisdiction] })}${st.data.landmark ? ` · ${esc(scrub(st.data.landmark).text)}` : ''}</dd>
+            <dt>${t('f.where')}</dt><dd>${t('r.rv.where.v', { state: JURIS[st.data.jurisdiction] || st.data.jurisdiction, size: dist(1) })}${st.data.landmark ? ` · ${esc(scrub(st.data.landmark).text)}` : ''}</dd>
             <dt>${t('f.who')}</dt><dd>${esc(unit)}${s.unit.markings ? ` · ${esc(scrub(s.unit.markings).text)}` : ''}</dd>
             <dt>${t('f.people')}</dt><dd>${esc(sizeLabel(s.size))}</dd>
             <dt>${t('f.what')}</dt><dd>${esc(catLabel(s.activity.category))}</dd>
@@ -511,7 +747,11 @@ function showReceipt(res, failed) {
     <p class="muted small">${t('rc.keep.note')}</p>
     ${failed.length ? `<div class="notice">${t('rc.failed', { list: failed.join('; ') })}</div>` : ''}
     <h2>${t('rc.next')}</h2>
-    <ol><li>${t('rc.n1')}</li><li>${t('rc.n2', { _icon: verifiedIcon(true) })}</li><li>${t('rc.n3', { h: META.policy.publishDelayHours })}</li></ol>`;
+    <ol><li>${t('rc.n1')}</li><li>${t('rc.n2', { _icon: verifiedIcon(true) })}</li><li>${t('rc.n3', { h: META.policy.publishDelayHours })}</li></ol>
+    <div class="card"><strong>${t('help.after')}</strong><p>${t('help.after.p')}</p><a class="btn secondary" href="#/help">${t('help.after.btn')}</a></div>
+    <div class="card"><strong>${t('rc.share.h')}</strong><p>${t('rc.share.p')}</p>
+      <div class="row"><button class="btn go" id="share">${t('share.btn')}</button><a class="btn secondary" href="#/map">${t('home.cta.alerts')}</a></div></div>`;
+  document.getElementById('share').onclick = share;
   document.getElementById('copy').onclick = () => navigator.clipboard.writeText(res.receipt).then(() => toast(tt('rc.copied')));
   document.getElementById('keep').onchange = async (e) => {
     const list = (await kvGet('receipts')) || [];
@@ -520,15 +760,15 @@ function showReceipt(res, failed) {
 }
 
 // ------------------------------------------------------------------------------- Public record
-async function viewRecord() {
-  app.innerHTML = `<h1>${t('rec.h1')}</h1>
-    <p class="lede">${t('rec.lede', { h: META.policy.publishDelayHours })}</p>
+async function viewRecord(pane) {
+  pane.innerHTML = `
+    <p>${t('rec.lede', { h: META.policy.publishDelayHours, size: dist(5) })}</p>
     <div id="map"></div>
-    <div class="row" style="margin:12px 0">
-      <select id="fk" style="max-width:220px"><option value="">${t('rec.all.subjects')}</option><option value="agency">${t('rec.agencies')}</option><option value="group">${t('rec.groups')}</option></select>
-      <select id="fc" style="max-width:260px"><option value="">${t('rec.all.cats')}</option>${META.categories.map((c) => `<option value="${c.id}">${esc(catLabel(c.id))}</option>`).join('')}</select>
+    <div class="filters">
+      <select id="fk"><option value="">${t('rec.all.subjects')}</option><option value="agency">${t('rec.agencies')}</option><option value="group">${t('rec.groups')}</option></select>
+      <select id="fc"><option value="">${t('rec.all.cats')}</option>${META.categories.map((c) => `<option value="${c.id}">${esc(catLabel(c.id))}</option>`).join('')}</select>
     </div>
-    <div id="list"><p class="muted">${t('loading')}</p></div>
+    <div id="list" class="rows"><p class="muted">${t('loading')}</p></div>
     <h2>${t('rec.patterns')}</h2>
     <p class="muted small">${t('rec.patterns.note')}</p>
     <div id="stats"></div>`;
@@ -541,24 +781,25 @@ async function viewRecord() {
     const shown = items.filter((s) => (!k || s.subject.kind === k) && (!c || s.category === c) && (!cellFilter || s.cell === cellFilter));
     document.getElementById('list').innerHTML = (cellFilter ? `<p class="muted small">${t('rec.filtered')}</p>` : '')
       + (shown.length ? shown.map(summaryCard).join('') : `<p class="muted">${t('rec.none')}</p>`);
-    map.setLayers([{ legend: tt('legend.record'), color: '--verified', items: shown.filter((s) => s.status === 'published').map((s) => ({ cell: s.cell, label: s.areaLabel })) }]);
+    map.setLayers([{ legend: tt('legend.record'), color: '--live', stroke: '--ink', fill: 0.9, items: shown.filter((s) => s.status === 'published').map((s) => ({ cell: s.cell, label: s.areaLabel })) }]);
     if (refit) map.fitCells(shown.map((s) => s.cell));
   };
   const val = (id) => document.getElementById(id).value;
   document.getElementById('fk').onchange = document.getElementById('fc').onchange = () => draw(true);
   draw(true);
   const max = Math.max(1, ...stats.map((r) => r.incidents));
-  document.getElementById('stats').innerHTML = stats.length ? `<table><thead><tr><th>${t('rec.month')}</th><th>${t('rec.subject')}</th><th>${t('rec.count')}</th><th></th></tr></thead><tbody>
-    ${stats.map((r) => `<tr><td>${esc(r.month)}</td><td>${esc(r.subject)}</td><td>${r.incidents}</td><td style="width:35%"><div class="bar" style="width:${(r.incidents / max) * 100}%"></div></td></tr>`).join('')}</tbody></table>` : `<p class="muted">${t('rec.nodata')}</p>`;
+  document.getElementById('stats').innerHTML = stats.length ? `<div class="bars">${stats.map((r) => `<div class="barrow">
+      <span><strong>${esc(shortSubject(r.subject))}</strong> <span class="muted small">${esc(new Date(r.month + '-15').toLocaleDateString(lang(), { month: 'short', year: 'numeric' }))}</span></span>
+      <span class="barnum">${r.incidents}</span><div class="bar" style="width:${(r.incidents / max) * 100}%"></div></div>`).join('')}</div>` : `<p class="muted">${t('rec.nodata')}</p>`;
 }
 
 function summaryCard(s) {
-  return `<article class="card">
-    <div class="row" style="justify-content:space-between"><h3 style="margin:0"><a href="#/summary/${esc(s.id)}">${esc(s.subject.label)} — ${esc(catLabel(s.category))}</a></h3>
-      <span>${s.status === 'withdrawn' ? `<span class="status retracted">${t('st.withdrawn')}</span>` : s.disputed ? `<span class="status disputed">${t('st.disputed')}</span>` : `<span class="status verified">${t('st.summary')}</span>`}</span></div>
-    <p class="muted small">${t('rec.meta', { area: s.areaLabel, date: s.date, pod: tt(`pod.${s.partOfDay}`), n: s.corroboration.firsthandReports })}${s.corroboration.evidenceReviewed ? ` · ${t('rec.evidence')}` : ''}</p>
-    <p lang="en">${esc(s.summaryText)}</p>
-    ${s.corrections.length ? `<p class="small"><strong>${t('rec.corrected')}</strong> ${esc(s.corrections.at(-1).at.slice(0, 10))}</p>` : ''}
+  const n = s.corroboration.firsthandReports;
+  const tag = s.status === 'withdrawn' ? `<span class="status retracted">${t('st.withdrawn')}</span>` : s.disputed ? `<span class="status disputed">${t('st.disputed')}</span>` : `<span class="status verified">✓ ${t('st.verified')}</span>`;
+  return `<article class="alert">
+    <h3><a href="#/summary/${esc(s.id)}">${esc(shortSubject(s.subject.label))} · ${esc(lowerFirst(catLabel(s.category)))}</a> ${tag}</h3>
+    <p>${t('rec.meta', { area: s.areaLabel, date: new Date(s.date + 'T12:00').toLocaleDateString(lang(), { month: 'short', day: 'numeric' }), pod: tt(`pod.${s.partOfDay}`) })} · ${n === 1 ? t('rec.n.one') : t('rec.n.many', { n })}${s.corroboration.evidenceReviewed ? ` · ${t('rec.evidence')}` : ''}</p>
+    <p class="sum" lang="en">${esc(s.summaryText)}</p>
   </article>`;
 }
 
@@ -566,7 +807,7 @@ async function viewSummary(id) {
   let s;
   try { s = await api(`/api/summaries/${encodeURIComponent(id)}`); } catch { app.innerHTML = `<h1>${t('sum.nf.h')}</h1><p>${t('sum.nf')}</p>`; return; }
   const v = s.verifiedFields;
-  app.innerHTML = `<p><a href="#/record">${t('sum.back')}</a></p>
+  app.innerHTML = `<p><a href="#/map/record">${t('sum.back')}</a></p>
     <h1>${esc(s.subject.label)} — ${esc(catLabel(s.category))}</h1>
     ${s.status === 'withdrawn' ? `<div class="notice">${t('sum.withdrawn')}</div>` : ''}
     ${s.disputed ? `<div class="notice">${t('sum.disputed')}</div>` : ''}
@@ -660,13 +901,23 @@ async function viewStatus() {
 async function viewAbout() {
   const tr = await api('/api/transparency').catch(() => null);
   const R = META.policy.retention;
+  const vars = { days: R.rawEvidenceDays };
+  let level = 'plain';
+  try { level = localStorage.getItem('cf-priv') === 'tech' ? 'tech' : 'plain'; } catch {}
   app.innerHTML = `<h1>${t('about.h1')}</h1>
-    ${lang() === 'en' ? '' : `<div class="card"><p>${t('about.summary')}</p>${translationNote()}</div><h2>${t('full.english')}</h2>`}
+    <h2>${t('about.story.h')}</h2>
+    <p class="lede">${t('about.story')}</p>
+    <h2>${t('about.priv.h')}</h2>
+    <div class="seg" role="group" aria-label="${tt('about.priv.h')}">
+      <button data-level="plain">${t('about.priv.plain')}</button>
+      <button data-level="tech">${t('about.priv.tech')}</button>
+    </div>
+    <p id="priv" class="lede" aria-live="polite"></p>
+    <details><summary>${t('about.full')}</summary>
+    ${lang() === 'en' ? '' : `<p>${t('about.summary', { size: dist(5) })}</p>${translationNote()}`}
     <div lang="en" dir="ltr">
-    <p class="lede">A plain-language account of what this app does, what it doesn't, and what happens to your information.</p>
-
     <h2>Two channels, on purpose</h2>
-    <p><strong>Live alerts</strong> tell people that something is reported in a broad area right now, so they can stay away or stay safe. An alert names the agency or group, the kind of activity, roughly how many people, and a ${esc(META.alerts.cellKm)} area. It never includes direction of travel, vehicles, descriptions, photos or anyone's identity. It goes out when ${META.alerts.minReports} independent firsthand reports agree within ${META.alerts.windowMinutes} minutes, or when an on-duty reviewer screens a single report. Every alert says <span class="status unconfirmed">Unconfirmed</span> until a reviewer verifies it. Reviewers can retract alerts, and retractions are pushed too. Alerts vanish after ${META.alerts.ttlMinutes / 60} hours and are deleted a day later.</p>
+    <p><strong>Live alerts</strong> tell people that something is reported in a broad area right now, so they can stay away or stay safe. An alert names the agency or group, the kind of activity, roughly how many people, and an area about ${esc(dist(5))} across. It never includes direction of travel, vehicles, descriptions, photos or anyone's identity. It goes out when ${META.alerts.minReports} independent firsthand reports agree within ${META.alerts.windowMinutes} minutes, or when an on-duty reviewer screens a single report. Every alert says <span class="status unconfirmed">Unconfirmed</span> until a reviewer verifies it. Reviewers can retract alerts, and retractions are pushed too. Alerts vanish after ${META.alerts.ttlMinutes / 60} hours and are deleted a day later.</p>
     <p><strong>The public record</strong> is slower and more careful: verified summaries written by a reviewer, approved by a second reviewer, published at least ${META.policy.publishDelayHours} hours after the incident.</p>
 
     <h2>What Common Front will not do</h2>
@@ -701,7 +952,7 @@ async function viewAbout() {
     </tbody></table>
 
     <h2>Recording rules</h2>
-    <p>Common Front applies one rule in every state. Photos and silent video of agencies or groups in public are accepted. Recordings with sound are accepted only if they were made <strong>openly in a public place</strong>, or <strong>everyone recorded knew</strong>. Hidden recordings of conversations are never accepted. This is stricter than most states require, so the app doesn't need to keep track of 51 sets of rules. For your own state's law, see the Reporters Committee's <a href="${esc(META.recordingGuideUrl)}" rel="noreferrer noopener">Recording Guide</a>.</p>
+    <p>Common Front applies one rule everywhere. Photos and silent video of agencies or groups in public are accepted. Recordings with sound are accepted only if they were made <strong>openly in a public place</strong>, or <strong>everyone recorded knew</strong>. Hidden recordings of conversations are never accepted. This is stricter than the law in most places, so the app doesn't need to keep track of every local rule. For the law where you live, see this <a href="${esc(META.recordingGuideUrl)}" rel="noreferrer noopener">recording law guide</a>.</p>
 
     <h2>Limits</h2>
     <ul><li>Common Front is not an emergency service and can't send help.</li>
@@ -713,14 +964,137 @@ async function viewAbout() {
     <h2>On this device</h2>
     <p>Watched areas and any receipts you choose to remember are stored only here. <strong>Exit</strong> (or Esc three times) erases them, turns off notifications, and leaves the site.</p>
 
-    <h2>Contact</h2>
-    <p>General and security: <a href="mailto:${esc(META.contacts.admin)}">${esc(META.contacts.admin)}</a> · Legal requests and notices: <a href="mailto:${esc(META.contacts.legal)}">${esc(META.contacts.legal)}</a> · Press: <a href="mailto:${esc(META.contacts.press)}">${esc(META.contacts.press)}</a>. Please don't email reports; use the form, which protects your identity.</p>
-    <h2>Open source</h2>
-    <p>Every line of code that handles your information is public under the AGPL-3.0 license, and anyone running a modified version must publish their changes. <a href="${esc(META.sourceUrl)}">Read the source</a>.</p>
-    ${tr ? `<h2>Transparency numbers</h2><table><tbody>${Object.entries(tr.counters).map(([k, v]) => `<tr><td class="mono">${esc(k)}</td><td>${v}</td></tr>`).join('')}
+    </div></details>
+    <h2>${t('about.contact.h')}</h2>
+    <p>${t('about.contact', { _admin: `<a href="mailto:${esc(META.contacts.admin)}">${esc(META.contacts.admin)}</a>`, _legal: `<a href="mailto:${esc(META.contacts.legal)}">${esc(META.contacts.legal)}</a>`, _press: `<a href="mailto:${esc(META.contacts.press)}">${esc(META.contacts.press)}</a>` })}</p>
+    <h2>${t('about.source.h')}</h2>
+    <p>${t('about.source', { _link: `<a href="${esc(META.sourceUrl)}">`, _end: '</a>' })} <a href="#/terms">${t('foot.terms')}</a></p>
+    ${tr ? `<details><summary>${t('about.numbers')}</summary><table><tbody>${Object.entries(tr.counters).map(([k, v]) => `<tr><td class="mono">${esc(k)}</td><td>${v}</td></tr>`).join('')}
       <tr><td class="mono">open.reports</td><td>${tr.open.reports}</td></tr><tr><td class="mono">open.appeals</td><td>${tr.open.appeals}</td></tr>
-      <tr><td class="mono">activeLegalHolds</td><td>${tr.open.activeLegalHolds}</td></tr><tr><td class="mono">storedEvidenceFiles</td><td>${tr.storedEvidenceFiles}</td></tr></tbody></table>` : ''}
-    </div>`;
+      <tr><td class="mono">activeLegalHolds</td><td>${tr.open.activeLegalHolds}</td></tr><tr><td class="mono">storedEvidenceFiles</td><td>${tr.storedEvidenceFiles}</td></tr></tbody></table></details>` : ''}`;
+  const draw = () => {
+    const el = document.getElementById('priv');
+    el.innerHTML = t(level === 'tech' ? 'priv.tech' : 'priv.plain', vars);
+    el.className = level === 'tech' ? 'priv tech' : 'priv lede';
+    app.querySelectorAll('[data-level]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.level === level)));
+  };
+  app.querySelectorAll('[data-level]').forEach((b) => b.onclick = () => { level = b.dataset.level; try { localStorage.setItem('cf-priv', level); } catch {} draw(); });
+  draw();
+}
+
+// ------------------------------------------------------------------------------- Join
+async function share() {
+  const data = { title: 'Common Front', text: tt('share.text'), url: `${location.origin}/` };
+  if (navigator.share) { try { await navigator.share(data); } catch { /* closed */ } return; }
+  try { await navigator.clipboard.writeText(`${data.text} ${data.url}`); toast(tt('share.copied')); } catch { toast(data.url); }
+}
+
+function viewJoin(arg) {
+  if (arg === 'volunteer') return viewVolunteer();
+  if (arg === 'donate') return viewSupport();
+  if (arg === 'host') return viewHost();
+  app.innerHTML = `<h1>${t('join.h1')}</h1>
+    <p class="lede">${t('join.lede')}</p>
+    <div class="ladder">
+      <a href="#/alerts"><strong>${t('join.alerts')}</strong><span class="muted">${t('join.alerts.p')}</span></a>
+      <button type="button" id="share"><strong>${t('join.share')}</strong><span class="muted">${t('join.share.p')}</span></button>
+      <a href="#/join/volunteer"><strong>${t('join.review')}</strong><span class="muted">${t('join.review.p')}</span></a>
+      <a href="#/join/donate"><strong>${t('join.give')}</strong><span class="muted">${t('join.give.p')}</span></a>
+      <a href="#/join/host" class="tech"><span class="tag">${t('join.host.tag')}</span><strong>${t('join.host')}</strong><span class="muted">${t('join.host.p')}</span></a>
+    </div>
+    ${translationNote()}`;
+  document.getElementById('share').onclick = share;
+}
+
+// ------------------------------------------------------------------------------- Host your own
+function viewHost() {
+  const repo = META.sourceUrl;
+  const b = META.serviceArea.bounds;
+  app.innerHTML = `<p><a href="#/join">${t('join.back')}</a></p>
+    <span class="tag">${t('join.host.tag')}</span>
+    <h1>${t('host.h1')}</h1>
+    <p class="lede">${t('host.lede')}</p>
+    <div class="notice">${t('host.who')}</div>
+    <h2>${t('host.need.h')}</h2>
+    <ul>${[1, 2, 3, 4, 5].map((i) => `<li>${t(`host.need.${i}`)}</li>`).join('')}</ul>
+    <h2>${t('host.steps.h')}</h2>
+    <ol class="steps-list">${[1, 2, 3, 4, 5, 6].map((i) => `<li>${t(`host.step.${i}`)}</li>`).join('')}</ol>
+    <p>${t('host.example')}</p>
+    <pre class="code" dir="ltr">SERVICE_AREA=${esc(b.join(','))}
+SERVICE_AREA_NAME=${esc(META.serviceArea.name)}
+SERVICE_JURISDICTIONS=${esc(META.serviceArea.jurisdictions.join(','))}
+CONTACT_ADMIN=admin@your-domain.org</pre>
+    <h2>${t('host.rules.h')}</h2>
+    <ul>${[1, 2, 3].map((i) => `<li>${t(`host.rules.${i}`)}</li>`).join('')}</ul>
+    <div class="cta">
+      <a class="btn go" href="${esc(repo)}/blob/main/docs/HOST_YOUR_OWN.md" target="_blank" rel="noopener noreferrer">${t('host.guide')}</a>
+      <a class="btn secondary" href="${esc(repo)}" target="_blank" rel="noopener noreferrer">${t('host.code')}</a>
+    </div>
+    ${translationNote()}`;
+}
+
+// ------------------------------------------------------------------------------- Support
+function viewSupport() {
+  const d = META.donate;
+  const coins = [['xmr', 'Monero (XMR)', d.xmr], ['btc', 'Bitcoin (BTC)', d.btc]].filter((c) => c[2]);
+  app.innerHTML = `<p><a href="#/join">${t('join.back')}</a></p><h1>${t('support.h1')}</h1>
+    <p class="lede">${t('support.lede')}</p>
+    <div class="notice">${t('support.notax')}</div>
+    ${!d.openCollective && !coins.length ? `<p class="card muted">${t('support.none')}</p>` : ''}
+    ${d.openCollective ? `<div class="card"><h2 style="margin-top:0">Open Collective</h2><p>${t('support.oc.p')}</p>
+      <a class="btn go" href="${esc(d.openCollective)}" target="_blank" rel="noopener noreferrer">${t('support.oc.btn')}</a></div>` : ''}
+    ${coins.length ? `<div class="card"><h2 style="margin-top:0">${t('support.crypto.h')}</h2><p>${t('support.crypto.p')}</p>
+      ${coins.map(([id, name, addr]) => `<p><strong>${esc(name)}</strong><br><code class="mono small" style="word-break:break-all">${esc(addr)}</code><br>
+        <button class="btn secondary" data-copy="${esc(addr)}">${t('support.copy')}</button></p>`).join('')}</div>` : ''}
+    <p class="muted small">${t('support.privacy')}</p>
+    <h2>${t('support.other.h')}</h2>
+    <p>${t('support.other.p')}</p>
+    ${translationNote()}`;
+  app.querySelectorAll('[data-copy]').forEach((b) => b.onclick = () => navigator.clipboard.writeText(b.dataset.copy).then(() => toast(tt('support.copied'))));
+}
+
+// ------------------------------------------------------------------------------- Volunteer
+function viewVolunteer() {
+  const V = META.volunteer;
+  const guide = `${esc(META.sourceUrl)}/blob/main/docs/REVIEWER_GUIDE.md`;
+  const box = (name, id, label) => `<label><input type="checkbox" name="${name}" value="${esc(id)}"> ${label}</label>`;
+  app.innerHTML = `<p><a href="#/join">${t('join.back')}</a></p><h1>${t('vol.h1')}</h1>
+    <p class="lede">${t('vol.lede')}</p>
+    <h2>${t('vol.what.h')}</h2>
+    <ul><li>${t('vol.what.1')}</li><li>${t('vol.what.2', { _guide: `<a href="${guide}" target="_blank" rel="noopener noreferrer">`, _end: '</a>' })}</li><li>${t('vol.what.3')}</li><li>${t('vol.what.4')}</li></ul>
+    <div class="notice">${t('vol.vet')}</div>
+    <form id="vf" novalidate>
+      <label for="vn">${t('vol.name')} <span class="hint">${t('vol.name.hint')}</span></label><input type="text" id="vn" maxlength="80" autocomplete="off">
+      <label for="vc">${t('vol.contact')} <span class="hint">${t('vol.contact.hint')}</span></label><input type="text" id="vc" maxlength="200" autocomplete="off">
+      <label for="var">${t('vol.areas')} <span class="hint">${t('vol.areas.hint')}</span></label><input type="text" id="var" maxlength="200" autocomplete="off">
+      <fieldset><legend>${t('vol.langs')}</legend><div class="choices">${V.languages.map((c) => box('lang', c, `<span lang="${esc(c)}">${esc(LANGS.find((l) => l.code === c)?.name || c)}</span>`)).join('')}</div></fieldset>
+      <label for="va">${t('vol.avail')} <span class="hint">${t('vol.avail.hint')}</span></label><input type="text" id="va" maxlength="300" autocomplete="off">
+      <label for="vw">${t('vol.why')} <span class="hint">${t('vol.why.hint')}</span></label><textarea id="vw" rows="5" maxlength="1500"></textarea>
+      <label for="vv">${t('vol.vouch')} <span class="hint">${t('vol.vouch.hint')}</span></label><input type="text" id="vv" maxlength="120" autocomplete="off">
+      <label class="check"><input type="checkbox" id="vadult"> ${t('vol.ack.adult')}</label>
+      <label class="check"><input type="checkbox" id="vagree"> ${t('vol.ack.guide')}</label>
+      <p class="muted small">${t('vol.privacy', { days: V.retainDays })}</p>
+      <p class="error" id="ve" role="alert"></p>
+      <button class="btn go big" id="vs">${t('vol.submit')}</button>
+    </form>
+    ${translationNote()}`;
+  const f = document.getElementById('vf');
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const v = (id) => document.getElementById(id).value.trim();
+    const checked = (name) => [...f.querySelectorAll(`input[name="${name}"]:checked`)].map((i) => i.value);
+    const err = document.getElementById('ve');
+    const body = { name: v('vn'), contact: v('vc'), areas: v('var'), languages: checked('lang'), availability: v('va'), why: v('vw'), vouch: v('vv'),
+      adult: document.getElementById('vadult').checked, agree: document.getElementById('vagree').checked };
+    if (!body.name || !body.contact || !body.adult || !body.agree) { err.textContent = tt('vol.err.required'); return; }
+    const btn = document.getElementById('vs'); btn.disabled = true; btn.textContent = tt('vol.sending'); err.textContent = '';
+    try {
+      const pow = await solvePow();
+      await api('/api/volunteer', { method: 'POST', body: { ...body, pow } });
+      app.innerHTML = `<h1>${t('vol.done.h')}</h1><p class="lede">${t('vol.done.p', { _email: `<a href="mailto:${esc(META.contacts.admin)}">${esc(META.contacts.admin)}</a>` })}</p><p><a href="#/">${t('vol.home')}</a></p>`;
+      app.focus();
+    } catch (ex) { err.textContent = ex.message; btn.disabled = false; btn.textContent = tt('vol.submit'); }
+  };
 }
 
 // ------------------------------------------------------------------------------- Terms
@@ -733,7 +1107,7 @@ function viewTerms() {
     <h2>What this service is</h2>
     <p>Common Front is a community documentation project covering ${esc(META.serviceArea.name)}. It collects firsthand reports about the conduct of government agencies and organized groups, verifies them with volunteer reviewers, sends area-level alerts, and publishes verified summaries. It is run by an individual volunteer, not a company, law firm, news organization or government body.</p>
     <h2>It is not an emergency service</h2>
-    <p>Nobody monitors reports in a way that can send help. If anyone is in danger, call 911.</p>
+    <p>Nobody monitors reports in a way that can send help. If anyone is in danger, call ${esc(META.emergency)}.</p>
     <h2>What you agree to</h2>
     <ul>
       <li>Report only what you saw or heard yourself, as accurately as you can.</li>

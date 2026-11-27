@@ -2,6 +2,9 @@
 // Operator commands:
 //   node server/cli.js add-reviewer <username> <reviewer|admin>   (password read from stdin)
 //   node server/cli.js disable-reviewer <username>
+//   node server/cli.js enable-reviewer <username>                    (keeps their password and two-factor)
+//   node server/cli.js set-role <username> <reviewer|admin>
+//   node server/cli.js list-reviewers
 //   node server/cli.js reset-password <username>                     (new password from stdin; ends sessions)
 //   node server/cli.js enroll-totp <username>                        (prints an otpauth:// link for an authenticator app)
 //   node server/cli.js sweep
@@ -13,6 +16,7 @@ import { openStore } from './store.js';
 import { hashPassword, newTotpSecret, encryptSmall } from './crypto.js';
 import { sweep } from './domain.js';
 import { sweepAlerts } from './alerts.js';
+import { sweepVolunteers } from './volunteers.js';
 
 const [cmd, ...args] = process.argv.slice(2);
 const store = openStore();
@@ -29,6 +33,7 @@ switch (cmd) {
     const [username, role = 'reviewer'] = args;
     if (!/^[a-z0-9_.-]{3,32}$/.test(username || '')) throw new Error('username: 3–32 chars of a-z 0-9 _ . -');
     if (!['reviewer', 'admin'].includes(role)) throw new Error('role must be reviewer or admin');
+    if (store.data.reviewers[username]) throw new Error(`${username} already exists. Use enable-reviewer, set-role, reset-password or enroll-totp instead.`);
     const pw = await readPassword();
     if (pw.length < 14) throw new Error('password too short');
     store.data.reviewers[username] = { username, role, passwordHash: hashPassword(pw), active: true, createdAt: new Date().toISOString() };
@@ -45,6 +50,35 @@ switch (cmd) {
     store.audit('cli', 'reviewer.disable', r.username);
     store.save();
     console.log('Disabled', r.username);
+    break;
+  }
+  case 'enable-reviewer': {
+    const r = store.data.reviewers[args[0]];
+    if (!r) throw new Error('no such reviewer');
+    r.active = true;
+    store.audit('cli', 'reviewer.enable', r.username);
+    store.save();
+    console.log('Enabled', r.username, r.totpSecret ? '' : '(no two-factor yet: run enroll-totp)');
+    break;
+  }
+  case 'set-role': {
+    const [username, role] = args;
+    const r = store.data.reviewers[username];
+    if (!r) throw new Error('no such reviewer');
+    if (!['reviewer', 'admin'].includes(role)) throw new Error('role must be reviewer or admin');
+    r.role = role;
+    for (const [k, s] of Object.entries(store.data.sessions)) if (s.username === r.username) delete store.data.sessions[k];
+    store.audit('cli', 'reviewer.role', `${r.username} ${role}`);
+    store.save();
+    console.log(`${r.username} is now ${role}; they need to sign in again`);
+    break;
+  }
+  case 'list-reviewers': {
+    const rows = Object.values(store.data.reviewers).sort((a, b) => a.username.localeCompare(b.username));
+    const last = {};
+    for (const e of store.data.audit) if (e.action === 'session.login') last[e.actor] = e.at;
+    console.log(['username'.padEnd(20), 'role'.padEnd(9), 'status'.padEnd(9), '2FA'.padEnd(4), 'last sign-in'].join(' '));
+    for (const r of rows) console.log([r.username.padEnd(20), r.role.padEnd(9), (r.active ? 'active' : 'disabled').padEnd(9), (r.totpSecret ? 'yes' : 'NO').padEnd(4), last[r.username]?.slice(0, 16).replace('T', ' ') || '—'].join(' '));
     break;
   }
   case 'reset-password': {
@@ -105,6 +139,7 @@ switch (cmd) {
   case 'sweep': {
     const out = sweep(store);
     out.alerts = sweepAlerts(store);
+    out.volunteers = sweepVolunteers(store);
     store.save();
     console.log(out);
     break;
@@ -122,5 +157,5 @@ switch (cmd) {
     break;
   }
   default:
-    console.log('Commands: reset-password <user> | enroll-totp <user> | transparency-report | backup | add-reviewer <user> <reviewer|admin> | disable-reviewer <user> | sweep | load-subjects <file>');
+    console.log('Commands: list-reviewers | add-reviewer <user> <reviewer|admin> | set-role <user> <reviewer|admin> | enable-reviewer <user> | disable-reviewer <user> | reset-password <user> | enroll-totp <user> | sweep | backup | transparency-report | load-subjects <file>');
 }

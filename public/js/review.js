@@ -123,7 +123,10 @@ async function viewReport(id) {
     ${corroboration.length ? `<table><thead><tr><th>Report</th><th>Time</th><th>Who</th><th>Category</th><th>Size</th><th>Dir.</th><th>Status</th></tr></thead><tbody>${corroboration.map((c) => `<tr><td><a href="#queue/${esc(c.id)}">${esc(c.id.slice(0, 6))}</a></td><td>${clock(c.occurredAt)}</td><td>${esc(subjLabel(c.unit))}</td><td>${esc(catLabel(c.category))}</td><td>${esc(c.size)}</td><td>${esc(c.direction)}</td><td>${esc(c.status)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">None found.</p>'}
 
     <h2>Decision</h2>
-    ${!r.review.claimedBy || (!mine && r.status === 'submitted') ? `<form id="claim" class="card"><label class="check"><input type="checkbox" id="coi"> I have no personal connection to the people, place, agency or group involved, and no stake in the outcome.</label><button class="btn">Claim this report</button></form>` : ''}
+    ${!r.review.claimedBy || (!mine && r.status === 'submitted') ? `<form id="claim" class="card"><label class="check"><input type="checkbox" id="coi"> I have no personal connection to the people, place, agency or group involved, and no stake in the outcome.</label><button class="btn">Claim this report</button></form>`
+      : !mine && r.status === 'in_review' ? ((Q.me.role === 'admin' || r.canTakeOver)
+        ? `<form id="claim" class="card"><p class="small">Claimed by <strong>${esc(r.review.claimedBy)}</strong>${r.review.claimedAt ? ` ${esc(ago(r.review.claimedAt))}` : ''}. Take it over only if they can't finish it. The takeover is logged.</p><label class="check"><input type="checkbox" id="coi"> I have no personal connection to the people, place, agency or group involved, and no stake in the outcome.</label><button class="btn secondary">Take over this report</button></form>`
+        : `<p class="muted small">Claimed by ${esc(r.review.claimedBy)}. If they can't finish it, any reviewer can take it over 24 hours after the claim, or an admin can sooner.</p>`) : ''}
     ${mine && ['in_review'].includes(r.status) ? `<form id="dec" class="card">
       <label>Decision</label><div class="choices">
         <label><input type="radio" name="d" value="verify"> Verify</label><label><input type="radio" name="d" value="not_verified"> Can't verify</label><label><input type="radio" name="d" value="reject"> Reject</label></div>
@@ -267,8 +270,19 @@ function bindAccount() {
 }
 async function viewAdmin() {
   if (Q.me.role !== 'admin') { app.innerHTML = `<h1>Account</h1>${accountHtml()}`; bindAccount(); return; }
-  const audit = await api('/api/review/audit');
+  const [audit, vols] = await Promise.all([api('/api/review/audit'), api('/api/review/volunteers')]);
+  const STATUS = { new: 'New', contacted: 'Contacted', accepted: 'Accepted', declined: 'Declined' };
   app.innerHTML = `<h1>Admin</h1>${accountHtml()}
+    <h2>Reviewer applications</h2>
+    <p class="muted">Encrypted at rest and deleted automatically. Opening this list is logged. Vet everyone in person or by video before running <code>cf add-reviewer</code>.</p>
+    ${vols.length ? vols.map((v) => `<div class="card">
+      <div class="row" style="justify-content:space-between"><strong>${esc(v.name)}</strong><span class="muted small">${esc(STATUS[v.status])} · received ${esc(v.createdAt.slice(0, 10))} · deleted by ${esc(v.deleteBy.slice(0, 10))}</span></div>
+      <dl class="facts"><dt>Contact</dt><dd class="mono">${esc(v.contact)}</dd><dt>Areas</dt><dd>${esc(v.areas || '—')}</dd>
+        <dt>Languages</dt><dd>${esc(v.languages.join(', ') || '—')}</dd><dt>Available</dt><dd>${esc(v.availability || '—')}</dd>
+        <dt>Reference</dt><dd>${esc(v.vouch || '—')}</dd></dl>
+      ${v.why ? `<p style="white-space:pre-wrap">${esc(v.why)}</p>` : ''}
+      <div class="row">${['contacted', 'accepted', 'declined'].filter((x) => x !== v.status).map((x) => `<button class="btn secondary" data-vs="${esc(v.id)}" data-to="${x}">Mark ${STATUS[x].toLowerCase()}</button>`).join('')}
+        <button class="btn danger" data-vd="${esc(v.id)}">Delete now</button></div></div>`).join('') : '<p class="muted">No applications.</p>'}
     <h2>Legal hold</h2>
     <p class="muted">Pauses automatic deletion for one report or summary. Needs a documented reason (e.g. a preservation letter), a second administrator to confirm, and expires within ${META.policy.retention.legalHoldMaxDays} days.</p>
     <form id="hf" class="card"><label>Report or summary ID</label><input type="text" id="ht"><label>Reason</label><input type="text" id="hr"><label>Days</label><input type="text" id="hd" value="30">
@@ -278,6 +292,8 @@ async function viewAdmin() {
     <table><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th></tr></thead><tbody>
     ${audit.map((e) => `<tr><td>${esc(e.at.slice(0, 19).replace('T', ' '))}</td><td>${esc(e.actor)}</td><td>${esc(e.action)}</td><td class="mono small">${esc(e.target)}</td></tr>`).join('')}</tbody></table>`;
   bindAccount();
+  app.querySelectorAll('[data-vs]').forEach((b) => b.onclick = () => act(`/api/review/volunteers/${b.dataset.vs}/status`, { status: b.dataset.to }, 'Updated'));
+  app.querySelectorAll('[data-vd]').forEach((b) => b.onclick = () => { if (confirm('Delete this application now? This cannot be undone.')) act(`/api/review/volunteers/${b.dataset.vd}/delete`, {}, 'Deleted'); });
   document.getElementById('hf').onsubmit = async (e) => { e.preventDefault(); try { const h = await api('/api/review/holds', { method: 'POST', body: { targetId: val('ht'), reason: val('hr'), days: Number(val('hd')) } }); toast(`Hold ${h.id} proposed; another admin must confirm`); } catch (ex) { toast(ex.message); } };
   document.getElementById('hc').onsubmit = (e) => { e.preventDefault(); act(`/api/review/holds/${val('hid')}/confirm`, {}, 'Hold confirmed'); };
 }

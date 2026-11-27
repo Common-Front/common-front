@@ -1,0 +1,14 @@
+{
+  "_about": "Every running copy of Common Front that asked to be listed. To add yours, open a pull request on this file (see docs/HOST_YOUR_OWN.md). bounds = [south, west, north, east].",
+  "communities": [
+    {
+      "name": "Common Front DMV",
+      "area": "Washington–Baltimore region: Hagerstown and Frederick to Baltimore, DC and Northern Virginia",
+      "country": "US",
+      "url": "https://commonfront.app",
+      "bounds": [38.40, -78.25, 39.80, -76.30],
+      "languages": ["en", "es", "zh", "ko", "vi", "fr", "ar", "am", "tl", "ur", "ru"],
+      "since": "2026-11"
+    }
+  ]
+}

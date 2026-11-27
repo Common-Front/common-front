@@ -6,8 +6,8 @@
   "start_url": "/#/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f6f4ef",
-  "theme_color": "#14213d",
+  "background_color": "#ffffff",
+  "theme_color": "#1b2a6b",
   "categories": ["news", "social", "utilities"],
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
@@ -17,6 +17,6 @@
   ],
   "shortcuts": [
     { "name": "Report an incident", "url": "/#/report" },
-    { "name": "Live alerts", "url": "/#/live" }
+    { "name": "Live map", "url": "/#/map" }
   ]
 }

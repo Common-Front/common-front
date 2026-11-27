@@ -1,40 +1,45 @@
 #!/usr/bin/env bash
-# Builds a self-hosted street map for the whole coverage area
-# (Hagerstown and Frederick to Baltimore, DC and Northern Virginia) and serves it on
+# Builds a self-hosted street map for the whole coverage area (SERVICE_AREA) and serves it on
 # 127.0.0.1:8081 for Caddy to expose at /tiles/. No outside map service is used by visitors.
 #
 # Data: OpenStreetMap via Geofabrik extracts (ODbL; attribution shown on the map).
 # Build: Planetiler (OpenMapTiles schema). Serve: tileserver-gl (raster PNG tiles).
-# Needs ~4 GB RAM and ~5 GB disk during the build; the result is a few hundred MB.
+# Runs in ~1.5 GB RAM (disk-backed node storage) and needs ~8 GB free disk during the build; the result is a few hundred MB.
 # Re-run monthly to refresh streets.
 set -euo pipefail
 
 TILE_DIR=/var/lib/common-front-tiles
-# south,west,north,east — keep in sync with SERVICE_AREA (plus a margin)
-BBOX_W=-78.40; BBOX_S=38.30; BBOX_E=-76.20; BBOX_N=39.90
-STATES="district-of-columbia maryland virginia west-virginia pennsylvania"
+# The map covers SERVICE_AREA from /etc/common-front/env (plus a margin), so a copy of
+# Common Front for another city only has to change that file.
+[[ -f /etc/common-front/env ]] && { set -a; . /etc/common-front/env; set +a; }
+IFS=, read -r S W N E <<< "${SERVICE_AREA:-38.40,-78.25,39.80,-76.30}"
+M=0.15
+BBOX_W=$(awk "BEGIN{print $W-$M}"); BBOX_S=$(awk "BEGIN{print $S-$M}"); BBOX_E=$(awk "BEGIN{print $E+$M}"); BBOX_N=$(awk "BEGIN{print $N+$M}")
+# OpenStreetMap extracts to download, as Geofabrik paths (https://download.geofabrik.de/).
+# Pick the smallest regions that together cover your area.
+TILE_REGIONS=${TILE_REGIONS:-"north-america/us/district-of-columbia north-america/us/maryland north-america/us/virginia north-america/us/west-virginia north-america/us/pennsylvania"}
 
 [[ $EUID -eq 0 ]] || { echo "Run as root (sudo)."; exit 1; }
 mkdir -p "$TILE_DIR/src"
 cd "$TILE_DIR/src"
 
 echo "==> Downloading OpenStreetMap extracts"
-for s in $STATES; do
-  curl -fL -z "$s.osm.pbf" -o "$s.osm.pbf" "https://download.geofabrik.de/north-america/us/$s-latest.osm.pbf"
+files=()
+for r in $TILE_REGIONS; do
+  f="$(basename "$r").osm.pbf"
+  if [[ -f "$f" ]]; then curl -fL -z "$f" -o "$f" "https://download.geofabrik.de/$r-latest.osm.pbf"
+  else curl -fL -o "$f" "https://download.geofabrik.de/$r-latest.osm.pbf"; fi
+  files+=("$f")
 done
 
-echo "==> Clipping each to the coverage area and merging"
-parts=()
-for s in $STATES; do
-  osmium extract --overwrite -b "$BBOX_W,$BBOX_S,$BBOX_E,$BBOX_N" "$s.osm.pbf" -o "clip-$s.osm.pbf"
-  parts+=("clip-$s.osm.pbf")
-done
-osmium merge --overwrite "${parts[@]}" -o ../region.osm.pbf
+echo "==> Merging the state extracts (streaming, low memory)"
+osmium merge --overwrite "${files[@]}" -o ../region.osm.pbf
 
-echo "==> Building vector tiles (Planetiler)"
-docker run --rm -e JAVA_TOOL_OPTIONS="-Xmx3g" -v "$TILE_DIR":/data ghcr.io/onthegomap/planetiler:latest \
+echo "==> Building vector tiles for the coverage area only (Planetiler, disk-backed so it fits small servers)"
+docker run --rm -e JAVA_TOOL_OPTIONS="-Xmx1g" -v "$TILE_DIR":/data ghcr.io/onthegomap/planetiler:latest \
   --osm-path=/data/region.osm.pbf --output=/data/region.mbtiles \
-  --bounds="$BBOX_W,$BBOX_S,$BBOX_E,$BBOX_N" --maxzoom=15 --download --force
+  --bounds="$BBOX_W,$BBOX_S,$BBOX_E,$BBOX_N" --maxzoom=15 \
+  --storage=mmap --nodemap-type=sparsearray --download --force
 
 echo "==> Serving raster tiles on 127.0.0.1:8081 (tileserver-gl)"
 docker rm -f cf-tiles >/dev/null 2>&1 || true

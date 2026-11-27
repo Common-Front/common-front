@@ -81,7 +81,7 @@ That means the app never has to track 51 different consent laws, and it never ac
 
 ![Review console](docs/images/review-console.png)
 
-The review console at `/review` requires two-factor sign-in. Every action and every opening of raw evidence is logged. Reviewers press **Go on duty**, and the public Live page shows whether anyone is on duty. Start with the [reviewer guide](docs/REVIEWER_GUIDE.md) and the [reviewer agreement](docs/REVIEWER_AGREEMENT.md).
+The review console at `/review` requires two-factor sign-in. Every action and every opening of raw evidence is logged. Reviewers press **Go on duty**, and the public app shows whether anyone is on duty. Start with the [reviewer manual](docs/REVIEWER_GUIDE.md), the [admin manual](docs/ADMIN_MANUAL.md) and the [reviewer agreement](docs/REVIEWER_AGREEMENT.md).
 
 ---
 
@@ -187,14 +187,15 @@ Report vulnerabilities privately to **admin@commonfront.app** (subject starting 
 | [THREAT_MODEL.md](docs/THREAT_MODEL.md) | Adversaries, mitigations and known gaps |
 | [GOVERNANCE.md](docs/GOVERNANCE.md) | Subject lists, reviewer conduct, transparency |
 | [DEPLOY.md](docs/DEPLOY.md) | Server setup for commonfront.app |
-| [REVIEWER_GUIDE.md](docs/REVIEWER_GUIDE.md) | Reviewer training |
+| [REVIEWER_GUIDE.md](docs/REVIEWER_GUIDE.md) | Reviewer manual: the console step by step, and troubleshooting |
+| [ADMIN_MANUAL.md](docs/ADMIN_MANUAL.md) | Admin manual: reviewer accounts, server commands, backups, emergencies, and troubleshooting |
 | [REVIEWER_AGREEMENT.md](docs/REVIEWER_AGREEMENT.md) | Reviewer conduct agreement |
 | [LEGAL_REQUESTS.md](docs/LEGAL_REQUESTS.md) | Responding to subpoenas and preservation letters |
 | [TRANSLATING.md](docs/TRANSLATING.md) | Translation review |
 
 ## Limits
 
-Common Front is **not an emergency service**. If anyone is in danger, call 911. Alerts can be wrong, late, or deliberately false, so never go to an alert area to confront anyone. Automatic redaction is good but not perfect, which is why humans review everything before it's published. The legal guidance in this repository is general information, not legal advice.
+Common Front is **not an emergency service**. If anyone is in danger, call 911 (or your local emergency number). Alerts can be wrong, late, or deliberately false, so never go to an alert area to confront anyone. Automatic redaction is good but not perfect, which is why humans review everything before it's published. The legal guidance in this repository is general information, not legal advice.
 
 ## License
 

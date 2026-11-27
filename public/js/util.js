@@ -31,7 +31,7 @@ export const verifiedIcon = (on) => on
 export const alertStatus = (a) => a.status === 'retracted'
   ? `<span class="status retracted">${t('st.retracted')}</span>`
   : a.status === 'verified'
-    ? `<span class="status verified">${CHECK.replace('<svg', '<svg width="14" height="14"')} ${t('st.verified')}</span>`
+    ? `<span class="status verified">✓ ${t('st.verified')}</span>`
     : `<span class="status unconfirmed">${t('st.unconfirmed')}</span>`;
 
 export function ago(isoTime) {
@@ -80,3 +80,18 @@ export async function wipeLocal() {
     if (sub) { fetch('/api/push/unsubscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }), keepalive: true }); await sub.unsubscribe(); }
   } catch {}
 }
+
+// ---- Units ------------------------------------------------------------------------
+// Distances are stored in km; people choose how they see them. The default follows the
+// device's region (miles in the US, Liberia and Myanmar), and the choice stays on this device.
+export function units() {
+  try { const u = localStorage.getItem('cf-units'); if (u === 'mi' || u === 'km') return u; } catch {}
+  const region = (navigator.language || '').split('-')[1];
+  return ['US', 'LR', 'MM'].includes(region) ? 'mi' : 'km';
+}
+export function setUnits(u) { try { localStorage.setItem('cf-units', u); } catch {} }
+const nice = (x) => (x >= 10 ? Math.round(x) : Math.round(x * 2) / 2).toLocaleString(lang());
+/** "5 km" or "3 miles". */
+export const dist = (km) => (units() === 'mi' ? `${nice(km * 0.621371)} ${tt('u.mi')}` : `${nice(km)} ${tt('u.km')}`);
+/** "10 × 20 km" or "6 × 12 miles". */
+export const size = (w, h) => (units() === 'mi' ? `${nice(w * 0.621371)} × ${nice(h * 0.621371)} ${tt('u.mi')}` : `${nice(w)} × ${nice(h)} ${tt('u.km')}`);

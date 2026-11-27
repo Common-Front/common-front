@@ -17,6 +17,21 @@ export const config = {
   CONTACT_LEGAL: process.env.CONTACT_LEGAL || 'legal@commonfront.app',
   CONTACT_PRESS: process.env.CONTACT_PRESS || 'pr@commonfront.app',
 
+  // ---- Local details --------------------------------------------------------
+  // The number to call in an emergency where this copy runs (112 in the EU, 999 in the UK, 000 in Australia…).
+  EMERGENCY_NUMBER: process.env.EMERGENCY_NUMBER || '911',
+  // A guide to recording laws where this copy runs. The default covers the US.
+  RECORDING_GUIDE_URL: process.env.RECORDING_GUIDE_URL || 'https://www.rcfp.org/reporters-recording-guide/',
+  // Invite link to the community chat (a Signal group link). Leave blank to hide it.
+  COMMUNITY_CHAT_URL: process.env.COMMUNITY_CHAT_URL || '',
+  COMMUNITY_CHAT_NAME: process.env.COMMUNITY_CHAT_NAME || 'Signal group',
+
+  // ---- Donations (links only; no payment data ever touches this server) -------
+  // Leave blank to hide an option. Set these in /etc/common-front/env.
+  DONATE_OPEN_COLLECTIVE_URL: process.env.DONATE_OPEN_COLLECTIVE_URL || '',
+  DONATE_XMR: process.env.DONATE_XMR || '',   // Monero address
+  DONATE_BTC: process.env.DONATE_BTC || '',   // Bitcoin address
+
   // ---- Coverage area ----------------------------------------------------------
   // Hagerstown and Frederick west/north, Baltimore east, Northern Virginia south.
   // "south,west,north,east" in degrees. Reports outside are refused politely.
@@ -57,6 +72,10 @@ export const config = {
   // Push subscriptions are filed under a very coarse region (3 ≈ 156 km cells) so the
   // server never learns which neighbourhood a subscriber watches. The device filters finely.
   PUSH_REGION_PRECISION: num('PUSH_REGION_PRECISION', 3),
+  // Home-page counts. Shown as they are below 10, rounded down to tens above that. Raise these
+  // floors to hide the line until the numbers are bigger.
+  PULSE_MIN_WATCHING: num('PULSE_MIN_WATCHING', 0),
+  PULSE_MIN_VERIFIED: num('PULSE_MIN_VERIFIED', 0),
   PUSH_SUBSCRIPTION_DAYS: num('PUSH_SUBSCRIPTION_DAYS', 90),
   VAPID_SUBJECT: process.env.VAPID_SUBJECT || `mailto:${process.env.CONTACT_ADMIN || 'admin@commonfront.app'}`,
 
@@ -71,6 +90,10 @@ export const config = {
   SWEEP_INTERVAL_MINUTES: num('SWEEP_INTERVAL_MINUTES', 60),
   // Database backups (SQLite store). Deleted after this many days, so anything removed by
   // the retention policy is gone from backups too within this window.
+  // Reviewer volunteer applications: deleted this many days after they arrive, or
+  // RETAIN_VOLUNTEER_AFTER_DECISION_DAYS after an admin accepts or declines, whichever is first.
+  RETAIN_VOLUNTEER_DAYS: num('RETAIN_VOLUNTEER_DAYS', 90),
+  RETAIN_VOLUNTEER_AFTER_DECISION_DAYS: num('RETAIN_VOLUNTEER_AFTER_DECISION_DAYS', 14),
   BACKUP_RETENTION_DAYS: num('BACKUP_RETENTION_DAYS', 7),
   BACKUP_INTERVAL_HOURS: num('BACKUP_INTERVAL_HOURS', 24),
 
@@ -84,7 +107,7 @@ export const config = {
   REQUIRE_TOTP: process.env.REQUIRE_TOTP ? process.env.REQUIRE_TOTP === '1' : process.env.NODE_ENV === 'production',
   // Per-connection limits (memory only, keyed by the daily-rotating source key).
   LIMITS: {
-    pow: [120, 3600e3], status: [120, 3600e3], push: [30, 3600e3], dispute: [5, 86400e3], evidence: [20, 3600e3],
+    pow: [120, 3600e3], status: [120, 3600e3], push: [30, 3600e3], dispute: [5, 86400e3], evidence: [20, 3600e3], volunteer: [3, 86400e3],
   },
 };
 

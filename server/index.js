@@ -10,6 +10,7 @@ import { openStore } from './store.js';
 import * as D from './domain.js';
 import * as A from './alerts.js';
 import { stripAV } from './avstrip.js';
+import * as V from './volunteers.js';
 import { issueChallenge, verifyPow, sourceKey, hashToken, verifyPassword, hashPassword, decryptEvidence, decryptSmall, verifyTotp, randomId } from './crypto.js';
 
 const ROOT = new URL('..', import.meta.url).pathname;
@@ -116,8 +117,12 @@ export function createServer(store = openStore()) {
     subjects: { agencies: D.subjects(store).agencies, groups: D.subjects(store).groups.map(({ id, label, source }) => ({ id, label, source })) },
     tileUrl: TILE_URL, sourceUrl: SOURCE_URL,
     contacts: { admin: config.CONTACT_ADMIN, legal: config.CONTACT_LEGAL, press: config.CONTACT_PRESS },
-    serviceArea: { bounds: config.SERVICE_AREA, name: config.SERVICE_AREA_NAME, jurisdictions: config.SERVICE_JURISDICTIONS },
-    recordingGuideUrl: 'https://www.rcfp.org/reporters-recording-guide/',
+    serviceArea: { bounds: config.SERVICE_AREA, name: config.SERVICE_AREA_NAME, custom: !!process.env.SERVICE_AREA_NAME && !process.env.SERVICE_AREA_NAME.startsWith('the Washington–Baltimore'), jurisdictions: config.SERVICE_JURISDICTIONS },
+    recordingGuideUrl: config.RECORDING_GUIDE_URL,
+    emergency: config.EMERGENCY_NUMBER,
+    community: { chatUrl: config.COMMUNITY_CHAT_URL, chatName: config.COMMUNITY_CHAT_NAME },
+    donate: { openCollective: config.DONATE_OPEN_COLLECTIVE_URL, xmr: config.DONATE_XMR, btc: config.DONATE_BTC },
+    volunteer: { languages: V.VOLUNTEER_LANGS, retainDays: config.RETAIN_VOLUNTEER_DAYS },
     vapidPublicKey: A.vapidKeys().pub,
     alerts: {
       cellKm: '≈4.9 × 4.9 km', windowMinutes: config.ALERT_WINDOW_MINUTES, minReports: config.ALERT_MIN_REPORTS,
@@ -170,6 +175,17 @@ export function createServer(store = openStore()) {
   // ------------------------------------------------------------------ real-time alerts
   on('GET', '/api/alerts/active', () => A.activeAlerts(store));
   on('GET', '/api/alerts/staffing', () => ({ staffed: staffed() }));
+  // Home-page numbers. Rounded down to the nearest 10 once past 10, so the count doesn't
+  // tick up the moment one particular person subscribes.
+  on('GET', '/api/pulse', () => {
+    const round = (n, floor) => (n < floor ? null : n < 10 ? n : Math.floor(n / 10) * 10);
+    const now = Date.now();
+    return {
+      staffed: staffed(),
+      watching: round(Object.keys(store.data.pushSubs).length, config.PULSE_MIN_WATCHING),
+      verified: round(Object.values(store.data.summaries).filter((x) => x.status === 'published' && Date.parse(x.publishAfter) <= now).length, config.PULSE_MIN_VERIFIED),
+    };
+  });
   on('GET', '/api/alerts/stream', (req, p, res) => { A.openStream(req, res, store, securityHeaders); });
   on('POST', '/api/push/subscribe', async (req) => {
     limit(req, 'push');
@@ -245,6 +261,13 @@ export function createServer(store = openStore()) {
     const b = await json(req);
     if (!verifyPow(b.pow?.challenge, b.pow?.nonce)) throw new D.RuleError('Anti-spam check failed', 429);
     D.openAppeal(store, { kind: 'dispute', summaryId: p.id, text: b.text, contact: b.contact }); store.save();
+    return { ok: true };
+  });
+  on('POST', '/api/volunteer', async (req) => {
+    limit(req, 'volunteer');
+    const b = await json(req);
+    if (!verifyPow(b.pow?.challenge, b.pow?.nonce)) throw new D.RuleError('Anti-spam check failed. Please try again.', 429);
+    V.createVolunteer(store, b); store.save();
     return { ok: true };
   });
   on('GET', '/api/stats', () => D.stats(store));
@@ -323,7 +346,7 @@ export function createServer(store = openStore()) {
   });
 
   const reviewReport = (r) => ({
-    ...r, receiptHash: undefined,
+    ...r, receiptHash: undefined, canTakeOver: D.canTakeOver(r),
     evidence: r.evidenceIds.map((id) => {
       const e = store.data.evidence[id];
       return e && { id, kind: e.kind, mime: e.mime, bytes: e.bytes, consentBasis: e.consentBasis, metadataStripped: e.metadataStripped, createdAt: e.createdAt };
@@ -424,6 +447,22 @@ export function createServer(store = openStore()) {
     const h = store.data.holds[p.id]; if (!h) throw new D.RuleError('Not found', 404);
     D.confirmHold(store, me, h); store.save(); return h;
   });
+  const admin = (req) => { const me = reviewer(req); if (me.role !== 'admin') throw new D.RuleError('Admins only', 403); return me; };
+  on('GET', '/api/review/volunteers', (req) => {
+    const me = admin(req);
+    store.audit(me.username, 'volunteer.list', '-'); store.save();
+    return V.listVolunteers(store);
+  });
+  on('POST', '/api/review/volunteers/:id/status', async (req, p) => {
+    const me = admin(req); const b = await json(req);
+    const v = store.data.volunteers[p.id]; if (!v) throw new D.RuleError('Not found', 404);
+    V.setVolunteerStatus(store, me, v, b.status); store.save(); return { ok: true };
+  });
+  on('POST', '/api/review/volunteers/:id/delete', (req, p) => {
+    const me = admin(req);
+    const v = store.data.volunteers[p.id]; if (!v) throw new D.RuleError('Not found', 404);
+    V.deleteVolunteer(store, me, v); store.save(); return { ok: true };
+  });
   on('GET', '/api/review/audit', (req) => {
     const me = reviewer(req);
     if (me.role !== 'admin') throw new D.RuleError('Admins only', 403);
@@ -487,7 +526,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const runBackup = () => { try { const b = store.backup(); console.log(`[common-front] backup written; ${b.pruned} expired backup(s) removed`); } catch (e) { console.error('[common-front] backup failed:', e.message); } };
     setInterval(runBackup, config.BACKUP_INTERVAL_HOURS * 3600e3).unref();
   }
-  const runSweep = () => { try { D.sweep(store); A.sweepAlerts(store); store.save(); } catch (e) { console.error('[common-front] sweep failed:', e.message); } };
+  const runSweep = () => { try { D.sweep(store); A.sweepAlerts(store); V.sweepVolunteers(store); store.save(); } catch (e) { console.error('[common-front] sweep failed:', e.message); } };
   runSweep();
   setInterval(runSweep, config.SWEEP_INTERVAL_MINUTES * 60e3).unref();
   server.listen(config.PORT, () => console.log(`[common-front] listening on http://localhost:${config.PORT}`));

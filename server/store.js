@@ -17,6 +17,7 @@ const EMPTY = () => ({
   holds: {},       // id -> legal hold
   alerts: {},      // id -> ephemeral real-time alert (deleted 24h after expiry)
   pushSubs: {},    // id -> { endpoint, regions[], createdAt, renewedAt }
+  volunteers: {},  // id -> reviewer application (contact details encrypted), short retention
   audit: [],       // { at, actor, action, target } — never content
   counters: {},    // transparency counters, e.g. { 'reports.received': 12 }
   subjects: null,  // admin-maintained agency/group lists
@@ -69,7 +70,7 @@ export class Store {
 // =====================================================================================
 import { createRequire } from 'node:module';
 
-const KEYED = ['reports', 'evidence', 'summaries', 'appeals', 'reviewers', 'sessions', 'holds', 'alerts', 'pushSubs'];
+const KEYED = ['reports', 'evidence', 'summaries', 'appeals', 'reviewers', 'sessions', 'holds', 'alerts', 'pushSubs', 'volunteers'];
 
 function loadSqlite() {
   try {

@@ -148,3 +148,35 @@ test('video metadata (GPS, device) is stripped and a "no sound" video loses its 
   fs.writeFileSync(path.join(dir, 'b.mp4'), silent);
   assert.ok(!probe(path.join(dir, 'b.mp4')).streams.some((s) => s.codec_type === 'audio'), 'audio removed');
 });
+
+test('reviewer applications are encrypted, listed for admins and deleted on schedule', async () => {
+  const { Store } = await import('../server/store.js');
+  const V = await import('../server/volunteers.js');
+  const os = await import('node:os'); const fs = await import('node:fs'); const path = await import('node:path');
+  const s = new Store(fs.mkdtempSync(path.join(os.tmpdir(), 'cf-vol-')));
+  assert.throws(() => V.createVolunteer(s, { name: 'Sam', contact: 'sam.01', adult: true }), /confirm/);
+  const v = V.createVolunteer(s, { name: 'Sam', contact: 'sam.01', areas: 'Frederick County', languages: ['es', 'xx'], adult: true, agree: true });
+  assert.ok(!JSON.stringify(s.data.volunteers).includes('sam.01'), 'contact must not be stored in the clear');
+  assert.deepEqual(v.languages, ['es']);
+  const [listed] = V.listVolunteers(s);
+  assert.equal(listed.contact, 'sam.01'); assert.equal(listed.areas, 'Frederick County');
+  V.setVolunteerStatus(s, { username: 'admin1' }, v, 'declined');
+  assert.equal(V.sweepVolunteers(s, Date.now() + 13 * 86400e3), 0);
+  assert.equal(V.sweepVolunteers(s, Date.now() + 15 * 86400e3), 1);
+});
+
+test('taking over a claim: admins any time, others only once it is stale', async () => {
+  const { openStore } = await import('../server/store.js');
+  const D = await import('../server/domain.js');
+  const fs = await import('node:fs'); const os = await import('node:os'); const path = await import('node:path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cf-take-'));
+  const store = openStore(dir);
+  const report = { id: 'r1', status: 'in_review', review: { claimedBy: 'ann', claimedAt: new Date().toISOString(), notes: [] } };
+  assert.throws(() => D.claimReport(store, { username: 'ben', role: 'reviewer' }, report, { conflictDeclaration: true }), /Claimed by ann/);
+  D.claimReport(store, { username: 'cat', role: 'admin' }, report, { conflictDeclaration: true });
+  assert.equal(report.review.claimedBy, 'cat');
+  report.review.claimedAt = new Date(Date.now() - 25 * 3600e3).toISOString();
+  D.claimReport(store, { username: 'ben', role: 'reviewer' }, report, { conflictDeclaration: true });
+  assert.equal(report.review.claimedBy, 'ben');
+  assert.ok(store.data.audit.some((e) => e.action === 'report.takeover' && e.target === 'r1 from cat'));
+});

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Checks every translation against English: same keys, same {placeholders}, same HTML tags.
+// Checks every translation against English: same {placeholders}, same HTML tags, no stale keys.
+// Untranslated strings are allowed (the app shows English for them) and listed as a warning.
 import fs from 'node:fs';
 const EN = (await import('../public/i18n/en.js')).default;
 const dir = new URL('../public/i18n/', import.meta.url);
@@ -13,8 +14,9 @@ for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json'))) {
   const extra = Object.keys(d).filter((k) => !(k in EN));
   const phBad = Object.keys(EN).filter((k) => k in d && ph(EN[k]) !== ph(d[k]));
   const tagBad = Object.keys(EN).filter((k) => k in d && tags(EN[k]) !== tags(d[k]));
-  const problems = [...missing.map((k) => `missing ${k}`), ...extra.map((k) => `extra ${k}`), ...phBad.map((k) => `placeholders ${k}`), ...tagBad.map((k) => `markup ${k}`)];
-  console.log(`${f}: ${problems.length ? problems.join('; ') : 'ok'} (${Object.keys(d).length} strings)`);
+  const problems = [...extra.map((k) => `extra ${k}`), ...phBad.map((k) => `placeholders ${k}`), ...tagBad.map((k) => `markup ${k}`)];
+  const todo = missing.length ? `; ${missing.length} not yet translated (shown in English)` : '';
+  console.log(`${f}: ${problems.length ? problems.join('; ') : 'ok'} (${Object.keys(d).length}/${Object.keys(EN).length} strings${todo})`);
   bad += problems.length;
 }
 process.exit(bad ? 1 : 0);

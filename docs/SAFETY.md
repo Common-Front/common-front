@@ -4,7 +4,7 @@ Common Front exists to document and warn, never to direct people toward confront
 
 ## For people using the app
 
-- **Your safety comes first.** If anyone is in danger, call 911. Common Front is not an emergency service.
+- **Your safety comes first.** If anyone is in danger, call 911 (or your local emergency number). Common Front is not an emergency service.
 - **Never follow, block, or confront anyone** to get a report or evidence. Don't pursue vehicles.
 - **Record openly, from a distance.** Don't interfere with officers, don't trespass, and follow lawful orders to move back. Recordings with sound are accepted only if made openly in a public place or with everyone's knowledge. That one rule applies in every state.
 - **Don't go to an alert area.** Alerts are for staying away and staying safe. A false alert can be planted to draw people somewhere, so treat *Unconfirmed* as unconfirmed.

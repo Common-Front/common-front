@@ -10,7 +10,7 @@ Look for:
 - **Payment:** accepts payment that doesn't need to be tied to your home address (many accept cryptocurrency or prepaid cards; check their terms).
 - **Published policy** on law-enforcement requests and a transparency report.
 - **Full-disk encryption** option, or at least a plain VPS where you control the OS.
-- **Size:** 2 vCPU, 4 GB RAM, 40 GB SSD (the map build needs the RAM; the app itself uses far less).
+- **Size:** 1–2 vCPU, 1.5 GB RAM or more, 25 GB SSD or more.
 - **OS:** Ubuntu 24.04 LTS (recommended) or Debian 13. Avoid Debian 12: its regular security support ended in 2026.
 
 Register **commonfront.app** at a registrar with free WHOIS privacy. Set up email forwarding for admin@, legal@ and pr@ to a private mailbox you check.
@@ -37,7 +37,9 @@ Point `commonfront.app` and `www.commonfront.app` (A/AAAA records) at the server
 sudo bash /opt/common-front/deploy/tiles/build-tiles.sh
 ```
 
-This downloads OpenStreetMap data for DC, Maryland, Virginia, West Virginia and Pennsylvania, clips it to the coverage area (Hagerstown and Frederick to Baltimore, DC and Northern Virginia, plus a margin), and builds street tiles. It then serves them from your own server. Expect 20–40 minutes. Re-run monthly. Visitors' map requests never leave your server.
+This downloads the OpenStreetMap extracts in `TILE_REGIONS` (by default DC, Maryland, Virginia, West Virginia and Pennsylvania), builds street tiles for `SERVICE_AREA` plus a margin, and serves them from your own server. Both settings are in `/etc/common-front/env`. The build keeps its working data on disk, so it runs on a 1.5 GB server; it needs about 8 GB of free disk and can take an hour or more on a small machine. Re-run monthly. Visitors' map requests never leave your server.
+
+Running Common Front for a different city? See [HOST_YOUR_OWN.md](HOST_YOUR_OWN.md).
 
 ## 5. Reviewers
 
@@ -69,6 +71,10 @@ By default the key sits in `/etc/common-front/env`, readable only by root and th
 | Weekly | Check `systemctl status common-front caddy`, check disk space |
 | Monthly | Re-run `build-tiles.sh`; `git pull` and re-run `setup.sh` for updates |
 | Quarterly | Publish `sudo cf transparency-report` |
+
+## Day-to-day running
+
+Reviewer accounts, settings, backups, emergencies and troubleshooting are in the [admin manual](ADMIN_MANUAL.md).
 
 ## Updating
 

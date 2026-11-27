@@ -39,7 +39,7 @@ install -d -m 0700 -o commonfront -g commonfront "$DATA_DIR"
 install -d -m 0750 -o root -g commonfront /etc/common-front
 
 echo "==> Application code (owned by root, read-only to the app)"
-rsync -a --delete --exclude data --exclude .git "$SRC_DIR"/ "$APP_DIR"/ 2>/dev/null || { rm -rf "$APP_DIR"; cp -a "$SRC_DIR" "$APP_DIR"; rm -rf "$APP_DIR/data"; }
+rsync -a --delete --exclude /data --exclude /.git "$SRC_DIR"/ "$APP_DIR"/ 2>/dev/null || { rm -rf "$APP_DIR"; cp -a "$SRC_DIR" "$APP_DIR"; rm -rf "$APP_DIR/data"; }
 chown -R root:root "$APP_DIR"
 
 if [[ ! -f "$ENV_FILE" ]]; then
@@ -58,6 +58,22 @@ CONTACT_PRESS=pr@$DOMAIN
 VAPID_SUBJECT=mailto:admin@$DOMAIN
 TILE_URL=https://$DOMAIN/tiles/styles/basic-preview/{z}/{x}/{y}.png
 SOURCE_URL=https://github.com/Common-Front/common-front
+
+# ---- Your area. Change these for your metro area (see docs/HOST_YOUR_OWN.md). ----
+# Bounding box: south,west,north,east in degrees. Reports outside it are refused.
+SERVICE_AREA=38.40,-78.25,39.80,-76.30
+SERVICE_AREA_NAME=the Washington–Baltimore region (Hagerstown and Frederick to Baltimore, DC and Northern Virginia)
+# States the area touches (ISO codes).
+SERVICE_JURISDICTIONS=US-DC,US-MD,US-VA,US-WV,US-PA
+# OpenStreetMap extracts for the map (Geofabrik paths), smallest that cover the area.
+TILE_REGIONS="north-america/us/district-of-columbia north-america/us/maryland north-america/us/virginia north-america/us/west-virginia north-america/us/pennsylvania"
+# Emergency number shown throughout the app (112 in the EU, 999 in the UK, 000 in Australia).
+EMERGENCY_NUMBER=911
+# A guide to recording laws where you are. The default covers the US.
+RECORDING_GUIDE_URL=https://www.rcfp.org/reporters-recording-guide/
+# Community chat: a Signal group invite link (https://signal.group/#...). Blank hides it.
+COMMUNITY_CHAT_URL=
+COMMUNITY_CHAT_NAME=Signal group
 ENV
   chown root:commonfront "$ENV_FILE"; chmod 0640 "$ENV_FILE"
   echo
@@ -75,7 +91,15 @@ cat > /usr/local/bin/cf <<'CF'
 set -euo pipefail
 set -a; . /etc/common-front/env; set +a
 cd /opt/common-front
-exec sudo -E -u commonfront node server/cli.js "$@"
+case "${1:-}" in
+  ""|list-reviewers|transparency-report|backup) exec sudo -E -u commonfront node server/cli.js "$@" ;;
+esac
+sudo -E -u commonfront node server/cli.js "$@"
+# The running app keeps its data in memory, so restart it to pick up the change.
+if systemctl is-active --quiet common-front; then
+  systemctl restart common-front
+  echo "Restarted the app so the change takes effect. Reviewers on duty need to press Go on duty again."
+fi
 CF
 chmod 0750 /usr/local/bin/cf
 

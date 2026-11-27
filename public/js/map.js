@@ -38,7 +38,7 @@ export function createMap(container, { tileUrl = '', home = null } = {}) {
   function draw() {
     const { width: w, height: h } = size();
     const cx = lon2x(st.lon, st.z) - w / 2, cy = lat2y(st.lat, st.z) - h / 2;
-    ctx.fillStyle = css('--card'); ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = css('--wash'); ctx.fillRect(0, 0, w, h);
 
     if (tileUrl) {
       const n = 2 ** st.z;
@@ -53,25 +53,26 @@ export function createMap(container, { tileUrl = '', home = null } = {}) {
       }
     } else {
       // graticule so the map is still usable without a tile server
-      ctx.strokeStyle = css('--line'); ctx.fillStyle = css('--muted'); ctx.lineWidth = 1; ctx.font = '11px system-ui';
+      ctx.strokeStyle = css('--hair'); ctx.fillStyle = css('--muted'); ctx.lineWidth = 1; ctx.font = '11px system-ui';
       const step = st.z >= 9 ? 0.1 : st.z >= 7 ? 0.5 : st.z >= 5 ? 2 : 10;
       const lonA = x2lon(cx, st.z), lonB = x2lon(cx + w, st.z), latA = y2lat(cy + h, st.z), latB = y2lat(cy, st.z);
       for (let lo = Math.ceil(lonA / step) * step; lo < lonB; lo += step) {
-        const x = lon2x(lo, st.z) - cx; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); ctx.fillText(lo.toFixed(step < 1 ? 1 : 0) + '°', x + 3, 12);
+        const x = lon2x(lo, st.z) - cx; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
       }
       for (let la = Math.ceil(latA / step) * step; la < latB; la += step) {
-        const y = lat2y(la, st.z) - cy; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); ctx.fillText(la.toFixed(step < 1 ? 1 : 0) + '°', 3, y - 3);
+        const y = lat2y(la, st.z) - cy; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
       }
     }
 
     for (const layer of st.layers) {
       for (const item of layer.items) {
-        const b = bounds(item.cell);
+        // An item is a geohash cell, or a box [south, west, north, east] for whole service areas.
+        const b = item.box ? { south: item.box[0], west: item.box[1], north: item.box[2], east: item.box[3] } : bounds(item.cell);
         const x1 = lon2x(b.west, st.z) - cx, x2 = lon2x(b.east, st.z) - cx;
         const y1 = lat2y(b.north, st.z) - cy, y2 = lat2y(b.south, st.z) - cy;
         const color = css(item.color || layer.color);
         ctx.globalAlpha = layer.fill ?? 0.35; ctx.fillStyle = color; ctx.fillRect(x1, y1, Math.max(3, x2 - x1), Math.max(3, y2 - y1));
-        ctx.globalAlpha = 1; ctx.strokeStyle = color; ctx.lineWidth = layer.dashed ? 1.5 : 2;
+        ctx.globalAlpha = 1; ctx.strokeStyle = layer.stroke ? css(layer.stroke) : color; ctx.lineWidth = layer.dashed ? 1.5 : 2;
         ctx.setLineDash(layer.dashed ? [5, 4] : []); ctx.strokeRect(x1, y1, Math.max(3, x2 - x1), Math.max(3, y2 - y1)); ctx.setLineDash([]);
         if (item.label && x2 - x1 > 30) {
           ctx.font = '600 12px system-ui'; ctx.fillStyle = css('--ink');
@@ -79,7 +80,7 @@ export function createMap(container, { tileUrl = '', home = null } = {}) {
         }
       }
     }
-    legend.innerHTML = st.layers.filter((l) => l.legend).map((l) => `<span><i style="background:${css(l.color)}"></i>${l.legend}</span>`).join('');
+    legend.innerHTML = st.layers.filter((l) => l.legend).map((l) => `<span><i style="background:${css(l.color)};opacity:${l.fill ?? 0.35 < 0.5 ? 0.6 : 1};border:2px ${l.dashed ? 'dashed' : 'solid'} ${css(l.stroke || l.color)}"></i>${l.legend}</span>`).join('');
   }
 
   // --- interaction
@@ -118,6 +119,11 @@ export function createMap(container, { tileUrl = '', home = null } = {}) {
     fitBounds(b) { fitBounds(b); draw(); },
     setLayers(layers) { st.layers = layers; draw(); },
     onClick(fn) { st.onClick = fn; },
+    fitBoxes(boxes) {
+      if (!boxes.length) { if (home) fitBounds(home); return draw(); }
+      const all = [Math.min(...boxes.map((b) => b[0])), Math.min(...boxes.map((b) => b[1])), Math.max(...boxes.map((b) => b[2])), Math.max(...boxes.map((b) => b[3]))];
+      fitBounds(all); draw();
+    },
     fitCells(cells) {
       if (!cells.length) { if (home) fitBounds(home); return draw(); }
       let s = 90, n = -90, w = 180, e = -180;

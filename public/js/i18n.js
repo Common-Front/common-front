@@ -19,10 +19,14 @@ export const LANGS = [
 const escape = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let dict = EN;
 let current = 'en';
+// Values every string can use, like {emergency}. Set once the server's settings are known.
+const globals = { emergency: '911' };
+export const setGlobals = (v) => Object.assign(globals, v);
 
 export function t(key, vars = {}) {
   const s = dict[key] ?? EN[key] ?? key;
-  return s.replace(/\{(_?\w+)\}/g, (_, k) => (k.startsWith('_') ? String(vars[k] ?? '') : escape(vars[k])));
+  const all = { ...globals, ...vars };
+  return s.replace(/\{(_?\w+)\}/g, (_, k) => (k.startsWith('_') ? String(all[k] ?? '') : escape(all[k])));
 }
 /** Plain text (no HTML) version, for toasts, notifications and attributes. */
 export const tt = (key, vars) => {

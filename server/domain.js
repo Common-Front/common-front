@@ -63,7 +63,7 @@ export function createReport(store, input) {
   const cell = gh.coarsen(input.cell, config.REPORT_GEOHASH_PRECISION);
   must(inServiceArea(cell), `This service covers ${config.SERVICE_AREA_NAME}. That area is outside it.`, 422);
 
-  must(typeof input.jurisdiction === 'string' && JURISDICTIONS[input.jurisdiction] && config.SERVICE_JURISDICTIONS.includes(input.jurisdiction), 'Choose the state where this happened');
+  must(typeof input.jurisdiction === 'string' && JURISDICTIONS[input.jurisdiction] && config.SERVICE_JURISDICTIONS.includes(input.jurisdiction), 'Choose the state or region where this happened');
 
   const s = input.salute || {};
   must(SIZE_BUCKETS.includes(s.size), 'Choose how many people were involved');
@@ -252,12 +252,22 @@ export function withdrawReport(store, report) {
 // Review
 // =====================================================================================
 
+export const CLAIM_STALE_HOURS = 24;
+/** A claim nobody has acted on for a day can be taken over by any reviewer. */
+export const canTakeOver = (report) => !report.review.claimedAt || Date.now() - Date.parse(report.review.claimedAt) > CLAIM_STALE_HOURS * HOUR;
+
 export function claimReport(store, reviewer, report, { conflictDeclaration }) {
   must(conflictDeclaration === true, 'Confirm you have no personal connection to the people, place, or groups involved');
   must(['submitted', 'in_review'].includes(report.status), 'Report is not open');
+  const prev = report.review.claimedBy;
+  if (prev && prev !== reviewer.username) {
+    // Taking over someone else's claim: admins any time; anyone once the claim is stale.
+    must(reviewer.role === 'admin' || canTakeOver(report), `Claimed by ${prev}. Anyone can take it over ${CLAIM_STALE_HOURS} hours after the claim; an admin can sooner.`, 403);
+  }
   report.status = 'in_review';
   report.review.claimedBy = reviewer.username;
-  store.audit(reviewer.username, 'report.claim', report.id);
+  report.review.claimedAt = new Date().toISOString();
+  store.audit(reviewer.username, prev && prev !== reviewer.username ? 'report.takeover' : 'report.claim', prev && prev !== reviewer.username ? `${report.id} from ${prev}` : report.id);
 }
 
 /** Other firsthand reports nearby in space and time — candidate corroboration. */

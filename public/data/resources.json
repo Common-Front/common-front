@@ -1,0 +1,863 @@
+{
+ "_about": "Local help listings for this Common Front community. Distance sorting happens on the visitor's device; the server never learns who looked at what. Every entry needs a source and a 'checked' month. Re-check phone numbers every 3 months. regions: [south, west, north, east].",
+ "regions": {
+  "dc": {
+   "name": "Washington, DC",
+   "box": [
+    38.79,
+    -77.12,
+    38.996,
+    -76.91
+   ]
+  },
+  "md": {
+   "name": "Maryland",
+   "box": [
+    37.89,
+    -79.49,
+    39.73,
+    -75.05
+   ]
+  },
+  "va": {
+   "name": "Virginia",
+   "box": [
+    36.54,
+    -83.68,
+    39.47,
+    -75.24
+   ]
+  },
+  "nova": {
+   "name": "Northern Virginia",
+   "box": [
+    38.45,
+    -77.7,
+    39.33,
+    -77.03
+   ]
+  },
+  "moco": {
+   "name": "Montgomery County, MD",
+   "box": [
+    38.93,
+    -77.53,
+    39.36,
+    -76.89
+   ]
+  },
+  "us": {
+   "name": "Nationwide",
+   "box": [
+    18.0,
+    -179.9,
+    71.5,
+    -66.9
+   ]
+  },
+  "westmd": {
+   "name": "Western Maryland (Frederick, Washington, Allegany and Garrett counties)",
+   "box": [
+    39.2,
+    -79.49,
+    39.73,
+    -77.1
+   ]
+  },
+  "washco": {
+   "name": "Washington County, MD (Hagerstown)",
+   "box": [
+    39.47,
+    -78.37,
+    39.72,
+    -77.45
+   ]
+  },
+  "frederick": {
+   "name": "Frederick County, MD",
+   "box": [
+    39.2,
+    -77.68,
+    39.72,
+    -77.1
+   ]
+  },
+  "pg": {
+   "name": "Prince George's County, MD",
+   "box": [
+    38.53,
+    -77.04,
+    39.13,
+    -76.67
+   ]
+  }
+ },
+ "categories": [
+  "urgent",
+  "detained",
+  "legal",
+  "rights",
+  "hate",
+  "support",
+  "community",
+  "organize"
+ ],
+ "resources": [
+  {
+   "id": "msma-hotline",
+   "category": "urgent",
+   "name": "Migrant Solidarity Mutual Aid ICE emergency hotline",
+   "what": "See ICE activity, or someone was just detained? Call for help and resources. Run with Sanctuary DMV.",
+   "serves": [
+    "dc",
+    "md",
+    "va"
+   ],
+   "phones": [
+    {
+     "label": "Hotline",
+     "number": "+12023351183",
+     "display": "(202) 335-1183"
+    }
+   ],
+   "hours": "24/7",
+   "languages": [
+    "en",
+    "es"
+   ],
+   "checked": "2026-11",
+   "sources": [
+    "https://www.washlaw.org/what-we-do/immigration-justice/immigration-enforcement-resources/",
+    "https://wclawyers.org/wp-content/uploads/2025/08/1.-Flyer-ICE-emergency-hotline-ENGLISH.pdf"
+   ]
+  },
+  {
+   "id": "casa-raid",
+   "category": "urgent",
+   "name": "CASA raid hotline",
+   "what": "Report ICE encounters and raids and get connected to legal resources.",
+   "serves": [
+    "md",
+    "va"
+   ],
+   "phones": [
+    {
+     "label": "Hotline",
+     "number": "+18882146016",
+     "display": "1-888-214-6016"
+    }
+   ],
+   "languages": [
+    "en",
+    "es",
+    "fr"
+   ],
+   "url": "https://wearecasa.org",
+   "checked": "2026-11",
+   "sources": [
+    "https://www.montgomerycountymd.gov/gilchrist/immigrant-rights/immigration-agencies_old.html",
+    "https://docs.google.com/spreadsheets/d/1tAAsinRIwGZOvIu8GLp_CMe851x04ClYUlVigJ7IPH4/edit?gid=0"
+   ]
+  },
+  {
+   "id": "poder-va",
+   "category": "urgent",
+   "name": "PODER Virginia hotline (844-ALERT-VA)",
+   "what": "Report ICE activity in Virginia and get answers to questions. Replaced the earlier Virginia rapid response line.",
+   "serves": [
+    "va"
+   ],
+   "phones": [
+    {
+     "label": "Hotline",
+     "number": "+18442537882",
+     "display": "844-ALERT-VA (844-253-7882)"
+    }
+   ],
+   "hours": "5 a.m.–9 p.m.",
+   "checked": "2026-11",
+   "sources": [
+    "https://www.nbcwashington.com/news/local/immigrant-rights-groups-set-up-new-hotline-in-virginia-amid-ice-operations/3970872/"
+   ]
+  },
+  {
+   "id": "amica",
+   "category": "detained",
+   "name": "Amica Center for Immigrant Rights",
+   "what": "Free legal help for immigrants held in detention in Maryland and Virginia, and their families. Formerly CAIR Coalition.",
+   "serves": [
+    "dc",
+    "md",
+    "va"
+   ],
+   "phones": [
+    {
+     "label": "Main line",
+     "number": "+12023313320",
+     "display": "(202) 331-3320"
+    }
+   ],
+   "hours": "Mon–Fri 9 a.m.–5 p.m.",
+   "url": "https://amicacenter.org",
+   "checked": "2026-11",
+   "sources": [
+    "https://www.fairfaxcounty.gov/topics/sites/topics/files/Assets/Documents/PDF/English%20RESOURCES%20AVAILABLE%20FOR%20IMMIGRANTS%20IN%20FAIRFAX%20COUNTY.pdf",
+    "https://www.immigrationadvocates.org/embedded/iamerica/organization.392734-Amica_Center_for_Immigrant_Rights_Amica_Center"
+   ]
+  },
+  {
+   "id": "ffi-detention",
+   "category": "detained",
+   "name": "Freedom for Immigrants detention hotline",
+   "what": "Free, unmonitored hotline for people inside ICE detention. From a facility phone, dial 9233#.",
+   "serves": [
+    "us"
+   ],
+   "phones": [],
+   "hours": "Mon–Fri 11 a.m.–11 p.m. ET",
+   "url": "https://www.freedomforimmigrants.org/hotline",
+   "checked": "2026-11",
+   "sources": [
+    "https://www.freedomforimmigrants.org/resources"
+   ]
+  },
+  {
+   "id": "ayuda",
+   "category": "legal",
+   "name": "Ayuda",
+   "what": "Immigration legal help for low-income immigrants. Consultations by appointment; free when funding allows, otherwise $100 with fee waivers available.",
+   "serves": [
+    "dc",
+    "md",
+    "va"
+   ],
+   "phones": [
+    {
+     "label": "DC",
+     "number": "+12023874848",
+     "display": "(202) 387-4848",
+     "region": "dc"
+    },
+    {
+     "label": "Maryland (Silver Spring)",
+     "number": "+12405940600",
+     "display": "(240) 594-0600",
+     "region": "md"
+    },
+    {
+     "label": "Virginia (Fairfax)",
+     "number": "+17034447009",
+     "display": "(703) 444-7009",
+     "region": "va"
+    }
+   ],
+   "hours": "Call from 9 a.m., Mon–Fri",
+   "languages": [
+    "en",
+    "es"
+   ],
+   "url": "https://ayuda.com",
+   "checked": "2026-11",
+   "sources": [
+    "https://ayuda.com/?p=9114",
+    "https://www.washlaw.org/what-we-do/immigration-justice/immigration-enforcement-resources/"
+   ]
+  },
+  {
+   "id": "just-neighbors",
+   "category": "legal",
+   "name": "Just Neighbors",
+   "what": "Immigration legal services for people seeking legal status. Offices in Annandale, Herndon, Warrenton, Winchester and Rockville.",
+   "serves": [
+    "va",
+    "moco"
+   ],
+   "phones": [
+    {
+     "label": "Main line",
+     "number": "+17039791240",
+     "display": "(703) 979-1240"
+    }
+   ],
+   "url": "https://www.justneighbors.org",
+   "checked": "2026-11",
+   "sources": [
+    "https://washlaw.org/wp-content/uploads/2025/02/Immigration-Enforcement-Resources-PDF.pdf"
+   ]
+  },
+  {
+   "id": "carecen",
+   "category": "legal",
+   "name": "CARECEN",
+   "what": "Immigration legal services in Washington, DC.",
+   "serves": [
+    "dc"
+   ],
+   "phones": [
+    {
+     "label": "Main line",
+     "number": "+12023289799",
+     "display": "(202) 328-9799"
+    }
+   ],
+   "languages": [
+    "en",
+    "es"
+   ],
+   "checked": "2026-11",
+   "sources": [
+    "https://washlaw.org/wp-content/uploads/2025/02/Immigration-Enforcement-Resources-PDF.pdf"
+   ]
+  },
+  {
+   "id": "rise-westmd",
+   "category": "legal",
+   "name": "RISE Coalition of Western Maryland",
+   "what": "Resources for Immigrant Support and Empowerment: an immigrants' rights coalition based in Frederick that offers safe spaces and resources to immigrant communities in Western Maryland.",
+   "serves": [
+    "westmd"
+   ],
+   "phones": [],
+   "email": "risecoalitionmd@gmail.com",
+   "url": "https://www.risewesternmd.com",
+   "languages": [
+    "en",
+    "es"
+   ],
+   "checked": "2026-11",
+   "sources": [
+    "https://mgaleg.maryland.gov/cmte_testimony/2020/jpr/3365_02262020_10302-325.pdf",
+    "https://www.aclu-md.org/sites/default/files/aclu-md_police_accountability_self-advocacy_toolkit_-_appendix_a_-_community_supports.pdf",
+    "https://www.aclu-md.org/?p=14819"
+   ],
+   "todo": "No public phone line found. Website not re-checked; confirm before launch."
+  },
+  {
+   "id": "legal-aid-dc",
+   "category": "legal",
+   "name": "Legal Aid DC",
+   "what": "Free civil legal help in DC: housing, family law, domestic violence, public benefits, consumer and immigration matters. DC cases only.",
+   "serves": [
+    "dc"
+   ],
+   "phones": [
+    {
+     "label": "Intake",
+     "number": "+12026281161",
+     "display": "(202) 628-1161"
+    }
+   ],
+   "url": "https://www.legalaiddc.org/help",
+   "languages": [
+    "en",
+    "es"
+   ],
+   "checked": "2026-11",
+   "sources": [
+    "https://www.legalaiddc.org/help",
+    "https://intake.legalaiddc.org/"
+   ]
+  },
+  {
+   "id": "md-legal-aid",
+   "category": "legal",
+   "name": "Maryland Legal Aid",
+   "what": "Free civil legal help for low-income Marylanders in most areas of civil law.",
+   "serves": [
+    "md"
+   ],
+   "phones": [
+    {
+     "label": "Main line",
+     "number": "+14109517777",
+     "display": "(410) 951-7777"
+    }
+   ],
+   "url": "https://www.mdlab.org",
+   "checked": "2026-11",
+   "sources": [
+    "https://www.baltimorecity.gov/mima/welcome-to-baltimore-guide/legal-services",
+    "https://www.findlaw.com/state/maryland-law/free-legal-aid-in-baltimore.html"
+   ]
+  },
+  {
+   "id": "aclu-dc",
+   "category": "rights",
+   "name": "ACLU of DC",
+   "what": "Civil rights and civil liberties complaints, including police misconduct, for incidents in DC. Responds in 4–6 weeks; not for emergencies.",
+   "serves": [
+    "dc"
+   ],
+   "phones": [],
+   "url": "https://action.aclu.org/node/8381",
+   "checked": "2026-11",
+   "sources": [
+    "https://action.aclu.org/node/8381",
+    "https://acludc.org/en/node/43105"
+   ]
+  },
+  {
+   "id": "aclu-md",
+   "category": "rights",
+   "name": "ACLU of Maryland",
+   "what": "Civil rights and civil liberties complaints, including police encounters, for incidents in Maryland. Not for emergencies.",
+   "serves": [
+    "md"
+   ],
+   "phones": [
+    {
+     "label": "Main line",
+     "number": "+14108898555",
+     "display": "(410) 889-8555"
+    }
+   ],
+   "url": "https://action.aclu.org/node/75217",
+   "checked": "2026-11",
+   "sources": [
+    "https://action.aclu.org/node/75217",
+    "https://www.peoples-law.org/node/39531"
+   ]
+  },
+  {
+   "id": "aclu-va",
+   "category": "rights",
+   "name": "ACLU of Virginia",
+   "what": "Civil rights and civil liberties complaints for incidents in Virginia. Takes cases that affect many people; not for emergencies.",
+   "serves": [
+    "va"
+   ],
+   "phones": [],
+   "url": "https://acluva.org/get-help/",
+   "checked": "2026-11",
+   "sources": [
+    "https://www.acluva.org/app/uploads/2026/05/ACLU-of-Virginia-Intake-FAQ-1.pdf"
+   ]
+  },
+  {
+   "id": "nlg-dc",
+   "category": "rights",
+   "name": "National Lawyers Guild, DC chapter",
+   "what": "Legal support for protests and movements: trained Legal Observers at actions, and help connecting people arrested at protests with lawyers. Planning an action? Ask for Legal Observers ahead of time.",
+   "serves": [
+    "dc",
+    "md",
+    "va"
+   ],
+   "phones": [],
+   "email": "dc-chapter@nlg.org",
+   "url": "https://dcnlg.org",
+   "checked": "2026-11",
+   "sources": [
+    "https://www.nlg.org/?p=1581",
+    "https://grassrootsdc.org/events-list/2026/dcnlg-legal-observer-training"
+   ]
+  },
+  {
+   "id": "nlg-national",
+   "category": "rights",
+   "name": "National Lawyers Guild hotlines",
+   "what": "The NLG's list of protest legal support hotlines by chapter, and its Federal Defense Hotline for reporting FBI visits, grand jury subpoenas and other federal pressure on activists.",
+   "serves": [
+    "us"
+   ],
+   "phones": [],
+   "url": "https://www.nlg.org/massdefenseprogram/",
+   "email": "massdef@nlg.org",
+   "checked": "2026-11",
+   "sources": [
+    "https://www.nlg.org/?p=19617",
+    "https://www.nlg.org/history-of-nlgs-mass-defense-program/"
+   ]
+  },
+  {
+   "id": "drm",
+   "category": "rights",
+   "name": "Disability Rights Maryland",
+   "what": "Free legal help for Marylanders of any age with any kind of disability, including civil rights violations by police, jails and other public agencies.",
+   "serves": [
+    "md"
+   ],
+   "phones": [
+    {
+     "label": "Main line",
+     "number": "+14107276352",
+     "display": "(410) 727-6352"
+    },
+    {
+     "label": "Toll-free",
+     "number": "+18002337201",
+     "display": "1-800-233-7201"
+    }
+   ],
+   "url": "https://disabilityrightsmd.org",
+   "checked": "2026-11",
+   "sources": [
+    "https://search.marylandaccesspoint.211md.org/search/ccb58151-cf14-5d5f-a545-f55d6aa1033d",
+    "https://montgomerycountymd.gov/gilchrist/get-help/legal/disability-rights.html"
+   ]
+  },
+  {
+   "id": "wlc-prisoners",
+   "category": "rights",
+   "name": "Washington Lawyers' Committee prisoners' help line",
+   "what": "Help for people held in DC jails and prisons and their families. Collect calls accepted.",
+   "serves": [
+    "dc"
+   ],
+   "phones": [
+    {
+     "label": "Prisoners' help line",
+     "number": "+12027750323",
+     "display": "(202) 775-0323"
+    },
+    {
+     "label": "Main line",
+     "number": "+12023191000",
+     "display": "(202) 319-1000"
+    }
+   ],
+   "url": "https://washlaw.org",
+   "checked": "2026-11",
+   "sources": [
+    "https://washlaw.org/?p=241"
+   ]
+  },
+  {
+   "id": "md-oag-hate",
+   "category": "hate",
+   "name": "Maryland Attorney General hate crimes hotline",
+   "what": "Report hate crimes and bias incidents in Maryland and get connected to resources. You can also report online. Call 911 first in an emergency.",
+   "serves": [
+    "md"
+   ],
+   "phones": [
+    {
+     "label": "Hotline",
+     "number": "+18664818361",
+     "display": "1-866-481-8361"
+    }
+   ],
+   "url": "https://nohomeforhate.md.gov",
+   "checked": "2026-11",
+   "sources": [
+    "https://www.marylandattorneygeneral.gov/Pages/CivilRights/HateCrimes.aspx",
+    "https://www.marylandattorneygeneral.gov/press/2024/060424a.pdf"
+   ]
+  },
+  {
+   "id": "moco-ohr",
+   "category": "hate",
+   "name": "Montgomery County Office of Human Rights",
+   "what": "Hate and bias incident reports and discrimination complaints in Montgomery County.",
+   "serves": [
+    "moco"
+   ],
+   "phones": [
+    {
+     "label": "Main line",
+     "number": "+12407778450",
+     "display": "(240) 777-8450"
+    }
+   ],
+   "url": "https://montgomerycountymd.gov/report-hate",
+   "checked": "2026-11",
+   "sources": [
+    "https://montgomerycountymd.gov/pol/howdoI/report-a-hate-bias-incident.html",
+    "https://montgomerycountymd.gov/report-hate"
+   ]
+  },
+  {
+   "id": "dc-ohr",
+   "category": "hate",
+   "name": "DC Office of Human Rights",
+   "what": "Report hate crimes and file discrimination complaints in DC. Free, and no lawyer needed.",
+   "serves": [
+    "dc"
+   ],
+   "phones": [],
+   "url": "https://ohr.dc.gov/page/reporthatecrime",
+   "checked": "2026-11",
+   "sources": [
+    "https://ohr.dc.gov/page/reporthatecrime"
+   ]
+  },
+  {
+   "id": "dc-victim",
+   "category": "support",
+   "name": "DC Victim Hotline",
+   "what": "Free, confidential support and referrals for victims of any crime in DC, by phone, text or chat. Spanish speakers and interpreters for 200+ languages.",
+   "serves": [
+    "dc"
+   ],
+   "phones": [
+    {
+     "label": "Call or text",
+     "number": "+18444435732",
+     "display": "1-844-4HELPDC (1-844-443-5732)",
+     "sms": true
+    }
+   ],
+   "hours": "24/7",
+   "url": "https://dcvictim.org",
+   "languages": [
+    "en",
+    "es"
+   ],
+   "checked": "2026-11",
+   "sources": [
+    "https://ovsjg.dc.gov/page/dc-victim-hotline",
+    "https://dcvictim.org/?p=5489"
+   ]
+  },
+  {
+   "id": "dc-access",
+   "category": "support",
+   "name": "DC Access Helpline (mental health)",
+   "what": "Mental health crisis line for DC. Can send a mobile crisis team.",
+   "serves": [
+    "dc"
+   ],
+   "phones": [
+    {
+     "label": "Helpline",
+     "number": "+18887934357",
+     "display": "1-888-7WE-HELP (1-888-793-4357)"
+    }
+   ],
+   "hours": "24/7",
+   "url": "https://dbh.dc.gov/service/access-helpline",
+   "checked": "2026-11",
+   "sources": [
+    "https://www.dcsafe.org/resourceinfo",
+    "https://www.justice.gov/usao-dc/resources-0"
+   ]
+  },
+  {
+   "id": "dc-lgbtq-center",
+   "category": "support",
+   "name": "DC LGBTQ+ Community Center",
+   "what": "Support groups, referrals, and free crisis and short-term counseling for LGBTQ+ survivors of violence, abuse and trauma (DC Anti-Violence Project).",
+   "serves": [
+    "dc"
+   ],
+   "phones": [
+    {
+     "label": "Main line",
+     "number": "+12026822245",
+     "display": "(202) 682-2245"
+    }
+   ],
+   "hours": "Mon–Fri 12–6 p.m.",
+   "url": "https://thedccenter.org",
+   "checked": "2026-11",
+   "sources": [
+    "https://lgbtqcenters.org/LGBTCenters/Center/6547/The-DC-LGBTQ-Community-Center",
+    "https://thedccenter.org/?p=620"
+   ]
+  },
+  {
+   "id": "pride-center-md",
+   "category": "support",
+   "name": "Pride Center of Maryland",
+   "what": "Baltimore-based center with more than 30 programs for LGBTQ+ Marylanders, including therapy, gender-affirming care and support groups.",
+   "serves": [
+    "md"
+   ],
+   "phones": [
+    {
+     "label": "Main line",
+     "number": "+14438696740",
+     "display": "(443) 869-6740"
+    }
+   ],
+   "url": "https://www.pridecentermd.org",
+   "checked": "2026-11",
+   "sources": [
+    "https://oag.maryland.gov/FederalActionsResponse/Pages/lgbtqia--services-and-rights-organizations.aspx",
+    "https://www.nomv.org/?p=6474"
+   ]
+  },
+  {
+   "id": "frederick-center",
+   "category": "support",
+   "name": "The Frederick Center",
+   "what": "Frederick's LGBTQ+ community center: support groups, programs and Pride, and advocacy for LGBTQ+ people and their families.",
+   "serves": [
+    "frederick"
+   ],
+   "phones": [
+    {
+     "label": "Main line",
+     "number": "+13013838787",
+     "display": "(301) 383-8787"
+    }
+   ],
+   "url": "https://thefrederickcenter.org",
+   "checked": "2026-11",
+   "sources": [
+    "https://oag.prod.maryland.gov/federal-actions-response/lgbtqia-services-and-rights-organizations",
+    "https://search.211md.org/search/d216cb22-ba55-5ad6-b821-57f52275a690"
+   ]
+  },
+  {
+   "id": "trans-lifeline",
+   "category": "support",
+   "name": "Trans Lifeline",
+   "what": "Peer support hotline run by and for trans people.",
+   "serves": [
+    "us"
+   ],
+   "phones": [
+    {
+     "label": "Hotline",
+     "number": "+18775658860",
+     "display": "(877) 565-8860"
+    }
+   ],
+   "url": "https://translifeline.org/hotline/",
+   "checked": "2026-11",
+   "sources": [
+    "https://oag.maryland.gov/FederalActionsResponse/Pages/lgbtqia--services-and-rights-organizations.aspx"
+   ]
+  },
+  {
+   "id": "trevor",
+   "category": "support",
+   "name": "Trevor Project lifeline",
+   "what": "Crisis support for LGBTQ+ young people under 25.",
+   "serves": [
+    "us"
+   ],
+   "phones": [
+    {
+     "label": "Lifeline",
+     "number": "+18664887386",
+     "display": "1-866-488-7386"
+    }
+   ],
+   "hours": "24/7",
+   "url": "https://www.thetrevorproject.org",
+   "checked": "2026-11",
+   "sources": [
+    "https://thedccenter.org/?p=26007"
+   ]
+  },
+  {
+   "id": "988",
+   "category": "support",
+   "name": "988 Suicide & Crisis Lifeline",
+   "what": "Free, confidential support for anyone in emotional distress or crisis. Call or text 988.",
+   "serves": [
+    "us"
+   ],
+   "phones": [
+    {
+     "label": "Call or text",
+     "number": "988",
+     "display": "988",
+     "sms": true
+    }
+   ],
+   "hours": "24/7",
+   "url": "https://988lifeline.org",
+   "languages": [
+    "en",
+    "es"
+   ],
+   "checked": "2026-11",
+   "sources": [
+    "https://988lifeline.org"
+   ]
+  },
+  {
+   "id": "harc-rwn",
+   "category": "community",
+   "name": "Refugee Welcome Network (HARC)",
+   "what": "Helps people who recently arrived in the US settle in Washington County: housing, household goods, English lessons, jobs, food and clothing, plus friendship and support. Run by the Hagerstown Area Religious Council with the Islamic Center of Hagerstown and other partners. Building a legal rapid response team.",
+   "serves": [
+    "washco"
+   ],
+   "phones": [
+    {
+     "label": "Main line",
+     "number": "+13018424272",
+     "display": "301-842-HARC (301-842-4272)"
+    }
+   ],
+   "url": "https://harccoalition.org/programs/refugee-welcome-network/",
+   "checked": "2026-11",
+   "note": "Eligibility: recent arrivals (under 2 years) with an asylum or humanitarian claim, living in Washington County.",
+   "sources": [
+    "https://harccoalition.org/programs/refugee-welcome-network/"
+   ]
+  },
+  {
+   "id": "hagerstown-rr",
+   "category": "organize",
+   "name": "Hagerstown Rapid Response",
+   "what": "Volunteer-led group in Washington County doing community rapid response, public accountability and organizing, including opposing the planned ICE detention center near Hagerstown. Coordinates through a Signal group.",
+   "serves": [
+    "washco"
+   ],
+   "phones": [],
+   "url": "https://blog.hagerstownrapidresponse.com",
+   "checked": "2026-11",
+   "sources": [
+    "https://secure.actblue.com/donate/hrr",
+    "https://www.change.org/p/stop-the-ice-detention-center-in-washington-county/u/34394987"
+   ]
+  },
+  {
+   "id": "frederick-dsa",
+   "category": "organize",
+   "name": "Frederick DSA",
+   "what": "Frederick chapter of the Democratic Socialists of America. Takes part in the Sanctuary Maryland campaign for the rights of migrants and others.",
+   "serves": [
+    "frederick"
+   ],
+   "phones": [],
+   "url": "https://linktr.ee/frederickdsa",
+   "checked": "2026-11",
+   "sources": [
+    "https://bushdrum.com/bsky/dsafrederick.org",
+    "https://actionnetwork.org/campaigns/sanctuary-maryland"
+   ]
+  },
+  {
+   "id": "mdc-dsa",
+   "category": "organize",
+   "name": "Metro DC DSA",
+   "what": "DC-area chapter of the Democratic Socialists of America, covering DC, Northern Virginia, and Montgomery and Prince George's counties. Its Community Defense Working Group does rapid response organizing against ICE activity.",
+   "serves": [
+    "dc",
+    "nova",
+    "moco",
+    "pg"
+   ],
+   "phones": [],
+   "url": "https://mdcdsa.org",
+   "checked": "2026-11",
+   "sources": [
+    "https://www.meetup.com/en-AU/mdcdsa",
+    "https://washingtonsocialist.mdcdsa.org/ws-articles/26-01-ice-patrols"
+   ]
+  },
+  {
+   "id": "adapt",
+   "category": "organize",
+   "name": "ADAPT",
+   "what": "National grassroots disability rights network that organizes nonviolent direct action, including civil disobedience, for the civil and human rights of people with disabilities. Has a Capital Area presence.",
+   "serves": [
+    "us"
+   ],
+   "phones": [],
+   "email": "contactus@adapt.org",
+   "url": "https://adapt.org",
+   "checked": "2026-11",
+   "sources": [
+    "https://www.okdrs.gov/print/guide/americans-disabled-attendant-programs-today-adapt",
+    "https://assets.montgomerycountymd.gov/files/DNDAdvocacy.pdf"
+   ]
+  }
+ ]
+}
