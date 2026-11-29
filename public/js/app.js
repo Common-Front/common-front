@@ -1023,6 +1023,7 @@ async function viewAbout() {
     <div id="opsec" lang="en" dir="ltr" aria-live="polite"></div>
     <h2>${t('about.contact.h')}</h2>
     <p>${t('about.contact', { _admin: `<a href="mailto:${esc(META.contacts.admin)}">${esc(META.contacts.admin)}</a>`, _legal: `<a href="mailto:${esc(META.contacts.legal)}">${esc(META.contacts.legal)}</a>`, _press: `<a href="mailto:${esc(META.contacts.press)}">${esc(META.contacts.press)}</a>` })}</p>
+    <p class="muted small">${t('about.contact.note')}</p>
     <h2>${t('about.source.h')}</h2>
     <p>${t('about.source', { _link: `<a href="${esc(META.sourceUrl)}">`, _end: '</a>' })} <a href="#/terms">${t('foot.terms')}</a></p>
     ${tr ? `<details><summary>${t('about.numbers')}</summary><table><tbody>${Object.entries(tr.counters).map(([k, v]) => `<tr><td class="mono">${esc(k)}</td><td>${v}</td></tr>`).join('')}
