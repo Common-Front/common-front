@@ -20,7 +20,7 @@ function login() {
     <p class="muted">Accounts are created by an administrator. Every action you take is logged.</p>
     <form id="lf" style="max-width:360px"><label for="u">Username</label><input type="text" id="u" autocomplete="username">
       <label for="p">Password</label><input type="password" id="p" autocomplete="current-password">
-      <label for="c">Authenticator code <span class="hint">6 digits from your authenticator app</span></label><input type="text" id="c" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+      <label for="c">Authenticator or recovery code <span class="hint">6 digits from your app, or one of your saved recovery codes</span></label><input type="text" id="c" autocomplete="one-time-code" maxlength="14" autocapitalize="characters" spellcheck="false">
       <p class="error" id="le"></p><button class="btn">Sign in</button></form>`;
   document.getElementById('lf').onsubmit = async (e) => {
     e.preventDefault();
@@ -261,12 +261,52 @@ function viewAppeals() {
 }
 
 // ------------------------------------------------------------------------------- admin
-const accountHtml = () => `<h2>Your account</h2>
+const accountHtml = () => {
+  const left = Q.me.recoveryCodesLeft ?? 0;
+  const low = Q.me.twoFactor && left <= 2;
+  return `<h2>Your account</h2>
     <form id="pwf" class="card" style="max-width:420px"><label for="cur">Current password</label><input type="password" id="cur" autocomplete="current-password">
       <label for="nxt">New password (14+ characters)</label><input type="password" id="nxt" autocomplete="new-password">
-      <button class="btn">Change password</button><p class="muted small">Changing it signs you out everywhere else.</p></form>`;
+      <button class="btn">Change password</button><p class="muted small">Changing it signs you out everywhere else.</p></form>
+    <div class="card" style="max-width:420px">
+      <h3 style="margin-top:0">Recovery codes</h3>
+      ${Q.me.twoFactor
+        ? `<p class="muted small">If you lose your authenticator, a recovery code gets you back in. Each one works once.</p>
+           <p class="small ${low ? 'error' : 'muted'}"><strong>${left}</strong> code${left === 1 ? '' : 's'} left.${low ? ' Generate a fresh set soon.' : ''}</p>
+           <form id="rcf"><label for="rcpw" class="small">Confirm your password to generate a new set</label>
+             <input type="password" id="rcpw" autocomplete="current-password">
+             <button class="btn secondary">Generate new recovery codes</button>
+             <p class="muted small">This replaces any codes you have now — the old ones stop working immediately.</p></form>
+           <div id="rcout"></div>`
+        : `<p class="muted small">Two-factor sign-in isn't on for your account yet. Ask an admin to run <code>cf enroll-totp ${esc(Q.me.username)}</code> — recovery codes are issued with it.</p>`}
+    </div>`;
+};
 function bindAccount() {
   document.getElementById('pwf').onsubmit = (e) => { e.preventDefault(); act('/api/review/password', { current: val('cur'), next: val('nxt') }, 'Password changed'); };
+  const rcf = document.getElementById('rcf');
+  if (rcf) rcf.onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const { codes } = await api('/api/review/recovery-codes', { method: 'POST', body: { current: val('rcpw') } });
+      document.getElementById('rcpw').value = '';
+      showRecoveryCodes(codes);
+    } catch (ex) { toast(ex.message); }
+  };
+}
+function showRecoveryCodes(codes) {
+  const text = codes.join('\n');
+  const out = document.getElementById('rcout');
+  out.innerHTML = `<div class="card" style="border-width:2px;margin-top:12px">
+    <p class="small"><strong>Save these now — they won't be shown again.</strong> Each code works once. Keep them somewhere safe and offline: a password manager, or printed and locked away.</p>
+    <pre class="code" dir="ltr" style="user-select:all;white-space:pre-wrap">${codes.map(esc).join('\n')}</pre>
+    <div class="row"><button class="btn secondary" id="rccopy">Copy</button><button class="btn secondary" id="rcdl">Download .txt</button></div></div>`;
+  document.getElementById('rccopy').onclick = () => navigator.clipboard?.writeText(text).then(() => toast('Copied'), () => toast('Copy failed'));
+  document.getElementById('rcdl').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text + '\n'], { type: 'text/plain' }));
+    a.download = 'common-front-recovery-codes.txt'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
 }
 async function viewAdmin() {
   if (Q.me.role !== 'admin') { app.innerHTML = `<h1>Account</h1>${accountHtml()}`; bindAccount(); return; }

@@ -43,6 +43,7 @@ About 2 hours.
 - [ ] Sign the [reviewer agreement](REVIEWER_AGREEMENT.md).
 - [ ] Get your username and a one-time password from an admin **in person** (or on a video call if you can't meet).
 - [ ] Install an authenticator app: Aegis or 2FAS (Android), 2FAS or Raivo (iPhone), or 1Password. The admin gives you a QR code or a setup link. Scan it and you'll see 6-digit codes that change every 30 seconds.
+- [ ] **Save your recovery codes.** When your two-factor is set up, you also get 10 one-time recovery codes. Each one signs you in once if you ever lose your phone. Store them somewhere safe and offline — in a password manager, or printed and locked away — not in the same place as your phone. You can see how many you have left, and generate a fresh set, under [Your account](#11-your-account).
 - [ ] Use your own device, with a screen lock and full-disk encryption, and keep the browser updated. Never review on a shared or work computer.
 - [ ] Change the one-time password at your first sign-in (see [Your account](#11-your-account)).
 - [ ] Do the practice round: the admin runs a test copy with sample reports, and you take one report from claim through summary while another reviewer approves it.
@@ -50,7 +51,7 @@ About 2 hours.
 ## 3. Signing in
 
 1. Go to **https://commonfront.app/review** (or your area's address followed by `/review`).
-2. Enter your username, your password, and the current 6-digit code from your authenticator app.
+2. Enter your username, your password, and the current 6-digit code from your authenticator app. If you've lost your phone, type one of your **recovery codes** in that same field instead — it works once, then it's spent.
 3. Press **Sign in**.
 
 Sessions last 8 hours. When one runs out you'll be sent back to the sign-in screen. **Sign out** (top right) when you're done, especially on a phone.
@@ -178,7 +179,9 @@ Write every resolution as if the requester will read it, because they may.
 
 Go to **Account & admin → Your account** to change your password. It needs at least 14 characters; a passphrase of 4–5 random words works well. Store it in a password manager. Changing it signs you out everywhere else.
 
-To set up a new phone, ask an admin to re-enroll your two-factor. They'll give you a new code in person, and the old one stops working.
+The same page shows how many **recovery codes** you have left. If you're running low, or think your saved codes may have been seen, confirm your password there and press **Generate new recovery codes** — you'll get a fresh set shown once (save them straight away), and any old codes stop working.
+
+If you lose your phone: sign in with a recovery code, then set up your authenticator again. To set up a new phone from scratch, ask an admin to re-enroll your two-factor — they'll give you a new setup in person, and the old one stops working.
 
 ## 12. Your own safety
 
@@ -207,7 +210,7 @@ To set up a new phone, ask an admin to re-enroll your two-factor. They'll give y
 | Codes are always refused even though they look right | Your phone's clock is off. Codes depend on the exact time. | Turn on automatic date and time on your phone (Settings → General/System → Date & Time). In Aegis or 2FAS you can also use "sync time". |
 | "Too many attempts. Try again later." | 5 failed tries; that username is locked for 15 minutes. | Wait 15 minutes. If you didn't make those attempts, tell an admin: someone may be guessing your password. |
 | "Two-factor sign-in is required…" | Your account has no authenticator set up yet. | Ask an admin to run the two-factor enrollment for you. |
-| Lost or replaced phone, no codes | Your authenticator is gone. | Ask an admin to re-enroll you, in person. Don't create a new account. |
+| Lost or replaced phone | Your authenticator is gone. | Sign in with one of your **recovery codes** (type it in the code field), then set up your authenticator again under Your account. If you've used up or lost your recovery codes too, ask an admin to re-enroll you in person. Don't create a new account. |
 | Forgot your password | — | An admin resets it from the server and gives you the new one in person. Change it after you sign in. |
 | Signed out in the middle of work | Your 8-hour session ended, your password was changed somewhere, or an admin ended your sessions. | Sign in again. If you didn't expect it, tell an admin. |
 

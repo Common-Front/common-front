@@ -47,6 +47,10 @@ ls -lh ../region.osm.pbf
 
 echo "==> Building vector tiles (Planetiler, disk-backed and memory-capped so it fits small servers)"
 rm -rf "$TILE_DIR/tmp" "$TILE_DIR/region.mbtiles"
+# Note: these use :latest. Docker caches images locally, so a working build keeps working
+# and rebuilds reuse the cached image. The only risk is pulling a changed image after a
+# `docker image prune`. If you want a rebuild to be byte-for-byte reproducible, pin both
+# images to the digests you last built with: `docker inspect --format='{{index .RepoDigests 0}}' <image>`.
 docker run --rm --memory=3g -e JAVA_TOOL_OPTIONS="-Xmx1500m" -v "$TILE_DIR":/data ghcr.io/onthegomap/planetiler:latest \
   --osm-path=/data/region.osm.pbf --output=/data/region.mbtiles \
   --bounds="$BBOX_W,$BBOX_S,$BBOX_E,$BBOX_N" --maxzoom=15 \

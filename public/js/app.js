@@ -906,6 +906,52 @@ async function viewAbout() {
   const vars = { days: R.rawEvidenceDays };
   let level = 'plain';
   try { level = localStorage.getItem('cf-priv') === 'tech' ? 'tech' : 'plain'; } catch {}
+  const area = esc(dist(5));
+  const opsec = {
+    plain: `
+      <h3>Protecting the people who report</h3>
+      <p>You never make an account. Before anything leaves your phone, it blurs your exact location into a rough area and strips out names, faces, badge numbers, plates and addresses. We never store the address your phone connects from. Notifications arrive empty — the service that delivers them can't read them. And nothing is kept forever: reports, evidence and alerts all delete themselves on a schedule, and you can remove your own report at any time with your receipt.</p>
+      <h3>Nothing hidden</h3>
+      <p>Every line of code that runs this is public. Anyone can read it, run their own copy, or check that it does exactly what we say it does — you don't have to take our word for anything. We also publish our live numbers: how many reports, how much evidence is stored, and any legal holds in force.</p>
+      <h3>A tool a community runs — not a company</h3>
+      <p>Common Front isn't a product sold to you; it's infrastructure a community keeps for itself. Any group can stand up its own copy for its own area. The people who review reports are local volunteers who work in pairs and check each other's work, and anyone affected can dispute or correct what gets published.</p>
+      <h3>Safety through each other</h3>
+      <p>The whole thing rests on one idea: we keep each other safe. The app helps neighbors steer clear of danger and keep a careful, honest record. It never tells you to call the police, and it refuses to become a tool for watching or punishing anyone — it won't track individuals, guess where they're going, or take reports about private people.</p>`,
+    tech: `
+      <h3>Protecting the people who report</h3>
+      <ul>
+        <li><strong>No identity, by construction.</strong> Reporting takes no account. A proof-of-work check — not a login or CAPTCHA — throttles spam, so there's no credential to leak, phish or subpoena.</li>
+        <li><strong>Location is coarsened on the device.</strong> Your phone truncates coordinates to a coarse geohash cell (about ${area} across) before anything is sent. The precise point is used locally, then discarded; it never reaches the server.</li>
+        <li><strong>Two-pass redaction.</strong> Identifiers are scrubbed client-side, then scrubbed again server-side — defense in depth, so a bug in one pass doesn't leak.</li>
+        <li><strong>Connection addresses are never persisted.</strong> The IP is reduced to a daily-rotating salted hash held only in memory for rate-limiting; it can't be reversed and it's gone at the next rotation.</li>
+        <li><strong>Evidence is encrypted per file (AES-256-GCM),</strong> each key wrapped by a server master key. Scheduled deletion is <em>crypto-shredding</em>: destroy the file's key and the ciphertext is permanently unrecoverable — no "deleted but still on the disk."</li>
+        <li><strong>Payload-less push (VAPID).</strong> Notifications carry no content; the push service learns only that something happened, never what.</li>
+      </ul>
+      <p class="muted small"><strong>Design decision:</strong> the split into fast, ephemeral area alerts and a slow, verified public record exists so the system never needs to accumulate a precise, person-level movement database. The ability to surveil is itself the liability — so we don't build it.</p>
+      <h3>Nothing hidden</h3>
+      <ul>
+        <li><strong>AGPL-3.0 and a public repository.</strong> Anyone who runs a modified server is obliged to publish their modifications — transparency enforced by the license, not merely promised.</li>
+        <li><strong>Zero third-party dependencies.</strong> Nothing is pulled from npm. The whole codebase is auditable in one sitting, and there's no supply chain to compromise and no hidden code fetched at build or run time.</li>
+        <li><strong>Self-hosted map tiles.</strong> Even the map doesn't phone home — no Google or Mapbox request that would reveal who is looking at where.</li>
+        <li><strong>Public transparency endpoint and an append-only audit log.</strong> Counters, stored-evidence totals and open legal holds are public; every reviewer action and every opening of raw evidence is logged, without its content.</li>
+      </ul>
+      <p class="muted small"><strong>Design decision:</strong> a tiny trust surface. Fewer moving parts and no dependencies mean fewer places for a backdoor, an exploit, or a court order to take hold.</p>
+      <h3>A tool a community runs — not a company</h3>
+      <ul>
+        <li><strong>Self-hostable per area.</strong> Each collective runs its own instance and publishes its own configuration and transparency numbers. There is no central server to seize, subpoena or switch off.</li>
+        <li><strong>Two-person integrity rule.</strong> The reviewer who approves a public summary is never the one who wrote it or verified its sources, and reviewers declare any personal connection before claiming a report.</li>
+        <li><strong>Open disputes.</strong> Anyone — including the people or groups described — can challenge a summary; an uninvolved reviewer decides, and corrections are logged in public.</li>
+        <li><strong>Runs without a vendor.</strong> A small collective operates it from a command line, with volunteer reviewers and recovery codes, and no paid service in the loop.</li>
+      </ul>
+      <p class="muted small"><strong>Movement strategy:</strong> decentralization is the resilience plan. Forkability is insurance against capture — if one operator is compromised or co-opted, the others carry on. And because it installs as a web app, no app store can quietly throttle how it spreads.</p>
+      <h3>Abolitionist by design</h3>
+      <ul>
+        <li><strong>No carceral paths.</strong> There is no emergency-services integration or prompt anywhere, and the copy is audited to avoid language that routes people toward policing.</li>
+        <li><strong>Scope limited to power, not people.</strong> Reports may only concern agencies and organized groups — never private individuals — and secondhand reports are rejected, so the tool can't be turned to vigilantism or doxxing.</li>
+        <li><strong>Refused capabilities.</strong> No tracking of individuals, no movement prediction, no facial identification — left unbuilt not because they're hard, but because building them is the harm.</li>
+      </ul>
+      <p class="muted small"><strong>Design decision and strategy:</strong> we deliberately leave easy, "obvious" features unbuilt when they would turn community defense into surveillance. The infrastructure has to embody the politics, because tools get repurposed — and this one is meant to resist being repurposed into a carceral one.</p>`,
+  };
   app.innerHTML = `<h1>${t('about.h1')}</h1>
     <h2>${t('about.story.h')}</h2>
     <p class="lede">${t('about.story')}</p>
@@ -967,6 +1013,14 @@ async function viewAbout() {
     <p>Watched areas and any receipts you choose to remember are stored only here. <strong>Exit</strong> (or Esc three times) erases them, turns off notifications, and leaves the site.</p>
 
     </div></details>
+    <h2>${t('about.opsec.h')}</h2>
+    <p class="lede">${t('about.opsec.lede')}</p>
+    ${lang() === 'en' ? '' : translationNote()}
+    <div class="seg" role="group" aria-label="${tt('about.opsec.h')}">
+      <button data-level="plain">${t('about.priv.plain')}</button>
+      <button data-level="tech">${t('about.priv.tech')}</button>
+    </div>
+    <div id="opsec" lang="en" dir="ltr" aria-live="polite"></div>
     <h2>${t('about.contact.h')}</h2>
     <p>${t('about.contact', { _admin: `<a href="mailto:${esc(META.contacts.admin)}">${esc(META.contacts.admin)}</a>`, _legal: `<a href="mailto:${esc(META.contacts.legal)}">${esc(META.contacts.legal)}</a>`, _press: `<a href="mailto:${esc(META.contacts.press)}">${esc(META.contacts.press)}</a>` })}</p>
     <h2>${t('about.source.h')}</h2>
@@ -978,6 +1032,8 @@ async function viewAbout() {
     const el = document.getElementById('priv');
     el.innerHTML = t(level === 'tech' ? 'priv.tech' : 'priv.plain', vars);
     el.className = level === 'tech' ? 'priv tech' : 'priv lede';
+    const ops = document.getElementById('opsec');
+    if (ops) { ops.innerHTML = opsec[level === 'tech' ? 'tech' : 'plain']; ops.className = level === 'tech' ? 'priv tech' : ''; }
     app.querySelectorAll('[data-level]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.level === level)));
   };
   app.querySelectorAll('[data-level]').forEach((b) => b.onclick = () => { level = b.dataset.level; try { localStorage.setItem('cf-priv', level); } catch {} draw(); });

@@ -386,6 +386,8 @@
  "about.priv.h": "Confidentiel par conception",
  "about.priv.plain": "Simple",
  "about.priv.tech": "Technique",
+ "about.opsec.h": "Comment nous assurons notre sécurité mutuelle",
+ "about.opsec.lede": "Les choix de confidentialité, de transparence et de communauté derrière Common Front, en langage clair ou avec le détail technique et stratégique. Changez de vue.",
  "about.full": "Tous les détails : alertes, relecture, conservation et limites",
  "about.contact.h": "Contact",
  "about.contact": "Général et sécurité : {_admin}. Demandes juridiques : {_legal}. Presse : {_press}. N'envoyez pas de signalement par e-mail : le formulaire protège votre identité, l'e-mail non.",

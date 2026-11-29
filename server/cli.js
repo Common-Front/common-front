@@ -6,7 +6,8 @@
 //   node server/cli.js set-role <username> <reviewer|admin>
 //   node server/cli.js list-reviewers
 //   node server/cli.js reset-password <username>                     (new password from stdin; ends sessions)
-//   node server/cli.js enroll-totp <username>                        (prints an otpauth:// link for an authenticator app)
+//   node server/cli.js enroll-totp <username>                        (prints an otpauth:// link + recovery codes)
+//   node server/cli.js recovery-codes <username>                     (reissues one-time recovery codes; old ones stop working)
 //   node server/cli.js sweep
 //   node server/cli.js load-subjects <file.json>   (see docs/GOVERNANCE.md for the format)
 
@@ -14,7 +15,7 @@ import fs from 'node:fs';
 import readline from 'node:readline';
 import { openStore } from './store.js';
 import { hashPassword, newTotpSecret, encryptSmall } from './crypto.js';
-import { sweep } from './domain.js';
+import { sweep, generateRecoveryCodes, recoveryCodesLeft } from './domain.js';
 import { sweepAlerts } from './alerts.js';
 import { sweepVolunteers } from './volunteers.js';
 
@@ -77,8 +78,8 @@ switch (cmd) {
     const rows = Object.values(store.data.reviewers).sort((a, b) => a.username.localeCompare(b.username));
     const last = {};
     for (const e of store.data.audit) if (e.action === 'session.login') last[e.actor] = e.at;
-    console.log(['username'.padEnd(20), 'role'.padEnd(9), 'status'.padEnd(9), '2FA'.padEnd(4), 'last sign-in'].join(' '));
-    for (const r of rows) console.log([r.username.padEnd(20), r.role.padEnd(9), (r.active ? 'active' : 'disabled').padEnd(9), (r.totpSecret ? 'yes' : 'NO').padEnd(4), last[r.username]?.slice(0, 16).replace('T', ' ') || '—'].join(' '));
+    console.log(['username'.padEnd(20), 'role'.padEnd(9), 'status'.padEnd(9), '2FA'.padEnd(4), 'codes'.padEnd(6), 'last sign-in'].join(' '));
+    for (const r of rows) console.log([r.username.padEnd(20), r.role.padEnd(9), (r.active ? 'active' : 'disabled').padEnd(9), (r.totpSecret ? 'yes' : 'NO').padEnd(4), String(recoveryCodesLeft(r)).padEnd(6), last[r.username]?.slice(0, 16).replace('T', ' ') || '—'].join(' '));
     break;
   }
   case 'reset-password': {
@@ -99,11 +100,27 @@ switch (cmd) {
     const secret = newTotpSecret();
     r.totpSecret = encryptSmall(secret);
     r.totpLastStep = -1;
+    const codes = generateRecoveryCodes(r);
     store.audit('cli', 'reviewer.totp.enroll', r.username);
     store.save();
     console.log('Give this to the reviewer privately (in person if possible). Add it to an authenticator app:');
     console.log(`otpauth://totp/Common%20Front:${encodeURIComponent(r.username)}?secret=${secret}&issuer=Common%20Front&algorithm=SHA1&digits=6&period=30`);
     console.log('Secret (manual entry):', secret);
+    console.log('\nRecovery codes — give these to the reviewer too, to store somewhere safe.');
+    console.log('Each works once if they lose their authenticator. They are shown only now:');
+    for (const c of codes) console.log('  ' + c);
+    break;
+  }
+  case 'recovery-codes': {
+    const r = store.data.reviewers[args[0]];
+    if (!r) throw new Error('no such reviewer');
+    const codes = generateRecoveryCodes(r);
+    store.audit('cli', 'reviewer.recovery_codes', r.username);
+    store.save();
+    if (!r.totpSecret) console.log('Note: this reviewer has no two-factor yet (run enroll-totp); recovery codes only matter once they do.\n');
+    console.log(`New recovery codes for ${r.username} — any previous codes no longer work.`);
+    console.log('Give these to the reviewer privately; each works once. Shown only now:');
+    for (const c of codes) console.log('  ' + c);
     break;
   }
   case 'backup': {
@@ -157,5 +174,5 @@ switch (cmd) {
     break;
   }
   default:
-    console.log('Commands: list-reviewers | add-reviewer <user> <reviewer|admin> | set-role <user> <reviewer|admin> | enable-reviewer <user> | disable-reviewer <user> | reset-password <user> | enroll-totp <user> | sweep | backup | transparency-report | load-subjects <file>');
+    console.log('Commands: list-reviewers | add-reviewer <user> <reviewer|admin> | set-role <user> <reviewer|admin> | enable-reviewer <user> | disable-reviewer <user> | reset-password <user> | enroll-totp <user> | recovery-codes <user> | sweep | backup | transparency-report | load-subjects <file>');
 }

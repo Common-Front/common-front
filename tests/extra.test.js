@@ -180,3 +180,60 @@ test('taking over a claim: admins any time, others only once it is stale', async
   assert.equal(report.review.claimedBy, 'ben');
   assert.ok(store.data.audit.some((e) => e.action === 'report.takeover' && e.target === 'r1 from cat'));
 });
+
+test('recovery codes: one-time use, case/format tolerant, regeneration invalidates old', () => {
+  const r = { username: 'max', role: 'admin', active: true };
+  const codes = D.generateRecoveryCodes(r);
+  assert.equal(codes.length, D.RECOVERY_CODE_COUNT);
+  assert.equal(D.recoveryCodesLeft(r), D.RECOVERY_CODE_COUNT);
+  assert.ok(/^[A-HJ-NP-Z2-9]{5}-[A-HJ-NP-Z2-9]{5}$/.test(codes[0]), 'readable XXXXX-XXXXX format');
+
+  // Accepts the code lowercased, without the dash, with stray spaces.
+  const messy = ' ' + codes[0].toLowerCase().replace('-', '') + ' ';
+  assert.equal(D.useRecoveryCode(r, messy), true);
+  assert.equal(D.recoveryCodesLeft(r), D.RECOVERY_CODE_COUNT - 1);
+
+  // A spent code cannot be reused.
+  assert.equal(D.useRecoveryCode(r, codes[0]), false);
+  // A wrong code is rejected.
+  assert.equal(D.useRecoveryCode(r, 'AAAAA-BBBBB'), false);
+
+  // Regenerating replaces the set; old codes stop working, new ones work.
+  const fresh = D.generateRecoveryCodes(r);
+  assert.equal(D.recoveryCodesLeft(r), D.RECOVERY_CODE_COUNT);
+  assert.equal(D.useRecoveryCode(r, codes[1]), false, 'old code invalid after regen');
+  assert.equal(D.useRecoveryCode(r, fresh[0]), true);
+
+  // All codes in a set are distinct.
+  assert.equal(new Set(fresh).size, fresh.length);
+});
+
+test('a lost authenticator can be recovered with a recovery code at login', async () => {
+  const store = openStore();
+  const secret = newTotpSecret();
+  store.data.reviewers.rosa = {
+    username: 'rosa', role: 'reviewer', active: true,
+    passwordHash: hashPassword('correct horse battery staple'),
+    totpSecret: encryptSmall(secret), totpLastStep: -1,
+  };
+  const codes = D.generateRecoveryCodes(store.data.reviewers.rosa);
+
+  const srv = (await import('../server/index.js')).createServer(store);
+  await new Promise((r) => srv.listen(0, r));
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  const login = (code) => fetch(base + '/api/review/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'rosa', password: 'correct horse battery staple', code }),
+  });
+  try {
+    // Wrong value in the code field fails; a real recovery code signs in and is then spent.
+    assert.equal((await login('000000')).status, 401);
+    assert.equal((await login(codes[0])).status, 200);
+    assert.equal(D.recoveryCodesLeft(store.data.reviewers.rosa), codes.length - 1);
+    assert.equal((await login(codes[0])).status, 401, 'a recovery code works only once');
+    // A still-unused code continues to work.
+    assert.equal((await login(codes[1])).status, 200);
+  } finally {
+    srv.close();
+  }
+});

@@ -3,6 +3,9 @@
 Description=Common Front
 After=network-online.target
 Wants=network-online.target
+# Never stop trying to restart: a crash-loop should keep retrying (site back the moment
+# the cause clears) rather than hit systemd's default 5-in-10s limit and stay down for good.
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple

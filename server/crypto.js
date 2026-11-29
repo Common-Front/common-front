@@ -36,6 +36,21 @@ export function newReceipt() {
 }
 export const hashToken = (t) => crypto.createHash('sha256').update(String(t).toUpperCase().trim()).digest('hex');
 
+/**
+ * One-time recovery codes: a reviewer's fallback when their authenticator is lost.
+ * Format XXXXX-XXXXX (~50 bits) from an unambiguous alphabet (no I/O/0/1), so they
+ * are easy to read off paper. Only the hash is stored; the plaintext is shown once.
+ */
+export function newRecoveryCode() {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 chars → unbiased mod, 5 bits each
+  const bytes = crypto.randomBytes(10);
+  let s = '';
+  for (let i = 0; i < 10; i++) { s += alphabet[bytes[i] % alphabet.length]; if (i === 4) s += '-'; }
+  return s;
+}
+// Forgiving of case, spaces and dashes so a reviewer can type what they see on paper.
+export const hashRecoveryCode = (c) => crypto.createHash('sha256').update(String(c).toUpperCase().replace(/[^A-Z0-9]/g, '')).digest('hex');
+
 // ---- AES-256-GCM helpers -----------------------------------------------------
 function seal(key, plaintext) {
   const iv = crypto.randomBytes(12);

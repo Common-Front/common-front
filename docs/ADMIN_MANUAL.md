@@ -72,10 +72,11 @@ Every operator command runs through `cf`, with `sudo`:
 
 | Command | What it does |
 |---|---|
-| `sudo cf list-reviewers` | Everyone with an account: role, active or disabled, two-factor, last sign-in. |
+| `sudo cf list-reviewers` | Everyone with an account: role, active or disabled, two-factor, recovery codes left, last sign-in. |
 | `sudo cf add-reviewer <name> reviewer` | Create a reviewer. Asks for a password (14+ characters). Refuses a name that already exists. |
 | `sudo cf add-reviewer <name> admin` | Create an admin. |
-| `sudo cf enroll-totp <name>` | Set up (or replace) two-factor. Prints a setup link and a manual-entry secret. The old one stops working. |
+| `sudo cf enroll-totp <name>` | Set up (or replace) two-factor. Prints a setup link, a manual-entry secret, **and 10 one-time recovery codes**. The old two-factor and any old recovery codes stop working. |
+| `sudo cf recovery-codes <name>` | Reissue 10 one-time recovery codes without touching their two-factor. Any previous codes stop working. Use it if a reviewer runs low or loses their saved codes. |
 | `sudo cf reset-password <name>` | Set a new password and sign them out everywhere. |
 | `sudo cf disable-reviewer <name>` | Block sign-in and end all their sessions immediately. |
 | `sudo cf enable-reviewer <name>` | Let a disabled reviewer sign in again, with their old password and two-factor. |
@@ -125,7 +126,9 @@ Never send passwords or two-factor secrets by email, SMS or chat, Signal include
 | Situation | Commands |
 |---|---|
 | Forgot password | `sudo cf reset-password alex`, then give them the new one in person |
-| New or lost phone | `sudo cf enroll-totp alex`, then hand it over in person |
+| Lost phone, **has recovery codes** | Nothing needed from you — they sign in with a recovery code, then enroll a new authenticator. Afterward, `sudo cf recovery-codes alex` if they want to top their codes back up. |
+| New or lost phone, **no recovery codes left** | `sudo cf enroll-totp alex`, then hand the new setup (and fresh codes) over in person |
+| Running low on recovery codes | `sudo cf recovery-codes alex`, give the new set to them in person |
 | Make someone an admin | `sudo cf set-role alex admin` |
 | Taking a break | `sudo cf disable-reviewer alex` |
 | Coming back after a break | `sudo cf enable-reviewer alex`. If they lost their phone in the meantime, also `enroll-totp`. |
@@ -373,7 +376,8 @@ Reviewers can't dispatch help, and neither can the app. Decide quickly whether c
 |---|---|---|
 | Everyone's codes are refused at once | The server clock is wrong. | `timedatectl` must say synchronized. If not: `sudo timedatectl set-ntp true`, then wait a minute. |
 | Everyone's codes are refused after a rebuild | The master key changed. | Put the original key back. If it's lost, re-enroll everyone ([The master key](#11-the-master-key)). |
-| One person's codes are refused | Their phone clock, or the wrong account in their authenticator | Have them turn on automatic time. If that's not it, `sudo cf enroll-totp <name>` and hand it over in person. |
+| One person's codes are refused | Their phone clock, or the wrong account in their authenticator | Have them turn on automatic time. If that's not it, they can sign in with a **recovery code** and re-add their authenticator themselves; or `sudo cf enroll-totp <name>` and hand it over in person. |
+| Person lost their phone **and** their recovery codes | Both factors gone. | `sudo cf enroll-totp <name>`, hand the new setup and codes over in person. |
 | "Too many attempts" | 5 failures lock that username for 15 minutes. | Wait. A restart also clears it, but find out first who made the attempts. |
 | "Two-factor sign-in is required" | The account has no two-factor. | `sudo cf enroll-totp <name>` |
 | Constantly signed out | Sessions last 8 hours (`SESSION_HOURS`). A password change or reset also ends sessions. | Expected. Raise `SESSION_HOURS` only if you must. |

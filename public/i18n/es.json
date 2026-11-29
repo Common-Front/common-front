@@ -386,6 +386,8 @@
  "about.priv.h": "Privado desde el diseño",
  "about.priv.plain": "Sencillo",
  "about.priv.tech": "Técnico",
+ "about.opsec.h": "Cómo nos protegemos mutuamente",
+ "about.opsec.lede": "Las decisiones de privacidad, transparencia y comunidad detrás de Common Front, en lenguaje sencillo o con el detalle técnico y estratégico. Cambia el interruptor.",
  "about.full": "Todos los detalles: alertas, revisión, conservación de datos y límites",
  "about.contact.h": "Contacto",
  "about.contact": "General y seguridad: {_admin}. Solicitudes legales: {_legal}. Prensa: {_press}. No envíe reportes por correo: el formulario protege su identidad y el correo no.",

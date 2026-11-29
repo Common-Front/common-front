@@ -294,9 +294,16 @@ export function createServer(store = openStore()) {
     };
     if (!r || !r.active || !verifyPassword(String(b.password || ''), r.passwordHash)) fail();
     if (r.totpSecret) {
-      const step = verifyTotp(decryptSmall(r.totpSecret), b.code, r.totpLastStep ?? -1);
-      if (step < 0) fail();
-      r.totpLastStep = step; // a code can't be reused
+      let step = -1;
+      try { step = verifyTotp(decryptSmall(r.totpSecret), b.code, r.totpLastStep ?? -1); } catch { step = -1; }
+      if (step >= 0) {
+        r.totpLastStep = step; // a code can't be reused
+      } else if (D.useRecoveryCode(r, b.code)) {
+        // Recovery codes are hashed independently of the master key, so they still work here.
+        store.audit(u, 'session.recovery_code_used', `${D.recoveryCodesLeft(r)} left`);
+      } else {
+        fail();
+      }
     } else if (config.REQUIRE_TOTP) {
       throw new D.RuleError('Two-factor sign-in is required. Ask an admin to run: node server/cli.js enroll-totp ' + u, 403);
     }
@@ -315,7 +322,17 @@ export function createServer(store = openStore()) {
     store.save();
     send(res, 200, { ok: true }, { 'Set-Cookie': 'cf_rev=; Path=/api/review; Max-Age=0' });
   });
-  on('GET', '/api/review/me', (req) => { const r = reviewer(req); return { username: r.username, role: r.role, onDuty: onDuty.has(r.username), twoFactor: !!r.totpSecret }; });
+  on('GET', '/api/review/me', (req) => { const r = reviewer(req); return { username: r.username, role: r.role, onDuty: onDuty.has(r.username), twoFactor: !!r.totpSecret, recoveryCodesLeft: D.recoveryCodesLeft(r) }; });
+  // Regenerate one-time recovery codes. Requires the current password (re-auth),
+  // returns the fresh codes exactly once, and invalidates any previous set.
+  on('POST', '/api/review/recovery-codes', async (req) => {
+    const me = reviewer(req); const b = await json(req);
+    if (!verifyPassword(String(b.current || ''), me.passwordHash)) throw new D.RuleError('Current password is wrong', 403);
+    if (!me.totpSecret) throw new D.RuleError('Turn on two-factor sign-in before generating recovery codes', 400);
+    const codes = D.generateRecoveryCodes(me);
+    store.audit(me.username, 'recovery_codes.generate', `${codes.length} issued`); store.save();
+    return { codes };
+  });
   on('POST', '/api/review/password', async (req) => {
     const me = reviewer(req); const b = await json(req);
     if (!verifyPassword(String(b.current || ''), me.passwordHash)) throw new D.RuleError('Current password is wrong', 403);
@@ -369,7 +386,7 @@ export function createServer(store = openStore()) {
         && !Object.values(store.data.alerts).some((a) => a.reportIds.includes(r.id)))
       .map((r) => r.id);
     const alerts = Object.values(store.data.alerts).filter((a) => Date.parse(a.expiresAt) > Date.now());
-    return { me: { username: me.username, role: me.role, onDuty: onDuty.has(me.username) }, staffed: staffed(), reports, summaries, appeals, alerts, alertable };
+    return { me: { username: me.username, role: me.role, onDuty: onDuty.has(me.username), twoFactor: !!me.totpSecret, recoveryCodesLeft: D.recoveryCodesLeft(me) }, staffed: staffed(), reports, summaries, appeals, alerts, alertable };
   });
   on('GET', '/api/review/reports/:id', (req, p) => {
     reviewer(req);
@@ -519,6 +536,11 @@ export function createServer(store = openStore()) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
+  // A stray rejected promise is logged and the process keeps serving; a truly
+  // uncaught exception leaves the process in an unknown state, so we log and exit
+  // and let systemd (Restart=on-failure) bring it back clean.
+  process.on('unhandledRejection', (e) => console.error('[common-front] unhandled rejection:', e?.stack || e?.message || e));
+  process.on('uncaughtException', (e) => { console.error('[common-front] uncaught exception:', e?.stack || e?.message || e); process.exit(1); });
   const store = openStore();
   const server = createServer(store);
   if (store.backup) {

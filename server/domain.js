@@ -3,10 +3,11 @@
 // retention. Pure functions over the Store so they can be tested directly.
 
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import { config, SEED_SUBJECTS, CATEGORIES, DIRECTIONS, SIZE_BUCKETS, VEHICLE_BUCKETS, EQUIPMENT } from './config.js';
 import { scrub, hasIdentifiers } from '../shared/scrub.js';
 import * as gh from '../shared/geohash.js';
-import { randomId, newReceipt, hashToken, encryptEvidence, encryptSmall } from './crypto.js';
+import { randomId, newReceipt, hashToken, encryptEvidence, encryptSmall, newRecoveryCode, hashRecoveryCode } from './crypto.js';
 
 export class RuleError extends Error {
   constructor(message, status = 400) { super(message); this.status = status; }
@@ -16,6 +17,37 @@ const must = (cond, msg, status) => { if (!cond) throw new RuleError(msg, status
 const HOUR = 3600e3, DAY = 24 * HOUR;
 const now = () => Date.now();
 const iso = (t) => new Date(t).toISOString();
+
+// ---- Recovery codes (two-factor fallback) --------------------------------------
+// A reviewer who loses their authenticator can sign in by spending a one-time
+// recovery code. We store only hashes; the plaintext is shown once at generation.
+// Generating replaces any previous set, so old codes stop working immediately.
+export const RECOVERY_CODE_COUNT = 10;
+
+export function generateRecoveryCodes(reviewer, n = RECOVERY_CODE_COUNT) {
+  const codes = Array.from({ length: n }, () => newRecoveryCode());
+  reviewer.recoveryCodes = codes.map((c) => ({ hash: hashRecoveryCode(c), usedAt: null }));
+  return codes; // plaintext, caller shows once then discards
+}
+
+export const recoveryCodesLeft = (reviewer) =>
+  (reviewer?.recoveryCodes || []).reduce((n, e) => n + (e.usedAt ? 0 : 1), 0);
+
+/** Spend one matching unused code. Returns true (and marks it used) or false. */
+export function useRecoveryCode(reviewer, code) {
+  const list = reviewer?.recoveryCodes;
+  if (!Array.isArray(list) || !code) return false;
+  const hb = Buffer.from(hashRecoveryCode(code), 'hex');
+  for (const entry of list) {
+    if (entry.usedAt) continue;
+    const eb = Buffer.from(entry.hash, 'hex');
+    if (eb.length === hb.length && crypto.timingSafeEqual(eb, hb)) {
+      entry.usedAt = iso(now());
+      return true;
+    }
+  }
+  return false;
+}
 
 // State names only. Recording rules are NOT looked up per state: one uniform rule,
 // at least as strict as every U.S. jurisdiction, applies everywhere (see addEvidence).
