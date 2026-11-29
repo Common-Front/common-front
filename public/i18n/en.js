@@ -18,7 +18,7 @@ export default { "nav.report": "+ Report",
   // home
   "home.h1": "Common Front. Against ICE, police abuse, and organized hate.",
   
-  "home.lede": "Firsthand reports, checked by real people, turned into alerts for your area. No account. No tracking. No ads. 100% community supported.",
+  "home.lede": "Firsthand reports, checked by real people, turned into alerts for your area. No account. No tracking. No ads. Fully open source. 100% community supported.",
   
   
   
@@ -59,7 +59,7 @@ export default { "nav.report": "+ Report",
   "r.h1": "Report what you saw.", 'r.step': 'Step {n} of {total}: {name}',
   'r.s0': 'Safety', 'r.s1': 'When & where', 'r.s2': 'What you saw', 'r.s3': 'Evidence', 'r.s4': 'Review',
   'r.back': 'Back', 'r.next': 'Continue', 'r.submit': 'Submit report',
-  "r.safe": "<strong>Are you safe right now?</strong> If anyone is in immediate danger, get to safety first. Do not follow, block, or confront anyone to make a report. Keep a safe distance, record from where you have a right to be, and don't give anyone a reason to detain you.",
+  "r.safe": "<strong>Are you safe right now?</strong> If anyone is in immediate danger, get to safety first. Do not follow, block, or confront anyone to make a report. Keep a safe distance, and record from where you have a right to be.",
   'r.before': 'Before you start',
   'r.c1': 'I saw or heard this myself. (Secondhand reports can\'t be verified. Ask the witness to report it.)',
   'r.c2': 'This is about a government agency or an organized group, not a private individual.',
@@ -83,7 +83,7 @@ export default { "nav.report": "+ Report",
   'r.rule.1': 'Photos and silent video of agencies or groups in public are fine. Recordings <strong>with sound</strong> are accepted only if:',
   'r.rule.2': 'you recorded <strong>openly</strong> (not hidden) in a <strong>public place</strong>, or',
   'r.rule.3': '<strong>everyone</strong> whose voice was recorded knew you were recording.',
-  "r.rule.4": "This is stricter than the law in most places, so it holds wherever you are. Don't interfere, don't go onto private property, and don't give anyone a reason to detain you. To learn the rules where you live, see this <a href=\"{_url}\" rel=\"noreferrer noopener\" target=\"_blank\">recording law guide</a>.",
+  "r.rule.4": "This is stricter than the law in most places, so it holds wherever you are. Don't interfere, and don't go onto private property. To learn the rules where you live, see this <a href=\"{_url}\" rel=\"noreferrer noopener\" target=\"_blank\">recording law guide</a>.",
   'r.ev.h': 'Optional evidence',
   'r.ev.1': 'Your files are seen only by reviewers, never published, and deleted within {days} days. Hidden data like GPS and device details is removed before anything is stored — from photos on this device, and from video and audio on our server. If you mark a video as having no sound, its sound is removed.',
   'r.ev.limits': 'Up to {n} files, {mb} MB each.', 'r.ev.pubyes': 'Faces and bystanders are blacked out by reviewers before any photo is published.', 'r.ev.pubno': 'Photos are used only for verification and are never published.',
