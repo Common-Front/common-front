@@ -33,6 +33,12 @@ async function boot() {
   live.connect();
   live.poll(); setInterval(() => { if (!document.hidden) live.poll(); }, 60e3);
   window.addEventListener('hashchange', route);
+  // Navigate in place (replaceState) so screens don't stack in Back-history — the
+  // Quick Exit then can't be undone by pressing Back to an earlier in-app screen.
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest?.('a[href^="#/"]'); if (!a || e.defaultPrevented) return;
+    e.preventDefault(); go(a.getAttribute('href'));
+  });
   route();
 }
 
@@ -54,6 +60,9 @@ const ROUTES = {
 };
 // Which of the four main places each screen belongs to.
 const SECTION = { help: '-', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', install: 'join' };
+// Navigate without pushing a new history entry, so the app stays a single entry
+// and Quick Exit (which replaces it with a decoy) can't be walked back into.
+function go(hash) { if (hash && hash !== location.hash) history.replaceState(null, '', hash); route(); }
 function route() {
   const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
   const section = ROUTES[name] ? (SECTION[name] ?? name) : '';
@@ -181,15 +190,15 @@ async function quickAlerts() {
   app.innerHTML = `<h1>${t('qa.h1')}</h1><p class="lede">${t('qa.working')}</p>`;
   try {
     const area = await approxArea();
-    if (!area.cells.some(inArea)) { toast(tt('loc.outside', { area: areaName() })); location.hash = '#/map/areas'; return; }
+    if (!area.cells.some(inArea)) { toast(tt('loc.outside', { area: areaName() })); go('#/map/areas'); return; }
     const name = tt('qa.name');
     if (!live.watched.some((w) => cellsOf(w).join() === area.cells.join())) await addWatched(area, name);
     const push = await enablePush().catch(() => false);
-    location.hash = '#/map';
+    go('#/map');
     toast(push ? tt('qa.done', { name }) : tt('qa.done.nopush', { name }));
   } catch (e) {
     toast(e.message);
-    location.hash = '#/map/areas';
+    go('#/map/areas');
   }
 }
 
@@ -278,7 +287,7 @@ function viewMap(mode) {
       ${META.community.chatUrl ? `<a href="${esc(META.community.chatUrl)}" target="_blank" rel="noopener noreferrer">${t('map.chat', { name: META.community.chatName })}</a>` : ''}
     </nav>
     <div id="pane"></div>`;
-  app.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { location.hash = b.dataset.mode === 'record' ? '#/map/record' : '#/map'; });
+  app.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { go(b.dataset.mode === 'record' ? '#/map/record' : '#/map'); });
   const pane = document.getElementById('pane');
   if (mode === 'record') viewRecord(pane); else viewLive(pane);
   if (toAreas) requestAnimationFrame(() => { const box = document.getElementById('areas'); box?.scrollIntoView({ block: 'start' }); document.getElementById('w-name')?.focus({ preventScroll: true }); });
