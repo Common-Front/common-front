@@ -492,6 +492,7 @@
  "sum.back.map": "← Carte",
  "u.km": "km",
  "u.mi": "miles",
+ "u.both": "les deux",
  "u.label": "Distances",
  "qa.h1": "Configuration des alertes.",
  "qa.working": "Autorisez la localisation pour trouver votre secteur, puis autorisez les notifications. Votre position exacte reste sur ce téléphone.",

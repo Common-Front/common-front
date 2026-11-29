@@ -492,6 +492,7 @@
  "sum.back.map": "← Mapa",
  "u.km": "km",
  "u.mi": "millas",
+ "u.both": "ambas",
  "u.label": "Distancias",
  "qa.h1": "Configurando las alertas.",
  "qa.working": "Permita la ubicación para encontrar su zona y luego permita las notificaciones. Su ubicación exacta se queda en este teléfono.",

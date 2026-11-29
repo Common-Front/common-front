@@ -180,7 +180,7 @@ async function enablePush() {
 /** km / miles switch. Re-renders the page when changed. */
 function unitSwitch() {
   const u = units();
-  return `<span class="units" role="group" aria-label="${tt('u.label')}"><button type="button" data-units="km" aria-pressed="${u === 'km'}">${t('u.km')}</button><button type="button" data-units="mi" aria-pressed="${u === 'mi'}">${t('u.mi')}</button></span>`;
+  return `<span class="units" role="group" aria-label="${tt('u.label')}"><button type="button" data-units="both" aria-pressed="${u === 'both'}">${t('u.both')}</button><button type="button" data-units="km" aria-pressed="${u === 'km'}">${t('u.km')}</button><button type="button" data-units="mi" aria-pressed="${u === 'mi'}">${t('u.mi')}</button></span>`;
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-units]'); if (!b) return;
