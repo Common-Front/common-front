@@ -4,7 +4,7 @@
  "exit.title": "Sortie rapide : efface les données de l'appli sur cet appareil et quitte (Échap ×3)",
  "foot.code": "Code source",
  "foot.terms": "Conditions",
- "foot.danger": "Ce n'est pas un service d'urgence. En danger, mettez-vous en sécurité et prévenez les gens autour de vous et votre réseau de réponse rapide — les voisins et les organisateurs qui se mobilisent quand l'ICE débarque.",
+ "foot.danger": "En danger ? Mettez-vous en sécurité et prévenez vos proches. Common Front ne peut pas envoyer de secours — ce n'est pas un service d'urgence.",
  "area.name": "la région Washington–Baltimore (de Hagerstown et Frederick à Baltimore, DC et le nord de la Virginie)",
  "loading": "Chargement…",
  "load.fail": "Impossible de charger Common Front : {msg}",

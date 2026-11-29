@@ -4,7 +4,7 @@
  "exit.title": "Salida rápida: borra los datos de esta app en este dispositivo y sale (Esc ×3)",
  "foot.code": "Código fuente",
  "foot.terms": "Términos",
- "foot.danger": "Esto no es un servicio de emergencias. Si está en peligro, póngase a salvo y avise a la gente a su alrededor y a su red de respuesta rápida: los vecinos y organizadores que acuden cuando aparece ICE.",
+ "foot.danger": "¿En peligro? Póngase a salvo y avise a su gente. Common Front no puede enviar ayuda: no es un servicio de emergencias.",
  "area.name": "la región de Washington–Baltimore (de Hagerstown y Frederick a Baltimore, DC y el norte de Virginia)",
  "loading": "Cargando…",
  "load.fail": "No se pudo cargar Common Front: {msg}",
