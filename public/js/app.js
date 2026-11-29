@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { esc, api, toast, verifiedIcon, alertStatus, ago, clock, solvePow, kvGet, kvSet, wipeLocal, units, setUnits, size, dist } from './util.js';
+import { esc, api, toast, verifiedIcon, alertStatus, ago, clock, solvePow, kvGet, kvSet, wipeLocal, size, dist } from './util.js';
 import { t, tt, LANGS, setLang, setGlobals, pickInitial, lang } from './i18n.js';
 import { createMap } from './map.js';
 import { stripImage, kindOf, ACCEPTED } from './media.js';
@@ -31,7 +31,6 @@ async function boot() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
   setupQuickExit();
   live.connect();
-  renderFootUnits();
   live.poll(); setInterval(() => { if (!document.hidden) live.poll(); }, 60e3);
   window.addEventListener('hashchange', route);
   route();
@@ -177,16 +176,6 @@ async function enablePush() {
 }
 
 /** "Get alerts for my area": one tap. Falls back to the map's area picker if location is refused. */
-/** km / miles switch. Re-renders the page when changed. */
-function unitSwitch() {
-  const u = units();
-  return `<span class="units" role="group" aria-label="${tt('u.label')}"><button type="button" data-units="both" aria-pressed="${u === 'both'}">${t('u.both')}</button><button type="button" data-units="km" aria-pressed="${u === 'km'}">${t('u.km')}</button><button type="button" data-units="mi" aria-pressed="${u === 'mi'}">${t('u.mi')}</button></span>`;
-}
-document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-units]'); if (!b) return;
-  setUnits(b.dataset.units); route(); renderFootUnits();
-});
-function renderFootUnits() { const el = document.getElementById('foot-units'); if (el) el.innerHTML = unitSwitch(); }
 
 async function quickAlerts() {
   app.innerHTML = `<h1>${t('qa.h1')}</h1><p class="lede">${t('qa.working')}</p>`;
@@ -306,7 +295,7 @@ function viewLive(pane) {
     <p id="staffing" class="small"></p>
     <div class="card" id="areas" style="scroll-margin-top:70px">
       <h3 style="margin-top:0">${t('live.watched.h')}</h3>
-      <p class="muted small">${t('live.watched.note', { size: dist(WATCH_RADIUS_KM) })} ${unitSwitch()}</p>
+      <p class="muted small">${t('live.watched.note', { size: dist(WATCH_RADIUS_KM) })}</p>
       <div id="watched"></div>
       <div class="row">
         <input type="text" id="w-name" placeholder="${tt('live.name.ph')}" maxlength="24" style="max-width:220px">

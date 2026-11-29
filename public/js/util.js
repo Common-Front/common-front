@@ -84,21 +84,9 @@ export async function wipeLocal() {
 // ---- Units ------------------------------------------------------------------------
 // Distances are stored in km; people choose how they see them. The default follows the
 // device's region (miles in the US, Liberia and Myanmar), and the choice stays on this device.
-export function units() {
-  try { const u = localStorage.getItem('cf-units'); if (u === 'mi' || u === 'km' || u === 'both') return u; } catch {}
-  // Our users span metric and imperial, so show both by default rather than guess
-  // from the device's locale (which is often US/miles even for metric-native people).
-  return 'both';
-}
-export function setUnits(u) { try { localStorage.setItem('cf-units', u); } catch {} }
 const nice = (x) => (x >= 10 ? Math.round(x) : Math.round(x * 2) / 2).toLocaleString(lang());
-/** "3 miles (5 km)", or just "5 km" / "3 miles" if the reader picked one unit. */
-export const dist = (km) => {
-  const u = units(), mi = `${nice(km * 0.621371)} ${tt('u.mi')}`, k = `${nice(km)} ${tt('u.km')}`;
-  return u === 'mi' ? mi : u === 'km' ? k : `${mi} (${k})`;
-};
-/** "6 × 12 miles (10 × 20 km)", or a single unit if the reader picked one. */
-export const size = (w, h) => {
-  const u = units(), mi = `${nice(w * 0.621371)} × ${nice(h * 0.621371)} ${tt('u.mi')}`, k = `${nice(w)} × ${nice(h)} ${tt('u.km')}`;
-  return u === 'mi' ? mi : u === 'km' ? k : `${mi} (${k})`;
-};
+// Our users span metric and imperial, so always show both — no unit setting to manage.
+/** "3 miles (5 km)". */
+export const dist = (km) => `${nice(km * 0.621371)} ${tt('u.mi')} (${nice(km)} ${tt('u.km')})`;
+/** "6 × 12 miles (10 × 20 km)". */
+export const size = (w, h) => `${nice(w * 0.621371)} × ${nice(h * 0.621371)} ${tt('u.mi')} (${nice(w)} × ${nice(h)} ${tt('u.km')})`;
