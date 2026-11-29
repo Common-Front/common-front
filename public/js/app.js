@@ -4,7 +4,7 @@ import { t, tt, LANGS, setLang, setGlobals, pickInitial, lang } from './i18n.js'
 import { createMap } from './map.js';
 import { stripImage, kindOf, ACCEPTED } from './media.js';
 import { scrub } from '/shared/scrub.js';
-import { encode, coarsen, center, areaAround, bounds as geoBounds } from '/shared/geohash.js';
+import { encode, coarsen, center, areaAround, WATCH_RADIUS_KM, bounds as geoBounds } from '/shared/geohash.js';
 
 const app = document.getElementById('app');
 let META, JURIS;
@@ -22,7 +22,6 @@ const translationNote = () => (lang() === 'en' ? '' : `<p class="muted small">${
 async function boot() {
   await setLang(pickInitial());
   [META, JURIS] = await Promise.all([api('/api/meta'), api('/data/jurisdictions.json')]);
-  setGlobals({ emergency: META.emergency });
   await setLang(lang());
   document.querySelectorAll('[data-lang]').forEach((sel) => {
     sel.innerHTML = LANGS.map((l) => `<option value="${l.code}" lang="${l.code}" ${l.code === lang() ? 'selected' : ''}>${esc(l.name)}</option>`).join('');
@@ -52,10 +51,10 @@ function setupQuickExit() {
 const ROUTES = {
   '': viewHome, alerts: quickAlerts, help: viewHelp, map: viewMap, live: () => viewMap('now'), record: () => viewMap('record'), summary: viewSummary,
   report: viewReport, status: viewStatus, join: viewJoin, volunteer: () => viewJoin('volunteer'), support: () => viewJoin('donate'),
-  about: viewAbout, terms: viewTerms,
+  about: viewAbout, terms: viewTerms, install: viewInstall,
 };
 // Which of the four main places each screen belongs to.
-const SECTION = { help: '-', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-' };
+const SECTION = { help: '-', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', install: 'join' };
 function route() {
   const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
   const section = ROUTES[name] ? (SECTION[name] ?? name) : '';
@@ -151,12 +150,14 @@ function approxArea() {
   });
 }
 
-/** Save a watched area. Returns false (after telling the person why) if it can't be added. */
-async function addWatched(cells, name) {
+/** Save a watched area (an {cells, lat, lon, radiusKm} object, or a bare cells array). */
+async function addWatched(area, name) {
+  const cells = Array.isArray(area) ? area : area.cells;
+  const circle = Array.isArray(area) ? {} : { lat: area.lat, lon: area.lon, radiusKm: area.radiusKm };
   name = name || tt('live.area.default', { n: live.watched.length + 1 });
   if (live.watched.some((w) => cellsOf(w).join() === cells.join())) { toast(tt('live.area.dup')); return false; }
   if (live.watched.length >= 10) { toast(tt('live.area.max')); return false; }
-  live.watched.push({ name, cells });
+  live.watched.push({ name, cells, ...circle });
   await live.saveWatched();
   return true;
 }
@@ -190,10 +191,10 @@ function renderFootUnits() { const el = document.getElementById('foot-units'); i
 async function quickAlerts() {
   app.innerHTML = `<h1>${t('qa.h1')}</h1><p class="lede">${t('qa.working')}</p>`;
   try {
-    const cells = await approxArea();
-    if (!cells.some(inArea)) { toast(tt('loc.outside', { area: areaName() })); location.hash = '#/map/areas'; return; }
+    const area = await approxArea();
+    if (!area.cells.some(inArea)) { toast(tt('loc.outside', { area: areaName() })); location.hash = '#/map/areas'; return; }
     const name = tt('qa.name');
-    if (!live.watched.some((w) => cellsOf(w).join() === cells.join())) await addWatched(cells, name);
+    if (!live.watched.some((w) => cellsOf(w).join() === area.cells.join())) await addWatched(area, name);
     const push = await enablePush().catch(() => false);
     location.hash = '#/map';
     toast(push ? tt('qa.done', { name }) : tt('qa.done.nopush', { name }));
@@ -235,6 +236,7 @@ function renderHome() {
         <a class="btn secondary" href="#/alerts">${t('home.cta.alerts')}</a>
       </div>
       <p class="helplink"><a href="#/help">${t('help.link')}</a></p>
+      ${isInstalled() ? '' : `<p class="helplink"><a href="#/install">${t('install.link')}</a></p>`}
       ${nums.length ? `<p class="pulse">${nums.join(' · ')}</p>` : ''}
     </section>
     ${translationNote()}`;
@@ -304,7 +306,7 @@ function viewLive(pane) {
     <p id="staffing" class="small"></p>
     <div class="card" id="areas" style="scroll-margin-top:70px">
       <h3 style="margin-top:0">${t('live.watched.h')}</h3>
-      <p class="muted small">${t('live.watched.note', { size: size(10, 20) })} ${unitSwitch()}</p>
+      <p class="muted small">${t('live.watched.note', { size: dist(WATCH_RADIUS_KM) })} ${unitSwitch()}</p>
       <div id="watched"></div>
       <div class="row">
         <input type="text" id="w-name" placeholder="${tt('live.name.ph')}" maxlength="24" style="max-width:220px">
@@ -317,8 +319,8 @@ function viewLive(pane) {
 
   const map = createMap(document.getElementById('map'), { tileUrl: META.tileUrl, home: META.serviceArea.bounds });
   const nameInput = document.getElementById('w-name');
-  const addArea = async (cells) => {
-    if (await addWatched(cells, nameInput.value.trim())) { nameInput.value = ''; render(true); }
+  const addArea = async (area) => {
+    if (await addWatched(area, nameInput.value.trim())) { nameInput.value = ''; render(true); }
   };
   map.onClick(({ lat, lon }) => addArea(areaAround(lat, lon)));
   document.getElementById('w-here').onclick = async () => {
@@ -363,7 +365,7 @@ function viewLive(pane) {
     document.getElementById('alerts').innerHTML = shown.length ? shown.map(alertCard).join('')
       : `<p class="muted">${live.watched.length ? t('live.empty.watched') : t('live.empty.none')}</p>`;
     map.setLayers([
-      { legend: tt('legend.watched'), color: '--ink-2', fill: 0.06, dashed: true, items: live.watched.map((w) => ({ box: boxOf(cellsOf(w)), label: w.name })) },
+      { legend: tt('legend.watched'), color: '--ink-2', fill: 0.06, dashed: true, items: live.watched.map((w) => (w.radiusKm ? { circle: { lat: w.lat, lon: w.lon, radiusKm: w.radiusKm }, label: w.name } : { box: boxOf(cellsOf(w)), label: w.name })) },
       { legend: tt('legend.unconfirmed'), color: '--live', stroke: '--ink', fill: 0.5, dashed: true, items: shown.filter((a) => a.status === 'unconfirmed').map((a) => ({ cell: a.cell })) },
       { legend: tt('legend.verified'), color: '--live', stroke: '--ink', fill: 0.9, items: shown.filter((a) => a.status === 'verified').map((a) => ({ cell: a.cell })) },
       { color: '--retracted', fill: 0.1, dashed: true, items: shown.filter((a) => a.status === 'retracted').map((a) => ({ cell: a.cell })) },
@@ -997,6 +999,7 @@ function viewJoin(arg) {
     <p class="lede">${t('join.lede')}</p>
     <div class="ladder">
       <a href="#/alerts"><strong>${t('join.alerts')}</strong><span class="muted">${t('join.alerts.p')}</span></a>
+      <a href="#/install"><strong>${t('join.install')}</strong><span class="muted">${t('join.install.p')}</span></a>
       <button type="button" id="share"><strong>${t('join.share')}</strong><span class="muted">${t('join.share.p')}</span></button>
       <a href="#/join/volunteer"><strong>${t('join.review')}</strong><span class="muted">${t('join.review.p')}</span></a>
       <a href="#/join/donate"><strong>${t('join.give')}</strong><span class="muted">${t('join.give.p')}</span></a>
@@ -1031,6 +1034,46 @@ CONTACT_ADMIN=admin@your-domain.org</pre>
       <a class="btn secondary" href="${esc(repo)}" target="_blank" rel="noopener noreferrer">${t('host.code')}</a>
     </div>
     ${translationNote()}`;
+}
+
+// ------------------------------------------------------------------------------- Install (PWA)
+// A browser that supports installing fires this before offering it; we catch it to drive a one-tap button.
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; });
+window.addEventListener('appinstalled', () => { deferredInstall = null; if (location.hash.replace(/^#\/?/, '') === 'install') viewInstall(); });
+const isInstalled = () => matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+function devicePlatform() {
+  const ua = navigator.userAgent || '';
+  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+  if (/Android/.test(ua)) return 'android';
+  return 'desktop';
+}
+function viewInstall() {
+  const steps = (p) => `<ol class="steps-list">${[1, 2, 3].map((i) => `<li>${t(`install.${p}.${i}`)}</li>`).join('')}</ol>`;
+  const plat = devicePlatform();
+  const oneTap = deferredInstall
+    ? `<div class="cta"><button class="btn go" id="do-install">${t('install.btn')}</button></div><p class="muted small">${t('install.btn.sub')}</p>`
+    : '';
+  const ios = `<div class="card"><h2 style="margin-top:0">${t('install.ios.h')}</h2><p class="muted small">${t('install.ios.note')}</p>${steps('ios')}</div>`;
+  const android = `<div class="card"><h2 style="margin-top:0">${t('install.android.h')}</h2>${oneTap}${steps('android')}</div>`;
+  const desktop = `<div class="card"><h2 style="margin-top:0">${t('install.desktop.h')}</h2><p>${t('install.desktop.p')}</p></div>`;
+  // Put the viewer's own platform first.
+  const order = plat === 'ios' ? [ios, android, desktop] : plat === 'android' ? [android, ios, desktop] : [desktop, ios, android];
+  app.innerHTML = `<p><a href="#/join">${t('join.back')}</a></p>
+    <h1>${t('install.h1')}</h1>
+    <p class="lede">${t('install.lede')}</p>
+    ${isInstalled() ? `<div class="notice"><strong>${t('install.done.h')}</strong> ${t('install.done.p')}</div>` : order.join('')}
+    <div class="card"><h2 style="margin-top:0">${t('install.why.h')}</h2><p>${t('install.why.p')}</p></div>
+    <h2>${t('install.benefits.h')}</h2>
+    <ul class="benefits">${[1, 2, 3, 4, 5].map((i) => `<li>${t(`install.benefits.${i}`)}</li>`).join('')}</ul>
+    <div class="notice">${t('install.safe.p')}</div>
+    ${translationNote()}`;
+  document.getElementById('do-install')?.addEventListener('click', async () => {
+    if (!deferredInstall) return;
+    deferredInstall.prompt();
+    try { await deferredInstall.userChoice; } catch {}
+    deferredInstall = null; viewInstall();
+  });
 }
 
 // ------------------------------------------------------------------------------- Support
@@ -1107,7 +1150,7 @@ function viewTerms() {
     <h2>What this service is</h2>
     <p>Common Front is a community documentation project covering ${esc(META.serviceArea.name)}. It collects firsthand reports about the conduct of government agencies and organized groups, verifies them with volunteer reviewers, sends area-level alerts, and publishes verified summaries. It is run by an individual volunteer, not a company, law firm, news organization or government body.</p>
     <h2>It is not an emergency service</h2>
-    <p>Nobody monitors reports in a way that can send help. If anyone is in danger, call ${esc(META.emergency)}.</p>
+    <p>Nobody monitors reports in a way that can send help. If anyone is in danger, get to safety and alert the people around you and your rapid-response network.</p>
     <h2>What you agree to</h2>
     <ul>
       <li>Report only what you saw or heard yourself, as accurately as you can.</li>

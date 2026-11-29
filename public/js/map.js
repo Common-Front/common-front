@@ -66,6 +66,20 @@ export function createMap(container, { tileUrl = '', home = null } = {}) {
 
     for (const layer of st.layers) {
       for (const item of layer.items) {
+        // A watched area is drawn as a circle of radiusKm around a (coarse) centre.
+        if (item.circle) {
+          const { lat, lon, radiusKm } = item.circle;
+          const px = lon2x(lon, st.z) - cx, py = lat2y(lat, st.z) - cy;
+          const dlon = radiusKm / (111.32 * Math.cos((lat * Math.PI) / 180));
+          const rpx = Math.max(6, Math.abs(lon2x(lon + dlon, st.z) - lon2x(lon, st.z)));
+          const col = css(item.color || layer.color);
+          ctx.globalAlpha = layer.fill ?? 0.35; ctx.fillStyle = col;
+          ctx.beginPath(); ctx.arc(px, py, rpx, 0, 2 * Math.PI); ctx.fill();
+          ctx.globalAlpha = 1; ctx.strokeStyle = layer.stroke ? css(layer.stroke) : col; ctx.lineWidth = layer.dashed ? 1.5 : 2;
+          ctx.setLineDash(layer.dashed ? [5, 4] : []); ctx.beginPath(); ctx.arc(px, py, rpx, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+          if (item.label) { ctx.font = '600 12px system-ui'; ctx.fillStyle = css('--ink'); ctx.fillText(item.label, px - rpx + 6, py - rpx + 16, Math.max(30, rpx * 2 - 10)); }
+          continue;
+        }
         // An item is a geohash cell, or a box [south, west, north, east] for whole service areas.
         const b = item.box ? { south: item.box[0], west: item.box[1], north: item.box[2], east: item.box[3] } : bounds(item.cell);
         const x1 = lon2x(b.west, st.z) - cx, x2 = lon2x(b.east, st.z) - cx;

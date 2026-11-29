@@ -19,8 +19,8 @@ export const LANGS = [
 const escape = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let dict = EN;
 let current = 'en';
-// Values every string can use, like {emergency}. Set once the server's settings are known.
-const globals = { emergency: '911' };
+// Values every string can use across the app. Set once the server's settings are known.
+const globals = {};
 export const setGlobals = (v) => Object.assign(globals, v);
 
 export function t(key, vars = {}) {

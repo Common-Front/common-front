@@ -67,8 +67,6 @@ SERVICE_AREA_NAME=the Washington–Baltimore region (Hagerstown and Frederick to
 SERVICE_JURISDICTIONS=US-DC,US-MD,US-VA,US-WV,US-PA
 # OpenStreetMap extracts for the map (Geofabrik paths), smallest that cover the area.
 TILE_REGIONS="north-america/us/district-of-columbia north-america/us/maryland north-america/us/virginia north-america/us/west-virginia north-america/us/pennsylvania"
-# Emergency number shown throughout the app (112 in the EU, 999 in the UK, 000 in Australia).
-EMERGENCY_NUMBER=911
 # A guide to recording laws where you are. The default covers the US.
 RECORDING_GUIDE_URL=https://www.rcfp.org/reporters-recording-guide/
 # Community chat: a Signal group invite link (https://signal.group/#...). Blank hides it.

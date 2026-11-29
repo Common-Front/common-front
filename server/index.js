@@ -119,7 +119,6 @@ export function createServer(store = openStore()) {
     contacts: { admin: config.CONTACT_ADMIN, legal: config.CONTACT_LEGAL, press: config.CONTACT_PRESS },
     serviceArea: { bounds: config.SERVICE_AREA, name: config.SERVICE_AREA_NAME, custom: !!process.env.SERVICE_AREA_NAME && !process.env.SERVICE_AREA_NAME.startsWith('the Washington–Baltimore'), jurisdictions: config.SERVICE_JURISDICTIONS },
     recordingGuideUrl: config.RECORDING_GUIDE_URL,
-    emergency: config.EMERGENCY_NUMBER,
     community: { chatUrl: config.COMMUNITY_CHAT_URL, chatName: config.COMMUNITY_CHAT_NAME },
     donate: { openCollective: config.DONATE_OPEN_COLLECTIVE_URL, xmr: config.DONATE_XMR, btc: config.DONATE_BTC },
     volunteer: { languages: V.VOLUNTEER_LANGS, retainDays: config.RETAIN_VOLUNTEER_DAYS },

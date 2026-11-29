@@ -32,11 +32,22 @@ for r in $TILE_REGIONS; do
   files+=("$f")
 done
 
-echo "==> Merging the state extracts (streaming, low memory)"
-osmium merge --overwrite "${files[@]}" -o ../region.osm.pbf
+echo "==> Clipping each extract to the coverage area first (streaming, low memory)"
+# Clipping before the merge keeps the whole build small, so planetiler fits on a
+# modest server (a few hundred MB instead of multi-GB) and can't exhaust memory.
+clips=()
+for f in "${files[@]}"; do
+  osmium extract -s simple --bbox "$BBOX_W,$BBOX_S,$BBOX_E,$BBOX_N" --overwrite -o "clip-$f" "$f"
+  clips+=("clip-$f")
+done
 
-echo "==> Building vector tiles for the coverage area only (Planetiler, disk-backed so it fits small servers)"
-docker run --rm -e JAVA_TOOL_OPTIONS="-Xmx1g" -v "$TILE_DIR":/data ghcr.io/onthegomap/planetiler:latest \
+echo "==> Merging the small clips (streaming, low memory)"
+osmium merge --overwrite "${clips[@]}" -o ../region.osm.pbf
+ls -lh ../region.osm.pbf
+
+echo "==> Building vector tiles (Planetiler, disk-backed and memory-capped so it fits small servers)"
+rm -rf "$TILE_DIR/tmp" "$TILE_DIR/region.mbtiles"
+docker run --rm --memory=3g -e JAVA_TOOL_OPTIONS="-Xmx1500m" -v "$TILE_DIR":/data ghcr.io/onthegomap/planetiler:latest \
   --osm-path=/data/region.osm.pbf --output=/data/region.mbtiles \
   --bounds="$BBOX_W,$BBOX_S,$BBOX_E,$BBOX_N" --maxzoom=15 \
   --storage=mmap --nodemap-type=sparsearray --download --force

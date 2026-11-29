@@ -18,8 +18,6 @@ export const config = {
   CONTACT_PRESS: process.env.CONTACT_PRESS || 'pr@commonfront.app',
 
   // ---- Local details --------------------------------------------------------
-  // The number to call in an emergency where this copy runs (112 in the EU, 999 in the UK, 000 in Australia…).
-  EMERGENCY_NUMBER: process.env.EMERGENCY_NUMBER || '911',
   // A guide to recording laws where this copy runs. The default covers the US.
   RECORDING_GUIDE_URL: process.env.RECORDING_GUIDE_URL || 'https://www.rcfp.org/reporters-recording-guide/',
   // Invite link to the community chat (a Signal group link). Leave blank to hide it.
