@@ -11,6 +11,7 @@ import * as D from './domain.js';
 import * as A from './alerts.js';
 import { stripAV } from './avstrip.js';
 import * as V from './volunteers.js';
+import * as Sig from './signal.js';
 import { issueChallenge, verifyPow, sourceKey, hashToken, verifyPassword, hashPassword, decryptEvidence, decryptSmall, verifyTotp, randomId } from './crypto.js';
 
 const ROOT = new URL('..', import.meta.url).pathname;
@@ -119,7 +120,7 @@ export function createServer(store = openStore()) {
     contacts: { admin: config.CONTACT_ADMIN, legal: config.CONTACT_LEGAL, press: config.CONTACT_PRESS },
     serviceArea: { bounds: config.SERVICE_AREA, name: config.SERVICE_AREA_NAME, custom: !!process.env.SERVICE_AREA_NAME && !process.env.SERVICE_AREA_NAME.startsWith('the Washington–Baltimore'), jurisdictions: config.SERVICE_JURISDICTIONS },
     recordingGuideUrl: config.RECORDING_GUIDE_URL,
-    community: { chatUrl: config.COMMUNITY_CHAT_URL, chatName: config.COMMUNITY_CHAT_NAME },
+    signal: { number: config.SIGNAL_NUMBER, link: config.SIGNAL_LINK },
     donate: { openCollective: config.DONATE_OPEN_COLLECTIVE_URL, xmr: config.DONATE_XMR, btc: config.DONATE_BTC },
     volunteer: { languages: V.VOLUNTEER_LANGS, retainDays: config.RETAIN_VOLUNTEER_DAYS },
     vapidPublicKey: A.vapidKeys().pub,
@@ -169,6 +170,7 @@ export function createServer(store = openStore()) {
   function emit(alert) {
     A.broadcast(alert);
     A.pushAlert(store, alert).then(() => store.save()).catch(() => {});
+    Sig.broadcastAlert(store, alert, config.SERVICE_AREA_NAME).catch(() => {});
   }
 
   // ------------------------------------------------------------------ real-time alerts
@@ -547,8 +549,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const runBackup = () => { try { const b = store.backup(); console.log(`[common-front] backup written; ${b.pruned} expired backup(s) removed`); } catch (e) { console.error('[common-front] backup failed:', e.message); } };
     setInterval(runBackup, config.BACKUP_INTERVAL_HOURS * 3600e3).unref();
   }
-  const runSweep = () => { try { D.sweep(store); A.sweepAlerts(store); V.sweepVolunteers(store); store.save(); } catch (e) { console.error('[common-front] sweep failed:', e.message); } };
+  const runSweep = () => { try { D.sweep(store); A.sweepAlerts(store); V.sweepVolunteers(store); Sig.sweep(store); store.save(); } catch (e) { console.error('[common-front] sweep failed:', e.message); } };
   runSweep();
   setInterval(runSweep, config.SWEEP_INTERVAL_MINUTES * 60e3).unref();
+  if (Sig.canSend()) { Sig.startReceiver(store); console.log('[common-front] Signal alerts enabled'); }
   server.listen(config.PORT, () => console.log(`[common-front] listening on http://localhost:${config.PORT}`));
 }

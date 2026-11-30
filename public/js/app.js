@@ -285,7 +285,6 @@ function viewMap(mode) {
     </div>
     <nav class="sublinks" aria-label="${tt('map.communities')}">
       <a href="#/map/communities">${t('map.communities')}</a>
-      ${META.community.chatUrl ? `<a href="${esc(META.community.chatUrl)}" target="_blank" rel="noopener noreferrer">${t('map.chat', { name: META.community.chatName })}</a>` : ''}
     </nav>
     <div id="pane"></div>`;
   app.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { go(b.dataset.mode === 'record' ? '#/map/record' : '#/map'); });
@@ -313,6 +312,12 @@ function viewLive(pane) {
         <span class="muted small">${t('live.or.tap')}</span>
       </div>
       <div id="push-card" class="pushbox"></div>
+      ${META.signal && META.signal.number ? `<div class="pushbox">
+        <strong>${t('sig.h')}</strong>
+        <p class="muted">${t('sig.p')}</p>
+        <p>${t('sig.how', { _num: `<a href="${esc(META.signal.link || `https://signal.me/#p/${META.signal.number}`)}" target="_blank" rel="noopener noreferrer">${esc(META.signal.number)}</a>` })}</p>
+        <p class="small muted">${t('sig.rec')}</p>
+      </div>` : ''}
     </div>
     <p class="small muted">${t('live.safety')}</p>`;
 
@@ -404,7 +409,6 @@ function alertCard(a) {
 async function viewCommunities() {
   const { communities = [] } = await api('/data/communities.json').catch(() => ({}));
   const here = location.origin;
-  const chat = META.community;
   app.innerHTML = `<p><a href="#/map">${t('sum.back.map')}</a></p>
     <h1>${t('com.h1')}</h1>
     <p class="lede">${t('com.lede')}</p>
@@ -420,10 +424,6 @@ async function viewCommunities() {
     <h2>${t('com.add.h')}</h2>
     <p>${t('com.add.p')}</p>
     <p><a class="btn secondary" href="#/join/host">${t('com.add.btn')}</a></p>
-    <h2>${t('com.chat.h')}</h2>
-    ${chat.chatUrl ? `<p>${t('com.chat.p', { name: chat.chatName })}</p>
-      <div class="notice">${t('com.chat.warn', { name: chat.chatName })}</div>
-      <p><a class="btn go" href="${esc(chat.chatUrl)}" target="_blank" rel="noopener noreferrer">${t('com.chat.btn', { name: chat.chatName })}</a></p>` : `<p class="muted">${t('com.chat.none')}</p>`}
     ${translationNote()}`;
   const map = createMap(document.getElementById('map'), { tileUrl: META.tileUrl, home: META.serviceArea.bounds });
   const valid = communities.filter((c) => Array.isArray(c.bounds) && c.bounds.length === 4 && c.bounds.every(Number.isFinite));

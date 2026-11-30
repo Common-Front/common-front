@@ -144,6 +144,12 @@ export function sourceKey(ip) {
   return crypto.createHmac('sha256', salt).update(String(ip)).digest('hex').slice(0, 24);
 }
 
+// A stable, keyed id for a Signal subscriber, so we can dedupe and unsubscribe without
+// storing the number in the clear. Keyed by the master key: a leaked database can't be
+// brute-forced back to phone numbers, and destroying the master key shreds the link.
+export const recipientId = (recipient) =>
+  crypto.createHmac('sha256', masterKey()).update(String(recipient)).digest('hex').slice(0, 32);
+
 // ---- TOTP two-factor (RFC 6238, SHA-1, 30 s, 6 digits — what authenticator apps expect) ----
 const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 export function newTotpSecret() {

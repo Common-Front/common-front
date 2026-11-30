@@ -20,9 +20,16 @@ export const config = {
   // ---- Local details --------------------------------------------------------
   // A guide to recording laws where this copy runs. The default covers the US.
   RECORDING_GUIDE_URL: process.env.RECORDING_GUIDE_URL || 'https://www.rcfp.org/reporters-recording-guide/',
-  // Invite link to the community chat (a Signal group link). Leave blank to hide it.
-  COMMUNITY_CHAT_URL: process.env.COMMUNITY_CHAT_URL || '',
-  COMMUNITY_CHAT_NAME: process.env.COMMUNITY_CHAT_NAME || 'Signal group',
+  // Receive-only Signal alerts. SIGNAL_NUMBER is the number people message to subscribe
+  // (shown in the app); leave blank to hide the option. SIGNAL_LINK is an optional signal.me
+  // or username link. No group chats: alerts go out as one-way direct messages.
+  SIGNAL_NUMBER: process.env.SIGNAL_NUMBER || '',
+  SIGNAL_LINK: process.env.SIGNAL_LINK || '',
+  // Path to the signal-cli binary that sends/receives on SIGNAL_NUMBER. Blank = sending and
+  // the inbound subscribe listener are off (the app still shows the number if one is set).
+  SIGNAL_CLI_BIN: process.env.SIGNAL_CLI_BIN || '',
+  // Drop a Signal subscriber this many days after they subscribed unless they re-subscribe.
+  SIGNAL_SUB_RETENTION_DAYS: Number(process.env.SIGNAL_SUB_RETENTION_DAYS || 180),
 
   // ---- Donations (links only; no payment data ever touches this server) -------
   // Leave blank to hide an option. Set these in /etc/common-front/env.

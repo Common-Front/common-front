@@ -12,6 +12,7 @@
 | Malicious operator fork | Secret data collection | AGPL obliges published source for hosted modifications; CSP; transparency endpoint | Users must trust the operator to run what they publish. Reproducible builds and attestation are future work. |
 | Third-party observers (tile host, push service) | Usage inference | No third-party assets; tiles optional and self-hostable; payload-less push | Push services see timing and that a device uses the app |
 | Spam / DoS | Exhaust review capacity | PoW, per-connection limits on every public write and lookup, body size limits, magic-byte checks | Needs a reverse proxy with rate limiting in production |
+| Seizure of the Signal subscriber list | Identify everyone who wants ICE/police alerts | Receive-only (no group, so subscribers never see each other); numbers stored encrypted under the master key and keyed by an HMAC, so a DB leak without the key can't be brute-forced back to numbers; crypto-shredded with the key; short retention; subscribers reach the number over Signal's own E2E channel, so no web form transmits a number | While the master key is present, the list is decryptable; Signal itself learns who messages the number. Keep the key off the data host |
 
 ## Not yet implemented (contributions welcome)
 
