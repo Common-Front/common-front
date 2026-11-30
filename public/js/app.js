@@ -312,12 +312,6 @@ function viewLive(pane) {
         <span class="muted small">${t('live.or.tap')}</span>
       </div>
       <div id="push-card" class="pushbox"></div>
-      ${META.signal && META.signal.number ? `<div class="pushbox">
-        <strong>${t('sig.h')}</strong>
-        <p class="muted">${t('sig.p')}</p>
-        <p>${t('sig.how', { _num: `<a href="${esc(META.signal.link || `https://signal.me/#p/${META.signal.number}`)}" target="_blank" rel="noopener noreferrer">${esc(META.signal.number)}</a>` })}</p>
-        <p class="small muted">${t('sig.rec')}</p>
-      </div>` : ''}
     </div>
     <p class="small muted">${t('live.safety')}</p>`;
 

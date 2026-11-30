@@ -15,6 +15,16 @@ Reports name an **agency** or an **organized group** from lists the operator mai
 - At least two administrators per deployment, so legal holds and appeals stay independent.
 - Accounts are disabled (`cli.js disable-reviewer`) on departure; sessions end immediately.
 
+## Continuity & succession
+
+The project must not depend on one person. Keep **at least two administrators** with independent
+server access, and hold the **master key** with two trusted people, offline and never on the data
+host, so no single departure, detention, or seizure locks everyone out or exposes the data. The
+full plan — access inventory, key custody, a rapid-response procedure if an admin is detained, the
+DMV legal contacts to line up in advance, and a single-points-of-failure hardening checklist — is
+in [`CONTINUITY.md`](CONTINUITY.md). Review it quarterly and whenever someone with access joins or
+leaves.
+
 ## Transparency
 
 Publish at least quarterly (`node server/cli.js transparency-report` drafts it for you):
