@@ -7,6 +7,7 @@ const app = document.getElementById('app');
 const api = (path, opts = {}) => baseApi(path, { ...opts, headers: { 'X-Common-Front': '1', ...(opts.headers || {}) } });
 let META, Q;
 const FIELDS = { time: 'Time', area: 'Area', size: 'Number of people', activity: 'What happened', unit: 'Who', equipment: 'Equipment', direction: 'Direction' };
+const REASON = { ai: 'flagged: possible AI', inaccurate: 'factually wrong', identifies: 'identifies a private individual', other: 'other' };
 const catLabel = (id) => META.categories.find((c) => c.id === id)?.label || id;
 const subjLabel = (u) => u.kind === 'agency' ? META.subjects.agencies.find((a) => a.id === u.subjectId)?.label : u.kind === 'group' ? (META.subjects.groups.find((g) => g.id === u.subjectId)?.label || 'Unlisted group') : 'Unidentified';
 
@@ -247,16 +248,16 @@ function viewAppeals() {
   app.innerHTML = `<h1>Disputes and appeals</h1>
     <p class="muted">You can only resolve requests about work you weren't involved in. Write resolutions as if the requester will read them, because they may.</p>
     ${Q.appeals.length ? Q.appeals.map((a) => `<form class="card" data-appeal="${a.id}">
-      <strong>${a.kind === 'dispute' ? 'Dispute of a published summary' : 'Reporter appeal'}</strong>
+      <strong>${a.kind === 'dispute' ? 'Dispute of a published summary' : 'Reporter appeal'}</strong>${a.kind === 'dispute' ? ` <span class="status ${a.reason === 'ai' ? 'disputed' : 'unconfirmed'}">${esc(REASON[a.reason] || 'other')}</span>` : ''}
       <p class="muted small">${esc(a.createdAt.slice(0, 16).replace('T', ' '))} · ${a.summaryId ? `summary ${esc(a.summaryId.slice(0, 6))}` : `<a href="#queue/${esc(a.reportId)}">report ${esc(a.reportId.slice(0, 6))}</a>`}${a.contact ? ' · contact provided' : ''}</p>
       <div class="redaction-preview">${esc(a.text)}</div>
       <div class="choices" style="margin-top:8px"><label><input type="radio" name="o" value="upheld"> Uphold</label><label><input type="radio" name="o" value="denied"> Deny</label></div>
       <label>Resolution (explain your reasoning)</label><textarea name="res"></textarea>
-      ${a.kind === 'dispute' ? '<label>Public correction text (if upheld)</label><input type="text" name="corr" maxlength="600">' : ''}
+      ${a.kind === 'dispute' ? '<label>Public correction text (if upheld)</label><input type="text" name="corr" maxlength="600"><label class="check"><input type="checkbox" name="closeai"> Remove the public "possible AI" flag option from this summary (stops re-flagging after your decision)</label>' : ''}
       <button class="btn">Resolve</button></form>`).join('') : '<p class="muted">Nothing open.</p>'}`;
   app.querySelectorAll('[data-appeal]').forEach((f) => f.onsubmit = (e) => {
     e.preventDefault();
-    act(`/api/review/appeals/${f.dataset.appeal}/resolve`, { outcome: f.querySelector('input[name=o]:checked')?.value, resolution: f.res.value, correctionText: f.corr?.value }, 'Resolved');
+    act(`/api/review/appeals/${f.dataset.appeal}/resolve`, { outcome: f.querySelector('input[name=o]:checked')?.value, resolution: f.res.value, correctionText: f.corr?.value, closeAiFlag: f.closeai?.checked }, 'Resolved');
   });
 }
 

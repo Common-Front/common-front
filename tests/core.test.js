@@ -138,6 +138,32 @@ test('disputes are resolved by an uninvolved reviewer and leave a public correct
   assert.equal(sum.corrections.length, 1);
 });
 
+test('public AI flag is a private reason; a reviewer can revoke the option after deciding', () => {
+  const s = freshStore();
+  const { report } = D.createReport(s, input());
+  D.claimReport(s, alice, report, { conflictDeclaration: true });
+  D.addEvidence(s, report, { mime: 'image/png', buf: Buffer.from('89504e470d0a1a0a00', 'hex') });
+  D.decide(s, alice, report, { decision: 'verify', basis: 'evidence', fieldVerification: { activity: true } });
+  const sum = D.draftSummary(s, alice, { reportIds: [report.id], areaLabel: 'Lower Manhattan', summaryText: 'Federal agents detained one person outside a public building in the afternoon.' });
+  D.approveSummary(s, carol, sum);
+
+  // The public can flag it as possible AI. The reason rides on the appeal, never on the public summary.
+  const a = D.openAppeal(s, { kind: 'dispute', summaryId: sum.id, text: 'The hands and lighting look AI-generated to me.', reason: 'ai' });
+  assert.equal(a.reason, 'ai');
+  assert.equal(D.publicSummary(sum).aiFlagOpen, true);
+  assert.equal(D.publicSummary(sum).reason, undefined);
+
+  // An uninvolved reviewer decides and revokes the public AI-flag option — independent of outcome.
+  D.resolveAppeal(s, bob, a, { outcome: 'denied', resolution: 'Checked the source evidence; it is a genuine photo.', closeAiFlag: true });
+  assert.equal(sum.aiFlagOpen, false);
+  assert.equal(D.publicSummary(sum).aiFlagOpen, false);
+
+  // Re-flagging as AI is now refused, but other dispute reasons still work.
+  assert.throws(() => D.openAppeal(s, { kind: 'dispute', summaryId: sum.id, text: 'I still say it is fake and AI-made.', reason: 'ai' }), /AI flagging is closed/);
+  const b = D.openAppeal(s, { kind: 'dispute', summaryId: sum.id, text: 'The area name is wrong; it was one block north of there.', reason: 'inaccurate' });
+  assert.equal(b.reason, 'inaccurate');
+});
+
 test('reporter appeal of a rejection goes to a different reviewer', () => {
   const s = freshStore();
   const { report } = D.createReport(s, input());

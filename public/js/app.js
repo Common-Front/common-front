@@ -56,10 +56,10 @@ function setupQuickExit() {
 const ROUTES = {
   '': viewHome, alerts: quickAlerts, help: viewHelp, map: viewMap, live: () => viewMap('now'), record: () => viewMap('record'), summary: viewSummary,
   report: viewReport, status: viewStatus, join: viewJoin, volunteer: () => viewJoin('volunteer'), support: () => viewJoin('donate'),
-  about: viewAbout, terms: viewTerms, install: viewInstall,
+  about: viewAbout, terms: viewTerms, install: viewInstall, how: viewHow,
 };
 // Which of the four main places each screen belongs to.
-const SECTION = { help: '-', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', install: 'join' };
+const SECTION = { help: '-', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', install: 'join', how: '-' };
 // Navigate without pushing a new history entry, so the app stays a single entry
 // and Quick Exit (which replaces it with a decoy) can't be walked back into.
 function go(hash) { if (hash && hash !== location.hash) history.replaceState(null, '', hash); route(); }
@@ -233,6 +233,7 @@ function renderHome() {
         <a class="btn go" href="#/report">${t('home.cta.report')}</a>
         <a class="btn secondary" href="#/alerts">${t('home.cta.alerts')}</a>
       </div>
+      <p class="helplink"><a href="#/how">${t('how.link')}</a></p>
       <p class="helplink"><a href="#/help">${t('help.link')}</a></p>
       ${isInstalled() ? '' : `<p class="helplink"><a href="#/install">${t('install.link')}</a></p>`}
       ${nums.length ? `<p class="pulse">${nums.join(' · ')}</p>` : ''}
@@ -378,7 +379,7 @@ function viewLive(pane) {
       const { staffed } = await api('/api/alerts/staffing');
       el.innerHTML = staffed
         ? `<span class="status verified">${t('live.staffed')}</span> ${t('live.staffed.sub')}`
-        : `<span class="status unconfirmed">${t('live.unstaffed')}</span> ${t('live.unstaffed.sub', { n: META.alerts.minReports })}`;
+        : `<span class="status unconfirmed">${t('live.unstaffed')}</span> ${t('live.unstaffed.sub')}`;
     } catch { el.textContent = ''; }
   };
   const st = setInterval(staffing, 60e3); staffing();
@@ -504,7 +505,8 @@ function viewReport() {
     app.innerHTML = `<h1>${t('r.h1')}</h1>
       <div class="steps" aria-hidden="true">${STEPS.map((_, i) => `<span class="${i <= st.step ? 'on' : ''}"></span>`).join('')}</div>
       <p class="muted">${t('r.step', { n: st.step + 1, total: STEPS.length, name: STEPS[st.step] })}</p>
-      ${st.step === 0 ? `<p class="small">${t('r.already')} <a href="#/status">${t('r.already.link')}</a></p>` : ''}
+      ${st.step === 0 ? `<p class="small"><a href="#/how">${t('how.cta')}</a></p>
+      <p class="small">${t('r.already')} <a href="#/status">${t('r.already.link')}</a></p>` : ''}
       <form id="f" novalidate>${inner}<p class="error" id="err" role="alert"></p>
         <div class="row" style="margin-top:12px">
           ${st.step > 0 ? `<button type="button" class="btn secondary" id="back">${t('r.back')}</button>` : ''}
@@ -829,7 +831,14 @@ async function viewSummary(id) {
     ${s.corrections.length ? `<ul>${s.corrections.map((c) => `<li><strong>${esc(c.at.slice(0, 10))}</strong> <span lang="en">${esc(c.text)}</span></li>`).join('')}</ul>` : `<p class="muted">${t('sum.log.none')}</p>`}
     <h2>${t('sum.wrong')}</h2>
     <p>${t('sum.wrong.p')}</p>
-    <form id="df"><label for="dt">${t('sum.wrong.q')}</label><textarea id="dt" maxlength="2000"></textarea>
+    <form id="df"><label for="dr">${t('sum.r.label')}</label>
+      <select id="dr">
+        <option value="inaccurate">${t('sum.r.inaccurate')}</option>
+        <option value="identifies">${t('sum.r.identifies')}</option>
+        ${s.aiFlagOpen ? `<option value="ai">${t('sum.r.ai')}</option>` : ''}
+        <option value="other" selected>${t('sum.r.other')}</option>
+      </select>
+      <label for="dt">${t('sum.wrong.q')}</label><textarea id="dt" maxlength="2000"></textarea>
       <label for="dc">${t('sum.contact')} <span class="hint">${t('sum.contact.hint')}</span></label><input type="text" id="dc" maxlength="200">
       <p class="error" id="derr"></p><button class="btn">${t('sum.send')}</button></form>`;
   document.getElementById('df').onsubmit = async (e) => {
@@ -837,7 +846,7 @@ async function viewSummary(id) {
     const btn = e.target.querySelector('button'); btn.disabled = true;
     try {
       const pow = await solvePow();
-      await api(`/api/summaries/${encodeURIComponent(s.id)}/dispute`, { method: 'POST', body: { text: document.getElementById('dt').value, contact: document.getElementById('dc').value || undefined, pow } });
+      await api(`/api/summaries/${encodeURIComponent(s.id)}/dispute`, { method: 'POST', body: { text: document.getElementById('dt').value, contact: document.getElementById('dc').value || undefined, reason: document.getElementById('dr').value, pow } });
       toast(tt('sum.thanks')); viewSummary(id);
     } catch (ex) { document.getElementById('derr').textContent = ex.message; btn.disabled = false; }
   };
@@ -895,6 +904,26 @@ async function viewStatus() {
       } catch (ex) { toast(ex.message); }
     };
   }
+}
+
+// ------------------------------------------------------------------------------- How it works
+function viewHow() {
+  app.innerHTML = `<h1>${t('how.h1')}</h1>
+    <p class="lede">${t('how.lede')}</p>
+    <ol class="how">
+      <li><strong>${t('how.s1.h')}</strong> ${t('how.s1.p')}</li>
+      <li><strong>${t('how.s2.h')}</strong> ${t('how.s2.p')}</li>
+      <li><strong>${t('how.s3.h')}</strong> ${t('how.s3.p')}</li>
+      <li><strong>${t('how.s4.h')}</strong> ${t('how.s4.p')}</li>
+      <li><strong>${t('how.s5.h')}</strong> ${t('how.s5.p', { h: META.policy.publishDelayHours })}</li>
+    </ol>
+    <div class="card"><h2>${t('how.trust.h')}</h2><p>${t('how.trust.p')}</p></div>
+    <div class="card"><h2>${t('how.safe.h')}</h2><p>${t('how.safe.p')}</p></div>
+    <div class="cta">
+      <a class="btn go" href="#/report">${t('home.cta.report')}</a>
+      <a class="btn secondary" href="#/alerts">${t('home.cta.alerts')}</a>
+    </div>
+    ${translationNote()}`;
 }
 
 // ------------------------------------------------------------------------------- About
@@ -963,7 +992,7 @@ async function viewAbout() {
     ${lang() === 'en' ? '' : `<p>${t('about.summary', { size: dist(5) })}</p>${translationNote()}`}
     <div lang="en" dir="ltr">
     <h2>Two channels, on purpose</h2>
-    <p><strong>Live alerts</strong> tell people that something is reported in a broad area right now, so they can stay away or stay safe. An alert names the agency or group, the kind of activity, roughly how many people, and an area about ${esc(dist(5))} across. It never includes direction of travel, vehicles, descriptions, photos or anyone's identity. It goes out when ${META.alerts.minReports} independent firsthand reports agree within ${META.alerts.windowMinutes} minutes, or when an on-duty reviewer screens a single report. Every alert says <span class="status unconfirmed">Unconfirmed</span> until a reviewer verifies it. Reviewers can retract alerts, and retractions are pushed too. Alerts vanish after ${META.alerts.ttlMinutes / 60} hours and are deleted a day later.</p>
+    <p><strong>Live alerts</strong> tell people that something is reported in a broad area right now, so they can stay away or stay safe. An alert names the agency or group, the kind of activity, roughly how many people, and an area about ${esc(dist(5))} across. It never includes direction of travel, vehicles, descriptions, photos or anyone's identity. It goes out when enough independent firsthand reports agree, or when an on-duty reviewer screens a report. Every alert says <span class="status unconfirmed">Unconfirmed</span> until a reviewer verifies it. Reviewers can retract alerts, and retractions are pushed too. Alerts vanish after ${META.alerts.ttlMinutes / 60} hours and are deleted a day later.</p>
     <p><strong>The public record</strong> is slower and more careful: verified summaries written by a reviewer, approved by a second reviewer, published at least ${META.policy.publishDelayHours} hours after the incident.</p>
 
     <h2>What Common Front will not do</h2>

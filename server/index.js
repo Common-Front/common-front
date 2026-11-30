@@ -259,7 +259,7 @@ export function createServer(store = openStore()) {
     limit(req, 'dispute');
     const b = await json(req);
     if (!verifyPow(b.pow?.challenge, b.pow?.nonce)) throw new D.RuleError('Anti-spam check failed', 429);
-    D.openAppeal(store, { kind: 'dispute', summaryId: p.id, text: b.text, contact: b.contact }); store.save();
+    D.openAppeal(store, { kind: 'dispute', summaryId: p.id, text: b.text, contact: b.contact, reason: b.reason }); store.save();
     return { ok: true };
   });
   on('POST', '/api/volunteer', async (req) => {

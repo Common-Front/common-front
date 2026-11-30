@@ -417,6 +417,7 @@ export function draftSummary(store, reviewer, { reportIds, areaLabel, summaryTex
     publishedAt: null,
     corrections: [],
     disputed: false,
+    aiFlagOpen: true, // may the public flag this summary as possible AI? reviewers can revoke after a decision.
     createdAt: iso(now()),
   };
   store.data.summaries[s.id] = s;
@@ -476,13 +477,18 @@ export function withdrawSummary(store, reviewer, summary, reason) {
 // =====================================================================================
 
 /** kind: 'dispute' (anyone, on a published summary) | 'appeal' (reporter, on a decision) */
-export function openAppeal(store, { kind, summaryId, reportId, text, contact }) {
+const DISPUTE_REASONS = ['ai', 'inaccurate', 'identifies', 'other'];
+export function openAppeal(store, { kind, summaryId, reportId, text, contact, reason }) {
   must(['dispute', 'appeal'].includes(kind), 'Unknown request');
   const t = scrub(String(text || '').slice(0, 2000));
   must(t.text.length >= 20, 'Explain what is wrong in at least a sentence');
+  // Disputes carry a private reason code, seen only by reviewers — never a public badge or count.
+  const why = kind === 'dispute' ? (DISPUTE_REASONS.includes(reason) ? reason : 'other') : null;
   if (kind === 'dispute') {
     const s = store.data.summaries[summaryId];
     must(s && s.status === 'published', 'Summary not found', 404);
+    // Once reviewers close AI flagging on a summary, the public can no longer flag it as AI.
+    must(why !== 'ai' || s.aiFlagOpen !== false, 'AI flagging is closed for this summary', 409);
     s.disputed = true;
   } else {
     const r = store.data.reports[reportId];
@@ -492,7 +498,7 @@ export function openAppeal(store, { kind, summaryId, reportId, text, contact }) 
   }
   const a = {
     id: randomId(), kind, summaryId: summaryId || null, reportId: reportId || null,
-    text: t.text, contact: contact ? encryptSmall(String(contact).slice(0, 200)) : null,
+    text: t.text, reason: why, contact: contact ? encryptSmall(String(contact).slice(0, 200)) : null,
     status: 'open', createdAt: iso(now()), resolvedAt: null, resolvedBy: null, resolution: null,
   };
   store.data.appeals[a.id] = a;
@@ -505,7 +511,7 @@ export function openAppeal(store, { kind, summaryId, reportId, text, contact }) 
  * Independent resolution: the resolver must not have drafted, approved, or verified
  * anything they are judging.
  */
-export function resolveAppeal(store, reviewer, appeal, { outcome, resolution, correctionText }) {
+export function resolveAppeal(store, reviewer, appeal, { outcome, resolution, correctionText, closeAiFlag }) {
   must(appeal.status === 'open', 'Already resolved');
   must(['upheld', 'denied'].includes(outcome), 'Unknown outcome');
   must(typeof resolution === 'string' && resolution.length >= 10, 'Explain the outcome');
@@ -521,6 +527,9 @@ export function resolveAppeal(store, reviewer, appeal, { outcome, resolution, co
     }
     const others = Object.values(store.data.appeals).some((x) => x.id !== appeal.id && x.summaryId === s.id && x.status === 'open');
     s.disputed = others;
+    // A reviewer who has made a decision can revoke the public's "flag as AI" option for this
+    // summary, so it can't be re-flagged to manufacture doubt. Independent of upheld/denied.
+    if (closeAiFlag && s.aiFlagOpen !== false) { s.aiFlagOpen = false; store.audit(reviewer.username, 'summary.aiflag.close', s.id); }
   } else {
     const r = store.data.reports[appeal.reportId];
     must(r, 'Report no longer exists');
@@ -637,6 +646,7 @@ export function publicSummary(s) {
     category: s.category, size: s.size, equipment: s.equipment, direction: s.direction,
     summaryText: s.summaryText, verifiedFields: s.verifiedFields, corroboration: s.corroboration,
     images: config.PUBLISH_IMAGES ? s.images.length : 0, status: s.status, corrections: s.corrections, disputed: s.disputed,
+    aiFlagOpen: s.aiFlagOpen !== false,
     publishedAt: s.publishAfter,
   };
 }
