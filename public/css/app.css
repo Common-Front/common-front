@@ -99,6 +99,8 @@ main { flex: 1; width: 100%; max-width: 860px; margin: 0 auto; padding: 22px 16p
 .pad { padding: 16px; }
 .foot { display: flex; flex-wrap: wrap; gap: 6px 24px; justify-content: space-between; padding: 16px; font-size: 13px; color: var(--muted); border-top: 2px solid var(--line); }
 .foot a { color: var(--ink); }
+.foot-translate a { color: var(--action); font-weight: 600; text-decoration: none; }
+.foot-translate a:hover { text-decoration: underline; }
 
 /* --- type ----------------------------------------------------------------- */
 h1, .display { font: 400 clamp(36px, 8vw, 52px)/.98 var(--display); color: var(--ink); letter-spacing: .005em; margin: 4px 0 12px;

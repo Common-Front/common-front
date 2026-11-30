@@ -2,18 +2,13 @@
 // Minimal translation layer. English is built in; other languages load from /i18n/<code>.json.
 import EN from '/i18n/en.js';
 
+// Only fully translated, reviewed languages are offered. Partial translations (zh, ko, vi,
+// ar, am, tl, ur, ru) are held back until complete — we need translator volunteers to finish
+// them; their JSON files remain in the repo for contributors. See docs/TRANSLATING.md.
 export const LANGS = [
   { code: 'en', name: 'English' },
   { code: 'es', name: 'Español' },
-  { code: 'zh', name: '中文（简体）' },
-  { code: 'ko', name: '한국어' },
-  { code: 'vi', name: 'Tiếng Việt' },
   { code: 'fr', name: 'Français' },
-  { code: 'ar', name: 'العربية', dir: 'rtl' },
-  { code: 'am', name: 'አማርኛ' },
-  { code: 'tl', name: 'Tagalog' },
-  { code: 'ur', name: 'اردو', dir: 'rtl' },
-  { code: 'ru', name: 'Русский' },
 ];
 
 const escape = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -5,6 +5,7 @@
 export default { "nav.report": "+ Report",
   'exit': 'Exit', 'exit.title': 'Quick exit: clears this app\'s data on this device and leaves (Esc ×3)', "foot.code": "Source code", 'foot.terms': 'Terms',
   "foot.danger": "In danger? Get to safety and alert your people. Common Front can't send help — it's not an emergency service.",
+  "foot.translate": "Don't see your language? We only ship languages a human has fully checked. We need translator volunteers — help us add yours.",
   'area.name': 'the Washington–Baltimore region (Hagerstown and Frederick to Baltimore, DC and Northern Virginia)',
   'loading': 'Loading…', 'load.fail': 'Couldn\'t load Common Front: {msg}',
   'translation.note': 'Translated automatically and still being checked by native speakers. If something is unclear, the English version is authoritative.',
