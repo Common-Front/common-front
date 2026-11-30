@@ -31,6 +31,12 @@ exposes everything in retention. So:
 - Document who holds it. Rotate holders when someone leaves.
 - A seizure of the data host without the key yields only crypto-shredded ciphertext — keep it
   that way.
+- **Keep it off the data host's disk.** If `MASTER_KEY_HEX` lives in `/etc/common-front/env`, a
+  disk image or a live seizure decrypts everything still within the retention window. Supply it at
+  boot instead — `systemd-creds` backed by a TPM, or `sudo systemctl set-environment
+  MASTER_KEY_HEX=… && sudo systemctl restart common-front` after each reboot (see `DEPLOY.md`).
+  Trade-off: after a reboot the app can't open evidence until you re-supply the key. That is the
+  single highest-impact hardening step for a seizure scenario.
 
 ## 2. Second administrator (do this first)
 
@@ -68,24 +74,41 @@ The DMV has a dense civil-rights and immigration legal community. Organize it in
 response fires in the first hour instead of being improvised. Establish contact and get on their
 radar now:
 
-- [ ] **National Lawyers Guild – DC/MD** (legal observers, mass defense): `<contact>`
-- [ ] **CASA** (DMV immigrant-rights rapid response): `<contact>`
-- [ ] **ACLU of Maryland**: `<contact>`
-- [ ] **A named attorney** (immigration / civil-rights / digital-rights) who will pick up the
+- [ ] **National Lawyers Guild — Maryland** (your own arrest/detention; MD-barred lawyers, jail
+      support — this is the right chapter for a Montgomery County arrest): maryland@nlg.org ·
+      (443) 842-4170 · nlgmaryland.org. Legal-observer / support requests by voice or text:
+      (410) 304-6343. The Guild does not charge.
+- [ ] **National Lawyers Guild — DC** (DMV ICE line and DC-side support): dcmassdefense@gmail.com ·
+      DC legal-support hotline (202) 850-0010 · report ICE activity (text or call) (202) 335-1183.
+- [ ] **EFF — Electronic Frontier Foundation** (the app itself: platform-takedown pressure, First
+      Amendment, developer defense; free, with a pro-bono cooperating-attorney network):
+      info@eff.org · Signal +1-510-243-8020.
+- [ ] **ACLU of Maryland** (civil liberties, First Amendment): aclu-md.org — submit a request for
+      legal help through the site.
+- [ ] **FIRE** (free First Amendment representation if a platform is pressured to pull the app):
+      thefire.org — submit a case.
+- [ ] **CASA** (DMV immigrant-rights rapid response): raid tipline 1-888-214-6016.
+- [ ] **A named attorney** (civil-rights / digital-rights / immigration) who will pick up the
       phone for you specifically: `<name, number>`
 - [ ] Write a one-page "if I'm detained" card: who calls whom, in what order, and what to say.
-      Give a copy to the second admin and one trusted contact.
+      Give a copy to the second admin and your support team (family/friends who would make the
+      calls on your behalf).
 
 ## 5. Single-points-of-failure hardening checklist
 
 - [ ] **Second administrator** enrolled (section 2).
 - [ ] **Master key** held by two people, offline, off the data host (section 1).
-- [ ] **Njalla auto-renew ON** before the **Dec 7** renewal — a lapsed domain/VPS takes the whole
-      service down.
+- [ ] **Njalla domain/VPS renewal** — paid through **Jan 7, 2027**. Confirm auto-renew is on (card
+      on file) or renew manually before then; a lapsed domain/VPS takes the whole service down.
+      (A reminder is set for Dec 26.)
 - [ ] **Rate-limiting reverse proxy + headroom** in front of the box: the single small VPS
       (3 cores / 4.5 GB / no swap) is weakest under exactly the surge or DoS that a real crackdown
       brings. Add a proxy with rate limiting, and add swap.
-- [ ] **Backups tested** — confirm you can actually restore `data/` and `vapid.json` elsewhere.
+- [ ] **Backups tested** — at least once, actually restore to a clean machine and confirm the app
+      comes up: copy `data/` (the SQLite store and encrypted evidence) and `data/vapid.json` across,
+      supply the same `MASTER_KEY_HEX`, run `deploy/setup.sh`, then verify a report opens and a test
+      alert sends. A backup you have never restored is a guess, not a backup.
+- [ ] **Master key off the data host** (section 1) — supplied at boot, not stored in the env file.
 - [ ] **Legal contacts lined up** (section 4).
 
 ## 6. Review cadence

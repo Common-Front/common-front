@@ -172,7 +172,7 @@
  "r.size": "Cuántas personas",
  "r.what": "Qué pasó",
  "r.desc": "Describa lo que vio y oyó",
- "r.desc.hint": "Hechos, en orden. No incluya nombres, placas, números de placa policial, direcciones ni la apariencia de nadie. Los quitamos, como se ve abajo.",
+ "r.desc.hint": "Hechos, en orden. No se incluya a usted mismo: no ponga nada que lo señale, como desde dónde observaba. Y no incluya nombres, placas, números de placa policial, direcciones ni la apariencia de nadie; eso lo quitamos, como se ve abajo.",
  "r.equip": "Equipo visto",
  "r.vehicles": "Vehículos",
  "r.vehicles.hint": "Solo la cantidad. No anote placas.",

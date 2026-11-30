@@ -172,7 +172,7 @@
  "r.size": "Combien de personnes",
  "r.what": "Ce qui s'est passé",
  "r.desc": "Décrivez ce que vous avez vu et entendu",
- "r.desc.hint": "Des faits, dans l'ordre. N'indiquez ni noms, ni plaques, ni matricules, ni adresses, ni l'apparence de quiconque. Nous les retirons, comme ci-dessous.",
+ "r.desc.hint": "Des faits, dans l'ordre. Ne vous mettez pas en cause : n'indiquez rien qui pointe vers vous, comme l'endroit d'où vous observiez. Et n'indiquez ni noms, ni plaques, ni matricules, ni adresses, ni l'apparence de quiconque ; nous les retirons, comme ci-dessous.",
  "r.equip": "Équipement vu",
  "r.vehicles": "Véhicules",
  "r.vehicles.hint": "Le nombre seulement. Ne notez pas les plaques.",
