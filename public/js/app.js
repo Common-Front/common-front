@@ -56,10 +56,10 @@ function setupQuickExit() {
 const ROUTES = {
   '': viewHome, alerts: quickAlerts, help: viewHelp, map: viewMap, live: () => viewMap('now'), record: () => viewMap('record'), summary: viewSummary,
   report: viewReport, status: viewStatus, join: viewJoin, volunteer: () => viewJoin('volunteer'), support: () => viewJoin('donate'),
-  about: viewAbout, terms: viewTerms, install: viewInstall, how: viewHow,
+  about: viewAbout, terms: viewTerms, install: viewInstall, how: viewHow, kyr: viewKyr,
 };
 // Which of the four main places each screen belongs to.
-const SECTION = { help: '-', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', install: 'join', how: '-' };
+const SECTION = { help: '-', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', install: 'join', how: '-', kyr: '-' };
 // Navigate without pushing a new history entry, so the app stays a single entry
 // and Quick Exit (which replaces it with a decoy) can't be walked back into.
 function go(hash) { if (hash && hash !== location.hash) history.replaceState(null, '', hash); route(); }
@@ -234,6 +234,7 @@ function renderHome() {
         <a class="btn secondary" href="#/alerts">${t('home.cta.alerts')}</a>
       </div>
       <p class="helplink"><a href="#/how">${t('how.link')}</a></p>
+      <p class="helplink"><a href="#/kyr">${t('kyr.link')}</a></p>
       <p class="helplink"><a href="#/help">${t('help.link')}</a></p>
       ${isInstalled() ? '' : `<p class="helplink"><a href="#/install">${t('install.link')}</a></p>`}
       ${nums.length ? `<p class="pulse">${nums.join(' · ')}</p>` : ''}
@@ -917,6 +918,42 @@ function viewHow() {
       <a class="btn go" href="#/report">${t('home.cta.report')}</a>
       <a class="btn secondary" href="#/alerts">${t('home.cta.alerts')}</a>
     </div>
+    ${translationNote()}`;
+}
+
+// ------------------------------------------------------------------------------- Know your rights
+function viewKyr() {
+  app.innerHTML = `<h1>${t('kyr.h1')}</h1>
+    <p class="lede">${t('kyr.lede')}</p>
+    <div class="notice safety">${t('kyr.legal')}</div>
+    <h2>${t('kyr.s1.h')}</h2>
+    <ol class="how">
+      <li><strong>${t('kyr.s1.a.h')}</strong> ${t('kyr.s1.a.p')}</li>
+      <li><strong>${t('kyr.s1.b.h')}</strong> ${t('kyr.s1.b.p')}</li>
+      <li><strong>${t('kyr.s1.c.h')}</strong> ${t('kyr.s1.c.p')}</li>
+      <li><strong>${t('kyr.s1.d.h')}</strong> ${t('kyr.s1.d.p')}</li>
+      <li><strong>${t('kyr.s1.e.h')}</strong> ${t('kyr.s1.e.p')}</li>
+    </ol>
+    <h2>${t('kyr.s2.h')}</h2>
+    <ul>
+      <li>${t('kyr.s2.a')}</li>
+      <li>${t('kyr.s2.b')}</li>
+      <li>${t('kyr.s2.c')}</li>
+    </ul>
+    <h2>${t('kyr.s3.h')}</h2>
+    <ul>
+      <li>${t('kyr.s3.a')}</li>
+      <li>${t('kyr.s3.b')}</li>
+      <li>${t('kyr.s3.c')}</li>
+    </ul>
+    <div class="card">
+      <h2>${t('kyr.help.h')}</h2>
+      <p><strong>${t('kyr.help.casa')}:</strong> <a href="tel:+18882146016">1-888-214-6016</a></p>
+      <p><strong>${t('kyr.help.amica')}:</strong> <a href="tel:+12023313329">202-331-3329</a></p>
+      <p><strong>${t('kyr.help.aclu')}:</strong> <a href="https://www.aclu-md.org" rel="noreferrer noopener">aclu-md.org</a></p>
+      <p><strong>${t('kyr.help.211')}:</strong> <a href="tel:211">2-1-1</a></p>
+    </div>
+    <p class="muted small">${t('kyr.area')}</p>
     ${translationNote()}`;
 }
 
