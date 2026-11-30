@@ -51,9 +51,13 @@ rm -rf "$TILE_DIR/tmp" "$TILE_DIR/region.mbtiles"
 # and rebuilds reuse the cached image. The only risk is pulling a changed image after a
 # `docker image prune`. If you want a rebuild to be byte-for-byte reproducible, pin both
 # images to the digests you last built with: `docker inspect --format='{{index .RepoDigests 0}}' <image>`.
+# maxzoom 12 is area-level detail — all this map needs (it only draws coarse geohash cells),
+# and it keeps the tileset small enough that coverage can grow to many states, or nationwide,
+# on a small server. Raising it to 14–15 gives street-level detail at a steep cost in build
+# time, disk and RAM; only do that for a small area. Tile count grows ~4x per zoom level.
 docker run --rm --memory=3g -e JAVA_TOOL_OPTIONS="-Xmx1500m" -v "$TILE_DIR":/data ghcr.io/onthegomap/planetiler:latest \
   --osm-path=/data/region.osm.pbf --output=/data/region.mbtiles \
-  --bounds="$BBOX_W,$BBOX_S,$BBOX_E,$BBOX_N" --maxzoom=15 \
+  --bounds="$BBOX_W,$BBOX_S,$BBOX_E,$BBOX_N" --maxzoom="${TILE_MAXZOOM:-12}" \
   --storage=mmap --nodemap-type=sparsearray --download --force
 
 echo "==> Serving raster tiles on 127.0.0.1:8081 (tileserver-gl)"

@@ -903,6 +903,22 @@ async function viewStatus() {
 
 // ------------------------------------------------------------------------------- How it works
 function viewHow() {
+  const R = META.policy.retention;
+  const area = esc(dist(5));
+  let level = 'plain';
+  try { level = localStorage.getItem('cf-priv') === 'tech' ? 'tech' : 'plain'; } catch {}
+  const privVars = { days: R.rawEvidenceDays };
+  const techDetail = `<ul>
+      <li><strong>No identity, by construction.</strong> Reporting takes no account. A proof-of-work check — not a login or CAPTCHA — throttles spam, so there's no credential to leak, phish or subpoena.</li>
+      <li><strong>Location is coarsened on your device.</strong> Your phone truncates coordinates to a coarse geohash cell (about ${area} across) before anything is sent. The precise point never leaves your device.</li>
+      <li><strong>Two-pass redaction.</strong> Identifiers are scrubbed on your device, then again on the server — so a bug in one pass doesn't leak.</li>
+      <li><strong>Connection addresses are never stored.</strong> Your IP becomes a daily-rotating salted hash, held in memory for rate limits, then gone.</li>
+      <li><strong>Evidence is encrypted per file (AES-256-GCM),</strong> each key wrapped by a master key. Scheduled deletion is crypto-shredding: destroy the key and the file is permanently unrecoverable.</li>
+      <li><strong>Payload-less push (VAPID).</strong> Notifications carry no content; the push service learns only that something happened, never what.</li>
+      <li><strong>Zero dependencies, AGPL-3.0.</strong> Nothing is pulled from npm, so the whole codebase is auditable in one sitting — and anyone running a modified server must publish their changes.</li>
+      <li><strong>Self-hosted map tiles.</strong> Even the map doesn't phone home: no Google or Mapbox request that reveals who's looking where.</li>
+      <li><strong>Public transparency endpoint and append-only audit log.</strong> Counters and open legal holds are public; every reviewer action and every opening of raw evidence is logged, without its content.</li>
+    </ul>`;
   app.innerHTML = `<h1>${t('how.h1')}</h1>
     <p class="lede">${t('how.lede')}</p>
     <ol class="how">
@@ -913,12 +929,61 @@ function viewHow() {
       <li><strong>${t('how.s5.h')}</strong> ${t('how.s5.p', { h: META.policy.publishDelayHours })}</li>
     </ol>
     <div class="card"><h2>${t('how.trust.h')}</h2><p>${t('how.trust.p')}</p></div>
-    <div class="card"><h2>${t('how.safe.h')}</h2><p>${t('how.safe.p')}</p></div>
+    <h2>${t('how.priv.h')}</h2>
+    <div class="seg" role="group" aria-label="${tt('how.priv.h')}">
+      <button data-level="plain">${t('about.priv.plain')}</button>
+      <button data-level="tech">${t('about.priv.tech')}</button>
+    </div>
+    <div id="priv" aria-live="polite"></div>
+    ${lang() === 'en' ? '' : translationNote()}
+    <details><summary>${t('about.full')}</summary>
+    <div lang="en" dir="ltr">
+    <h3>Two channels, on purpose</h3>
+    <p><strong>Live alerts</strong> tell people something is reported in a broad area right now, so they can stay away. An alert names the agency or group, the kind of activity, roughly how many people, and an area about ${esc(dist(5))} across — never direction of travel, vehicles, descriptions, photos or anyone's identity. It goes out when enough independent firsthand reports agree, or when an on-duty reviewer screens one. Every alert reads <span class="status unconfirmed">Unconfirmed</span> until a reviewer verifies it; reviewers can retract, and retractions are pushed too. Alerts vanish after ${META.alerts.ttlMinutes / 60} hours and are deleted a day later.</p>
+    <p><strong>The public record</strong> is slower: verified summaries written by one reviewer, approved by a second, published at least ${META.policy.publishDelayHours} hours after the incident.</p>
+    <h3>The ${verifiedIcon(true)} mark</h3>
+    <p>Sits next to each fact a reviewer could confirm from evidence or independent firsthand reports. Facts without it are marked ${verifiedIcon(false)}.</p>
+    <h3>Review, corrections and appeals</h3>
+    <ul><li>Reviewers declare no personal connection before taking a report.</li>
+      <li>The reviewer who approves a public summary can't be the one who wrote it or verified its sources.</li>
+      <li>With your receipt you can correct, appeal or delete your report any time.</li>
+      <li>Anyone — including people or groups described — can dispute a summary; an uninvolved reviewer decides, and corrections are logged publicly.</li></ul>
+    <h3>Guarding against false reports</h3>
+    <p>Firsthand attestation, a per-device anti-spam check, daily limits per connection, the agencies-or-organized-groups-only rule, independent-source checks before alerts, human review before publication, and a public dispute process. None is perfect — if you think a report is false, dispute it.</p>
+    <h3>Retention</h3>
+    <table><tbody>
+      <tr><td>Raw photos, video, audio</td><td>Deleted after ${R.rawEvidenceDays} days, or ${R.evidenceAfterCloseDays} days after review closes, whichever is first — by destroying the file's key.</td></tr>
+      <tr><td>Reports not published</td><td>${R.unpublishedReportDays} days after closing</td></tr>
+      <tr><td>Source reports behind a published summary</td><td>${R.sourceTextAfterPublishDays} days after publication; the summary remains</td></tr>
+      <tr><td>Live alerts</td><td>Expire after ${META.alerts.ttlMinutes / 60} h; deleted 24 h later</td></tr>
+      <tr><td>Corrections and appeals</td><td>${R.appealsDays} days after resolution</td></tr>
+      <tr><td>Audit log (no content)</td><td>${R.auditDays} days</td></tr>
+      <tr><td>Legal holds</td><td>Two admins, a documented reason, expire within ${R.legalHoldMaxDays} days</td></tr>
+      <tr><td>Your connection address</td><td>Never stored. A daily-rotating scrambled form sits in memory for spam limits.</td></tr>
+    </tbody></table>
+    <h3>Recording rules</h3>
+    <p>One rule everywhere. Photos and silent video of agencies or groups in public are fine. Recordings with sound are accepted only if made <strong>openly in a public place</strong> or <strong>everyone recorded knew</strong>. Hidden recordings of conversations are never accepted — stricter than most local law, so the app needn't track every rule. For the law where you live, see this <a href="${esc(META.recordingGuideUrl)}" rel="noreferrer noopener">recording law guide</a>.</p>
+    <h3>Limits</h3>
+    <ul><li>Not an emergency service — it can't send help.</li>
+      <li>Alerts can be wrong, late, or deliberately false. Don't act on one by going there.</li>
+      <li>Redaction misses things and sometimes removes too much; reviewers check, but mistakes happen.</li>
+      <li>Video and audio are cleaned on the server, so the original travels (encrypted in transit) before cleaning. Only reviewers see them, and they're deleted on schedule.</li>
+      <li>Whoever runs a copy controls their server. Look for an operator who publishes their configuration and transparency numbers.</li></ul>
+    <h3>On this device</h3>
+    <p>Watched areas and any receipts you choose to remember live only here. <strong>Exit</strong> (or Esc three times) erases them, turns off notifications, and leaves.</p>
+    </div></details>
     <div class="cta">
       <a class="btn go" href="#/report">${t('home.cta.report')}</a>
       <a class="btn secondary" href="#/alerts">${t('home.cta.alerts')}</a>
-    </div>
-    ${translationNote()}`;
+    </div>`;
+  const draw = () => {
+    const el = document.getElementById('priv');
+    if (level === 'tech') { el.className = 'priv tech'; el.lang = 'en'; el.dir = 'ltr'; el.innerHTML = techDetail; }
+    else { el.className = 'priv lede'; el.removeAttribute('lang'); el.removeAttribute('dir'); el.innerHTML = t('priv.plain', privVars); }
+    app.querySelectorAll('[data-level]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.level === level)));
+  };
+  app.querySelectorAll('[data-level]').forEach((b) => b.onclick = () => { level = b.dataset.level; try { localStorage.setItem('cf-priv', level); } catch {} draw(); });
+  draw();
 }
 
 // ------------------------------------------------------------------------------- Know your rights
@@ -949,7 +1014,7 @@ function viewKyr() {
     <div class="card">
       <h2>${t('kyr.help.h')}</h2>
       <p><strong>${t('kyr.help.casa')}:</strong> <a href="tel:+18882146016">1-888-214-6016</a></p>
-      <p><strong>${t('kyr.help.amica')}:</strong> <a href="tel:+12023313329">202-331-3329</a></p>
+      <p><strong>${t('kyr.help.amica')}:</strong> <a href="tel:+12023313320">(202) 331-3320</a></p>
       <p><strong>${t('kyr.help.aclu')}:</strong> <a href="https://www.aclu-md.org" rel="noreferrer noopener">aclu-md.org</a></p>
       <p><strong>${t('kyr.help.211')}:</strong> <a href="tel:211">2-1-1</a></p>
     </div>
@@ -960,143 +1025,31 @@ function viewKyr() {
 // ------------------------------------------------------------------------------- About
 async function viewAbout() {
   const tr = await api('/api/transparency').catch(() => null);
-  const R = META.policy.retention;
-  const vars = { days: R.rawEvidenceDays };
-  let level = 'plain';
-  try { level = localStorage.getItem('cf-priv') === 'tech' ? 'tech' : 'plain'; } catch {}
-  const area = esc(dist(5));
-  const opsec = {
-    plain: `
-      <h3>Protecting the people who report</h3>
-      <p>You never make an account. Before anything leaves your phone, it blurs your exact location into a rough area and strips out names, faces, badge numbers, plates and addresses. We never store the address your phone connects from. Notifications arrive empty — the service that delivers them can't read them. And nothing is kept forever: reports, evidence and alerts all delete themselves on a schedule, and you can remove your own report at any time with your receipt.</p>
-      <h3>Nothing hidden</h3>
-      <p>Every line of code that runs this is public. Anyone can read it, run their own copy, or check that it does exactly what we say it does — you don't have to take our word for anything. We also publish our live numbers: how many reports, how much evidence is stored, and any legal holds in force.</p>
-      <h3>A tool a community runs — not a company</h3>
-      <p>Common Front isn't a product sold to you; it's infrastructure a community keeps for itself. Any group can stand up its own copy for its own area. The people who review reports are local volunteers who work in pairs and check each other's work, and anyone affected can dispute or correct what gets published.</p>
-      <h3>Safety through each other</h3>
-      <p>The whole thing rests on one idea: we keep each other safe. The app helps neighbors steer clear of danger and keep a careful, honest record. It never tells you to call the police, and it refuses to become a tool for watching or punishing anyone — it won't track individuals, guess where they're going, or take reports about private people.</p>`,
-    tech: `
-      <h3>Protecting the people who report</h3>
-      <ul>
-        <li><strong>No identity, by construction.</strong> Reporting takes no account. A proof-of-work check — not a login or CAPTCHA — throttles spam, so there's no credential to leak, phish or subpoena.</li>
-        <li><strong>Location is coarsened on the device.</strong> Your phone truncates coordinates to a coarse geohash cell (about ${area} across) before anything is sent. The precise point is used locally, then discarded; it never reaches the server.</li>
-        <li><strong>Two-pass redaction.</strong> Identifiers are scrubbed client-side, then scrubbed again server-side — defense in depth, so a bug in one pass doesn't leak.</li>
-        <li><strong>Connection addresses are never persisted.</strong> The IP is reduced to a daily-rotating salted hash held only in memory for rate-limiting; it can't be reversed and it's gone at the next rotation.</li>
-        <li><strong>Evidence is encrypted per file (AES-256-GCM),</strong> each key wrapped by a server master key. Scheduled deletion is <em>crypto-shredding</em>: destroy the file's key and the ciphertext is permanently unrecoverable — no "deleted but still on the disk."</li>
-        <li><strong>Payload-less push (VAPID).</strong> Notifications carry no content; the push service learns only that something happened, never what.</li>
-      </ul>
-      <p class="muted small"><strong>Design decision:</strong> the split into fast, ephemeral area alerts and a slow, verified public record exists so the system never needs to accumulate a precise, person-level movement database. The ability to surveil is itself the liability — so we don't build it.</p>
-      <h3>Nothing hidden</h3>
-      <ul>
-        <li><strong>AGPL-3.0 and a public repository.</strong> Anyone who runs a modified server is obliged to publish their modifications — transparency enforced by the license, not merely promised.</li>
-        <li><strong>Zero third-party dependencies.</strong> Nothing is pulled from npm. The whole codebase is auditable in one sitting, and there's no supply chain to compromise and no hidden code fetched at build or run time.</li>
-        <li><strong>Self-hosted map tiles.</strong> Even the map doesn't phone home — no Google or Mapbox request that would reveal who is looking at where.</li>
-        <li><strong>Public transparency endpoint and an append-only audit log.</strong> Counters, stored-evidence totals and open legal holds are public; every reviewer action and every opening of raw evidence is logged, without its content.</li>
-      </ul>
-      <p class="muted small"><strong>Design decision:</strong> a tiny trust surface. Fewer moving parts and no dependencies mean fewer places for a backdoor, an exploit, or a court order to take hold.</p>
-      <h3>A tool a community runs — not a company</h3>
-      <ul>
-        <li><strong>Self-hostable per area.</strong> Each collective runs its own instance and publishes its own configuration and transparency numbers. There is no central server to seize, subpoena or switch off.</li>
-        <li><strong>Two-person integrity rule.</strong> The reviewer who approves a public summary is never the one who wrote it or verified its sources, and reviewers declare any personal connection before claiming a report.</li>
-        <li><strong>Open disputes.</strong> Anyone — including the people or groups described — can challenge a summary; an uninvolved reviewer decides, and corrections are logged in public.</li>
-        <li><strong>Runs without a vendor.</strong> A small collective operates it from a command line, with volunteer reviewers and recovery codes, and no paid service in the loop.</li>
-      </ul>
-      <p class="muted small"><strong>Movement strategy:</strong> decentralization is the resilience plan. Forkability is insurance against capture — if one operator is compromised or co-opted, the others carry on. And because it installs as a web app, no app store can quietly throttle how it spreads.</p>
-      <h3>Abolitionist by design</h3>
-      <ul>
-        <li><strong>No carceral paths.</strong> There is no emergency-services integration or prompt anywhere, and the copy is audited to avoid language that routes people toward policing.</li>
-        <li><strong>Scope limited to power, not people.</strong> Reports may only concern agencies and organized groups — never private individuals — and secondhand reports are rejected, so the tool can't be turned to vigilantism or doxxing.</li>
-        <li><strong>Refused capabilities.</strong> No tracking of individuals, no movement prediction, no facial identification — left unbuilt not because they're hard, but because building them is the harm.</li>
-      </ul>
-      <p class="muted small"><strong>Design decision and strategy:</strong> we deliberately leave easy, "obvious" features unbuilt when they would turn community defense into surveillance. The infrastructure has to embody the politics, because tools get repurposed — and this one is meant to resist being repurposed into a carceral one.</p>`,
-  };
   app.innerHTML = `<h1>${t('about.h1')}</h1>
-    <h2>${t('about.story.h')}</h2>
     <p class="lede">${t('about.story')}</p>
-    <h2>${t('about.priv.h')}</h2>
-    <div class="seg" role="group" aria-label="${tt('about.priv.h')}">
-      <button data-level="plain">${t('about.priv.plain')}</button>
-      <button data-level="tech">${t('about.priv.tech')}</button>
-    </div>
-    <p id="priv" class="lede" aria-live="polite"></p>
-    <details><summary>${t('about.full')}</summary>
-    ${lang() === 'en' ? '' : `<p>${t('about.summary', { size: dist(5) })}</p>${translationNote()}`}
-    <div lang="en" dir="ltr">
-    <h2>Two channels, on purpose</h2>
-    <p><strong>Live alerts</strong> tell people that something is reported in a broad area right now, so they can stay away or stay safe. An alert names the agency or group, the kind of activity, roughly how many people, and an area about ${esc(dist(5))} across. It never includes direction of travel, vehicles, descriptions, photos or anyone's identity. It goes out when enough independent firsthand reports agree, or when an on-duty reviewer screens a report. Every alert says <span class="status unconfirmed">Unconfirmed</span> until a reviewer verifies it. Reviewers can retract alerts, and retractions are pushed too. Alerts vanish after ${META.alerts.ttlMinutes / 60} hours and are deleted a day later.</p>
-    <p><strong>The public record</strong> is slower and more careful: verified summaries written by a reviewer, approved by a second reviewer, published at least ${META.policy.publishDelayHours} hours after the incident.</p>
 
-    <h2>What Common Front will not do</h2>
-    <ul><li>Track or follow specific people or vehicles, or predict where they will go.</li>
-      <li>Collect faces for identification, license plates, names, badge numbers or addresses. They are removed from text on your device and again on the server.</li>
-      <li>Store your precise location. Your device turns it into a coarse area before anything is sent.</li>
-      <li>Accept secondhand reports, or reports about private individuals.</li></ul>
+    <h2>${t('about.values.h')}</h2>
+    <div class="card"><h3>${t('about.values.solidarity.h')}</h3><p>${t('about.values.solidarity.p')}</p></div>
+    <div class="card"><h3>${t('about.values.safety.h')}</h3><p>${t('about.values.safety.p')}</p></div>
+    <div class="card"><h3>${t('about.values.trust.h')}</h3><p>${t('about.values.trust.p')}</p></div>
 
-    <h2>The ${verifiedIcon(true)} mark</h2>
-    <p>Appears next to each individual fact a reviewer could confirm from evidence or independent firsthand reports. Facts without it are labeled ${verifiedIcon(false)}.</p>
+    <h2>${t('about.vision.h')}</h2>
+    <p>${t('about.vision.community')}</p>
+    <p>${t('about.vision.decentral')}</p>
+    <p>${t('about.vision.abolition')}</p>
+    <p>${t('about.vision.coverage')}</p>
 
-    <h2>Review, corrections and appeals</h2>
-    <ul><li>Reviewers declare they have no personal connection before taking a report.</li>
-      <li>Two-person rule: the reviewer who approves a public summary can't be the one who wrote it or verified its sources.</li>
-      <li>Reporters can add corrections, appeal a decision, or delete their report at any time with their receipt.</li>
-      <li>Anyone, including people or groups described, can dispute a summary. A reviewer who wasn't involved decides, and corrections are logged publicly.</li>
-      <li>Every reviewer action and every opening of raw evidence is logged (without content).</li></ul>
-
-    <h2>Guarding against false or retaliatory reports</h2>
-    <p>Firsthand attestation, a per-device anti-spam check, daily limits per connection, the requirement that reports concern agencies or organized groups, independent-source checks before alerts, human review before publication, and a public dispute process. None of these is perfect. If you think a report is false, dispute it.</p>
-
-    <h2>Retention</h2>
-    <table><tbody>
-      <tr><td>Raw photos, video, audio</td><td>Deleted after ${R.rawEvidenceDays} days, or ${R.evidenceAfterCloseDays} days after review closes, whichever is first. Deletion destroys the file's encryption key.</td></tr>
-      <tr><td>Reports not published</td><td>${R.unpublishedReportDays} days after closing</td></tr>
-      <tr><td>Source reports behind a published summary</td><td>${R.sourceTextAfterPublishDays} days after publication; the summary remains</td></tr>
-      <tr><td>Live alerts</td><td>Expire after ${META.alerts.ttlMinutes / 60} h; deleted 24 h later</td></tr>
-      <tr><td>Correction requests and appeals</td><td>${R.appealsDays} days after resolution</td></tr>
-      <tr><td>Audit log (no content)</td><td>${R.auditDays} days</td></tr>
-      <tr><td>Legal holds</td><td>Need two administrators, a documented reason, and expire within ${R.legalHoldMaxDays} days</td></tr>
-      <tr><td>Your connection address</td><td>Never stored. A daily-rotating scrambled form is kept in memory for spam limits.</td></tr>
-    </tbody></table>
-
-    <h2>Recording rules</h2>
-    <p>Common Front applies one rule everywhere. Photos and silent video of agencies or groups in public are accepted. Recordings with sound are accepted only if they were made <strong>openly in a public place</strong>, or <strong>everyone recorded knew</strong>. Hidden recordings of conversations are never accepted. This is stricter than the law in most places, so the app doesn't need to keep track of every local rule. For the law where you live, see this <a href="${esc(META.recordingGuideUrl)}" rel="noreferrer noopener">recording law guide</a>.</p>
-
-    <h2>Limits</h2>
-    <ul><li>Common Front is not an emergency service and can't send help.</li>
-      <li>Alerts can be wrong, late, or deliberately false. Don't act on one by going there.</li>
-      <li>Automatic redaction misses things and sometimes removes too much; reviewers check, but mistakes happen.</li>
-      <li>Video and audio are cleaned on our server, not on your phone, so the original file does travel (encrypted in transit) before cleaning. Only reviewers see them and they're deleted on schedule.</li>
-      <li>Anyone running a copy of Common Front controls their server. Look for an operator who publishes their configuration and transparency numbers.</li></ul>
-
-    <h2>On this device</h2>
-    <p>Watched areas and any receipts you choose to remember are stored only here. <strong>Exit</strong> (or Esc three times) erases them, turns off notifications, and leaves the site.</p>
-
-    </div></details>
-    <h2>${t('about.opsec.h')}</h2>
-    <p class="lede">${t('about.opsec.lede')}</p>
-    ${lang() === 'en' ? '' : translationNote()}
-    <div class="seg" role="group" aria-label="${tt('about.opsec.h')}">
-      <button data-level="plain">${t('about.priv.plain')}</button>
-      <button data-level="tech">${t('about.priv.tech')}</button>
-    </div>
-    <div id="opsec" lang="en" dir="ltr" aria-live="polite"></div>
     <h2>${t('about.contact.h')}</h2>
     <p>${t('about.contact', { _admin: `<a href="mailto:${esc(META.contacts.admin)}">${esc(META.contacts.admin)}</a>`, _legal: `<a href="mailto:${esc(META.contacts.legal)}">${esc(META.contacts.legal)}</a>`, _press: `<a href="mailto:${esc(META.contacts.press)}">${esc(META.contacts.press)}</a>` })}</p>
     <p class="muted small">${t('about.contact.note')}</p>
+
     <h2>${t('about.source.h')}</h2>
-    <p>${t('about.source', { _link: `<a href="${esc(META.sourceUrl)}">`, _end: '</a>' })} <a href="#/terms">${t('foot.terms')}</a></p>
+    <p>${t('about.source', { _link: `<a href="${esc(META.sourceUrl)}">`, _end: '</a>' })} · <a href="#/how">${t('how.link')}</a> · <a href="#/terms">${t('foot.terms')}</a></p>
+    ${lang() === 'en' ? '' : translationNote()}
+
     ${tr ? `<details><summary>${t('about.numbers')}</summary><table><tbody>${Object.entries(tr.counters).map(([k, v]) => `<tr><td class="mono">${esc(k)}</td><td>${v}</td></tr>`).join('')}
       <tr><td class="mono">open.reports</td><td>${tr.open.reports}</td></tr><tr><td class="mono">open.appeals</td><td>${tr.open.appeals}</td></tr>
       <tr><td class="mono">activeLegalHolds</td><td>${tr.open.activeLegalHolds}</td></tr><tr><td class="mono">storedEvidenceFiles</td><td>${tr.storedEvidenceFiles}</td></tr></tbody></table></details>` : ''}`;
-  const draw = () => {
-    const el = document.getElementById('priv');
-    el.innerHTML = t(level === 'tech' ? 'priv.tech' : 'priv.plain', vars);
-    el.className = level === 'tech' ? 'priv tech' : 'priv lede';
-    const ops = document.getElementById('opsec');
-    if (ops) { ops.innerHTML = opsec[level === 'tech' ? 'tech' : 'plain']; ops.className = level === 'tech' ? 'priv tech' : ''; }
-    app.querySelectorAll('[data-level]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.level === level)));
-  };
-  app.querySelectorAll('[data-level]').forEach((b) => b.onclick = () => { level = b.dataset.level; try { localStorage.setItem('cf-priv', level); } catch {} draw(); });
-  draw();
 }
 
 // ------------------------------------------------------------------------------- Join

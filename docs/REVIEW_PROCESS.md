@@ -50,4 +50,4 @@ While a dispute is open, the summary shows **Disputed — under review**. Upheld
 - The two-person rule, independent appeal resolution, conflict declarations, and an audit log.
 - A public dispute route for anyone affected.
 
-**Known limits:** a determined actor with several devices and networks can fake "independent" reports. Reviewers are the backstop. See THREAT_MODEL.md.
+**Known limits:** a determined actor with several devices and networks can fake "independent" reports. Reviewers are the backstop. See [THREAT_MODEL.md](THREAT_MODEL.md).

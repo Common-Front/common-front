@@ -69,9 +69,6 @@ SERVICE_JURISDICTIONS=US-DC,US-MD,US-VA,US-WV,US-PA
 TILE_REGIONS="north-america/us/district-of-columbia north-america/us/maryland north-america/us/virginia north-america/us/west-virginia north-america/us/pennsylvania"
 # A guide to recording laws where you are. The default covers the US.
 RECORDING_GUIDE_URL=https://www.rcfp.org/reporters-recording-guide/
-# Community chat: a Signal group invite link (https://signal.group/#...). Blank hides it.
-COMMUNITY_CHAT_URL=
-COMMUNITY_CHAT_NAME=Signal group
 ENV
   chown root:commonfront "$ENV_FILE"; chmod 0640 "$ENV_FILE"
   echo

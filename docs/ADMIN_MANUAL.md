@@ -165,7 +165,6 @@ The settings you're most likely to change:
 
 | Setting | What | Example |
 |---|---|---|
-| `COMMUNITY_CHAT_URL` | Signal group invite link. Blank hides it. | `https://signal.group/#…` |
 | `DONATE_OPEN_COLLECTIVE_URL` | Open Collective page. Blank hides it. | `https://opencollective.com/common-front` |
 | `DONATE_XMR`, `DONATE_BTC` | Monero and Bitcoin addresses. Blank hides them. | |
 | `SERVICE_AREA` | Coverage box: `south,west,north,east`. Reports outside it are refused. | `38.40,-78.25,39.80,-76.30` |

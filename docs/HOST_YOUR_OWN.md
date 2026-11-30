@@ -50,7 +50,6 @@ Change the block under "Your area":
 | `TILE_REGIONS` | OpenStreetMap downloads for your map, from [download.geofabrik.de](https://download.geofabrik.de/). Pick the smallest regions that cover the box. | `"north-america/us/illinois north-america/us/indiana"` |
 | `EMERGENCY_NUMBER` | The number the app tells people to call in danger. | `911`, `112`, `999` |
 | `RECORDING_GUIDE_URL` | A guide to recording laws where you are. | your country's civil-liberties guide |
-| `COMMUNITY_CHAT_URL` | Optional invite link to your organizers' Signal group. Turn on "Approve new members" in the group settings. | `https://signal.group/#…` |
 | `SOURCE_URL` | Your public code repository. | `https://github.com/you/common-front` |
 
 To find your box, open [openstreetmap.org](https://www.openstreetmap.org), zoom to your area, and use **Export → Manually select a different area**. The four numbers it shows are your edges.
