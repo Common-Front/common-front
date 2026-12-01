@@ -858,6 +858,171 @@
     "https://www.okdrs.gov/print/guide/americans-disabled-attendant-programs-today-adapt",
     "https://assets.montgomerycountymd.gov/files/DNDAdvocacy.pdf"
    ]
+  },
+  {
+   "id": "tahirih",
+   "category": "legal",
+   "name": "Tahirih Justice Center",
+   "what": "Free legal and social services for immigrant women and girls fleeing gender-based violence — asylum, U and T visas, VAWA and SIJS.",
+   "serves": [
+    "dc",
+    "md",
+    "va"
+   ],
+   "phones": [
+    {
+     "label": "Greater DC",
+     "number": "+15712826161",
+     "display": "(571) 282-6161"
+    },
+    {
+     "label": "Baltimore",
+     "number": "+14109991900",
+     "display": "(410) 999-1900"
+    }
+   ],
+   "url": "https://www.tahirih.org",
+   "email": "greaterdc@tahirih.org",
+   "hours": "Mon-Fri 9:30am-5pm",
+   "languages": [
+    "en",
+    "es"
+   ],
+   "checked": "2026-12",
+   "sources": [
+    "https://www.tahirih.org/get-help/",
+    "https://www.tahirih.org/?p=2101"
+   ]
+  },
+  {
+   "id": "hogar",
+   "category": "legal",
+   "name": "Hogar Immigrant Services (Catholic Charities)",
+   "what": "Low-cost immigration legal consultations and representation in Northern Virginia — green cards, citizenship, asylum, U visas and SIJS.",
+   "serves": [
+    "nova"
+   ],
+   "phones": [
+    {
+     "label": "Legal",
+     "number": "+17035349805",
+     "display": "(703) 534-9805"
+    }
+   ],
+   "url": "https://www.ccda.net/hogarlegal",
+   "email": "hogar@ccda.net",
+   "hours": "Mon-Thu 9am-5pm",
+   "languages": [
+    "en",
+    "es"
+   ],
+   "checked": "2026-12",
+   "sources": [
+    "https://ccda.net/find-help/immigrants-refugees/legal-services",
+    "https://www.ccda.net/hogarlegal/"
+   ]
+  },
+  {
+   "id": "lajc",
+   "category": "legal",
+   "name": "Legal Aid Justice Center",
+   "what": "Immigration advocacy and representation for low-income Virginians, with a rapid-response toolkit for ICE emergencies.",
+   "serves": [
+    "nova"
+   ],
+   "phones": [
+    {
+     "label": "Immigrant advocacy (Falls Church)",
+     "number": "+17037783450",
+     "display": "(703) 778-3450"
+    }
+   ],
+   "url": "https://www.justice4all.org/rapid-response-toolkit/",
+   "hours": "Mon-Fri 8:30am-5pm",
+   "languages": [
+    "en",
+    "es"
+   ],
+   "checked": "2026-12",
+   "sources": [
+    "https://www.justice4all.org/rapid-response-toolkit/",
+    "https://www.acluva.org/sites/default/files/aclu_resource_one-pager_final.pdf"
+   ]
+  },
+  {
+   "id": "esperanza",
+   "category": "legal",
+   "name": "Esperanza Center (Catholic Charities of Baltimore)",
+   "what": "Low-cost immigration legal counseling and representation in the Baltimore area — asylum, family-based and humanitarian cases.",
+   "serves": [
+    "md"
+   ],
+   "phones": [
+    {
+     "label": "Immigration Legal Services",
+     "number": "+16676002941",
+     "display": "(667) 600-2941"
+    }
+   ],
+   "url": "https://cc-md.org/programs/esperanza-center/",
+   "email": "ilsinfo@cc-md.org",
+   "hours": "Mon-Fri",
+   "languages": [
+    "en",
+    "es"
+   ],
+   "checked": "2026-12",
+   "sources": [
+    "https://cc-md.org/programs/esperanza-center/esperanza-center-contact-information/",
+    "https://governor.maryland.gov/immigrant-affairs/get-help/legal-services/immigration-legal-service-providers"
+   ]
+  },
+  {
+   "id": "casa-legal",
+   "category": "legal",
+   "name": "CASA — immigration legal services",
+   "what": "Immigration legal consultations and representation for low-income immigrants across Maryland, from DACA to removal defense.",
+   "serves": [
+    "md",
+    "moco",
+    "pg"
+   ],
+   "phones": [
+    {
+     "label": "Legal consultations",
+     "number": "+18667652272",
+     "display": "1-866-765-2272"
+    }
+   ],
+   "url": "https://wearecasa.org",
+   "hours": "Mon-Fri 9am-5pm",
+   "languages": [
+    "en",
+    "es"
+   ],
+   "checked": "2026-12",
+   "sources": [
+    "https://peoples-law.org/node/51316",
+    "https://search.211md.org/search/479c45d3-d98d-5df7-8d27-cfb62b7fa55c"
+   ]
+  },
+  {
+   "id": "nohateva",
+   "category": "hate",
+   "name": "No Hate VA (Virginia Attorney General)",
+   "what": "Report a hate crime or bias incident in Virginia and connect with victim resources through the Attorney General's office.",
+   "serves": [
+    "va"
+   ],
+   "phones": [],
+   "url": "https://oag.state.va.us/programs-outreach/no-hate-va",
+   "languages": [
+    "en"
+   ],
+   "checked": "2026-12",
+   "sources": [
+    "https://oag.state.va.us/programs-outreach/no-hate-va"
+   ]
   }
  ]
 }
