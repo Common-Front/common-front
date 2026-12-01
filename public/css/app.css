@@ -103,6 +103,9 @@ main { flex: 1; width: 100%; max-width: 860px; margin: 0 auto; padding: 22px 16p
 .foot-translate a { color: var(--action); font-weight: 600; text-decoration: none; }
 .foot-translate a:hover { text-decoration: underline; }
 .foot-nav { white-space: nowrap; overflow-x: auto; max-width: 100%; font-size: 12px; -webkit-overflow-scrolling: touch; }
+.xlate-note { background: var(--live); color: #15171c; font-size: 13px; line-height: 1.4;
+  padding: 10px 16px; border-bottom: 2px solid #15171c; }
+.xlate-note[hidden] { display: none; }
 /* Never break a phone number across lines (inline links only; call buttons may wrap). */
 a[href^="tel:"]:not(.btn), .nowrap { white-space: nowrap; }
 

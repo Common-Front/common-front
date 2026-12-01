@@ -5,7 +5,8 @@
  "foot.code": "Code",
  "foot.terms": "Conditions",
  "foot.danger": "En danger ? Mettez-vous en sécurité et prévenez vos proches. Common Front ne peut pas envoyer de secours — ce n'est pas un service d'urgence.",
- "foot.translate": "Votre langue n'apparaît pas ? Nous ne publions que des langues vérifiées par une personne. Nous cherchons des bénévoles traducteurs — aidez-nous à ajouter la vôtre.",
+ "foot.translate": "Certaines langues ici sont traduites par machine et doivent encore être vérifiées par une personne de langue maternelle. Aidez-nous à vérifier une traduction, ou à ajouter la vôtre.",
+ "lang.unverified": "Cette langue a été traduite par machine et n'a pas encore été vérifiée par une personne de langue maternelle. Certaines formulations — surtout les détails juridiques — peuvent être erronées. Pour vos droits et les lignes d'assistance, confirmez avec un avocat ou les sources indiquées.",
  "area.name": "la région Washington–Baltimore (de Hagerstown et Frederick à Baltimore, DC et le nord de la Virginie)",
  "loading": "Chargement…",
  "load.fail": "Impossible de charger Common Front : {msg}",
@@ -587,5 +588,7 @@
  "help.after.btn": "Trouver du soutien local",
  "help.email": "E-mail",
  "help.cat.community": "Accueil des nouveaux arrivants et soutien communautaire",
- "help.cat.organize": "S'organiser avec ses voisins"
+ "help.cat.organize": "S'organiser avec ses voisins",
+ "how.fakes.h": "Pourquoi un faux ne peut pas faire grand-chose ici",
+ "how.fakes.p": "Les faux convaincants — y compris les photos générées par IA — et les fausses rumeurs délibérées sont une menace réelle pour tout outil de ce genre. Common Front est conçu pour qu'un faux ne puisse pas faire ce qu'un faux cherche à faire. Une seule image ne tient jamais à elle seule : une alerte exige que plusieurs témoignages directs indépendants concordent, et un résumé public est confirmé par deux relecteurs sans lien avec les personnes ni le lieu. Tout ce qui n'est pas confirmé le dit clairement et expire en quelques heures, et ici rien ne désigne un individu — ainsi, même un faux tenu pour vrai ne peut servir à cibler quelqu'un. Vous repérez quelque chose de falsifié ? N'importe quel lecteur peut le signaler, et un relecteur peut le retirer."
 }

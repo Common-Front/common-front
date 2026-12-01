@@ -24,22 +24,31 @@ Signal" card, Spanish/French copy, a subscriber-retention sweep, tests, and an o
 
 The app currently offers **in-app web-push notifications only** for alerts, which is unchanged.
 
+## Shipped since this list was written
+
+- **Auto-detect language on first load** — now matches the browser locale across the full set of
+  offered languages (not just en/es/fr), so a speaker lands in their language without the picker.
+- **KYR + hotlines fully offline** — the Know-Your-Rights page and the resources list are
+  precached in the service worker, so the most safety-critical content works with no signal.
+- **One-tap "copy receipt" + firmer save nudge** — the receipt screen has a copy button and a
+  stronger reminder, since a lost receipt orphans a report.
+
 ## Backlog — low-hanging, high-value (not yet started)
 
 Ideas vetted as worth doing, kept here so they don't get lost or sneak into unrelated work:
 
-- **Auto-detect language on first load.** Match the browser locale to the fully-translated set
-  (en/es/fr) so a Spanish or French speaker lands in their language without using the picker.
-- **Guarantee KYR + hotlines work fully offline.** Cache the Know-Your-Rights page and the
-  resources list in the service worker, so the most safety-critical content is available with
-  no signal — e.g. during an encounter.
-- **One-tap "copy receipt" + firmer save nudge.** A lost receipt orphans a report (can't
-  correct, appeal or delete it). Add a copy button and a stronger reminder to save it.
 - **iOS "Add to Home Screen" hint.** Improves notification reliability and lets the quieter
   home-screen icon do its job.
+- **RTL layout QA for Arabic and Urdu.** `dir` switching is wired, but the mirrored layout (nav,
+  icon sides, alert cards) needs a real pass now that two RTL languages ship.
 
-Explicitly **not** low-hanging (a real feature, separate decision): an offline report queue that
-sends when the connection returns.
+Real features, designed but each a separate decision to build:
+
+- **Offline report queue** — holds a finished report on the device and sends it when the
+  connection returns. Full design in [OFFLINE_REPORT_QUEUE.md](OFFLINE_REPORT_QUEUE.md).
+- **Cryptographically verifiable public record** — an append-only, hash-chained, signed log of
+  public-record events with a standalone verifier, so anyone can confirm the record wasn't altered
+  or back-dated. Full design in [VERIFIABLE_RECORD.md](VERIFIABLE_RECORD.md).
 
 ## Map coverage: expanding cheaply
 

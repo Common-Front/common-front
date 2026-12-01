@@ -929,6 +929,7 @@ function viewHow() {
       <li><strong>${t('how.s5.h')}</strong> ${t('how.s5.p', { h: META.policy.publishDelayHours })}</li>
     </ol>
     <div class="card"><h2>${t('how.trust.h')}</h2><p>${t('how.trust.p')}</p></div>
+    <div class="card"><h2>${t('how.fakes.h')}</h2><p>${t('how.fakes.p')}</p></div>
     <h2>${t('how.priv.h')}</h2>
     <div class="seg" role="group" aria-label="${tt('how.priv.h')}">
       <button data-level="plain">${t('about.priv.plain')}</button>
@@ -947,6 +948,7 @@ function viewHow() {
     <ul><li>Reviewers declare no personal connection before taking a report.</li>
       <li>The reviewer who approves a public summary can't be the one who wrote it or verified its sources.</li>
       <li>With your receipt you can correct, appeal or delete your report any time.</li>
+      <li>A reported photo or video is treated as a claim to check, never proof on its own: reviewers weigh it against independent firsthand reports, and anyone can flag a report as fabricated or AI-generated. Convergence from unconnected people is the test a fake can't fake.</li>
       <li>Anyone — including people or groups described — can dispute a summary; an uninvolved reviewer decides, and corrections are logged publicly.</li></ul>
     <h3>Guarding against false reports</h3>
     <p>Firsthand attestation, a per-device anti-spam check, daily limits per connection, the agencies-or-organized-groups-only rule, independent-source checks before alerts, human review before publication, and a public dispute process. None is perfect — if you think a report is false, dispute it.</p>

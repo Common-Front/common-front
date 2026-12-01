@@ -5,7 +5,8 @@
  "foot.code": "Código",
  "foot.terms": "Términos",
  "foot.danger": "¿En peligro? Póngase a salvo y avise a su gente. Common Front no puede enviar ayuda: no es un servicio de emergencias.",
- "foot.translate": "¿No ve su idioma? Solo publicamos idiomas revisados por una persona. Necesitamos voluntarios traductores: ayúdenos a añadir el suyo.",
+ "foot.translate": "Algunos idiomas aquí están traducidos por máquina y aún necesitan que una persona nativa los revise. Ayúdenos a verificar una traducción, o a añadir la suya.",
+ "lang.unverified": "Este idioma fue traducido por máquina y todavía no lo ha revisado una persona hablante nativa. Algunas frases —sobre todo los detalles legales— podrían estar mal. Para sus derechos y las líneas de ayuda, confírmelo con un abogado o con las fuentes enlazadas.",
  "area.name": "la región de Washington–Baltimore (de Hagerstown y Frederick a Baltimore, DC y el norte de Virginia)",
  "loading": "Cargando…",
  "load.fail": "No se pudo cargar Common Front: {msg}",
@@ -587,5 +588,7 @@
  "help.after.btn": "Buscar apoyo local",
  "help.email": "Correo",
  "help.cat.community": "Apoyo a recién llegados y a la comunidad",
- "help.cat.organize": "Organícese con sus vecinos"
+ "help.cat.organize": "Organícese con sus vecinos",
+ "how.fakes.h": "Por qué aquí una falsificación no logra gran cosa",
+ "how.fakes.p": "Las falsificaciones convincentes —incluidas las fotos generadas por IA— y los rumores falsos deliberados son una amenaza real para cualquier herramienta como esta. Common Front está hecho para que una falsificación no pueda hacer lo que una falsificación pretende hacer. Una sola imagen nunca basta por sí sola: una alerta necesita que coincidan varios informes de primera mano independientes, y un resumen público lo confirman dos revisores sin vínculo con las personas ni el lugar. Todo lo que no está confirmado lo dice con claridad y caduca en pocas horas, y aquí nada señala a una persona concreta, así que ni siquiera una falsificación creída puede usarse para atacar a alguien. ¿Ves algo falseado? Cualquier lector puede marcarlo, y un revisor puede retirarlo."
 }

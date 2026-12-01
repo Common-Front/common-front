@@ -2,13 +2,21 @@
 // Minimal translation layer. English is built in; other languages load from /i18n/<code>.json.
 import EN from '/i18n/en.js';
 
-// Only fully translated, reviewed languages are offered. Partial translations (zh, ko, vi,
-// ar, am, tl, ur, ru) are held back until complete — we need translator volunteers to finish
-// them; their JSON files remain in the repo for contributors. See docs/TRANSLATING.md.
+// English, Spanish and French are reviewed by native speakers. The rest are complete machine
+// translations shown with an honest "not yet checked" banner (reviewed: false) until a native
+// speaker verifies them — see docs/TRANSLATING.md and the translator call in the footer.
 export const LANGS = [
   { code: 'en', name: 'English' },
   { code: 'es', name: 'Español' },
   { code: 'fr', name: 'Français' },
+  { code: 'zh', name: '中文', reviewed: false },
+  { code: 'ko', name: '한국어', reviewed: false },
+  { code: 'vi', name: 'Tiếng Việt', reviewed: false },
+  { code: 'ru', name: 'Русский', reviewed: false },
+  { code: 'ar', name: 'العربية', dir: 'rtl', reviewed: false },
+  { code: 'am', name: 'አማርኛ', reviewed: false },
+  { code: 'tl', name: 'Tagalog', reviewed: false },
+  { code: 'ur', name: 'اردو', dir: 'rtl', reviewed: false },
 ];
 
 const escape = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -55,4 +63,13 @@ export async function setLang(code, remember = false) {
   // static chrome in index.html
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.innerHTML = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = tt(el.dataset.i18nTitle); });
+  // Honest notice for machine-translated languages that no native speaker has checked yet.
+  const note = document.getElementById('xlate-note');
+  if (note) {
+    const unreviewed = meta.reviewed === false;
+    note.hidden = !unreviewed;
+    if (unreviewed) note.textContent = t('lang.unverified');
+  }
 }
+/** True unless the current language is a machine translation not yet human-checked. */
+export const reviewed = () => (LANGS.find((l) => l.code === current)?.reviewed) !== false;
