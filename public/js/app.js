@@ -59,7 +59,7 @@ const ROUTES = {
   about: viewAbout, terms: viewTerms, install: viewInstall, how: viewHow, kyr: viewKyr,
 };
 // Which of the four main places each screen belongs to.
-const SECTION = { help: '-', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', install: 'join', how: '-', kyr: '-' };
+const SECTION = { help: 'help', kyr: 'help', how: 'help', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', install: 'join' };
 // Navigate without pushing a new history entry, so the app stays a single entry
 // and Quick Exit (which replaces it with a decoy) can't be walked back into.
 function go(hash) { if (hash && hash !== location.hash) history.replaceState(null, '', hash); route(); }
@@ -249,10 +249,6 @@ function renderHome() {
         <a class="btn go" href="#/report">${t('home.cta.report')}</a>
         <a class="btn secondary" href="#/alerts">${t('home.cta.alerts')}</a>
       </div>
-      <p class="helplink"><a href="#/how">${t('how.link')}</a></p>
-      <p class="helplink"><a href="#/kyr">${t('kyr.link')}</a></p>
-      <p class="helplink"><a href="#/help">${t('help.link')}</a></p>
-      ${isInstalled() ? '' : `<p class="helplink"><a href="#/install">${t('install.link')}</a></p>`}
       ${nums.length ? `<p class="pulse">${nums.join(' · ')}</p>` : ''}
     </section>
     ${translationNote()}`;
@@ -486,6 +482,7 @@ async function viewHelp() {
     app.innerHTML = `<h1>${t('help.h1')}</h1>
       <p class="lede">${t('help.lede')}</p>
       <div class="notice safety">${t('help.danger')}</div>
+      <p class="reslinks"><a href="#/kyr">${t('kyr.link')}</a><a href="#/how">${t('how.link')}</a></p>
       <p class="small">${point ? t('help.near', { name: pointName }) : t('help.near.none')}
         <button type="button" class="btn secondary" id="help-here" style="padding:6px 12px;font-size:14px;margin-inline-start:6px">${t('help.here')}</button></p>
       <p class="small muted">${t('help.here.note')}</p>
@@ -1054,6 +1051,7 @@ async function viewAbout() {
     <h2>${t('about.vision.h')}</h2>
     <p>${t('about.vision.community')}</p>
     <p>${t('about.vision.decentral')}</p>
+    <p>${t('about.vision.reliable')}</p>
     <p>${t('about.vision.abolition')}</p>
     <p>${t('about.vision.coverage')}</p>
 
@@ -1189,10 +1187,18 @@ function viewVolunteer() {
   const box = (name, id, label) => `<label><input type="checkbox" name="${name}" value="${esc(id)}"> ${label}</label>`;
   app.innerHTML = `<p><a href="#/join">${t('join.back')}</a></p><h1>${t('vol.h1')}</h1>
     <p class="lede">${t('vol.lede')}</p>
+    <div class="roles3">
+      <div class="card"><strong>${t('vol.role.review.h')}</strong><p>${t('vol.role.review.p')}</p></div>
+      <div class="card"><strong>${t('vol.role.translate.h')}</strong><p>${t('vol.role.translate.p')}</p></div>
+      <div class="card"><strong>${t('vol.role.host.h')}</strong><p>${t('vol.role.host.p')}</p><p><a href="#/join/host">${t('vol.role.host.link')}</a></p></div>
+    </div>
     <h2>${t('vol.what.h')}</h2>
     <ul><li>${t('vol.what.1')}</li><li>${t('vol.what.2', { _guide: `<a href="${guide}" target="_blank" rel="noopener noreferrer">`, _end: '</a>' })}</li><li>${t('vol.what.3')}</li><li>${t('vol.what.4')}</li></ul>
     <div class="notice">${t('vol.vet')}</div>
+    <h2>${t('vol.apply.h')}</h2>
+    <p>${t('vol.apply.lede')}</p>
     <form id="vf" novalidate>
+      <fieldset><legend>${t('vol.roles.legend')}</legend><div class="choices">${box('role', 'review', t('vol.roles.review'))}${box('role', 'translate', t('vol.roles.translate'))}${box('role', 'host', t('vol.roles.host'))}</div></fieldset>
       <label for="vn">${t('vol.name')} <span class="hint">${t('vol.name.hint')}</span></label><input type="text" id="vn" maxlength="80" autocomplete="off">
       <label for="vc">${t('vol.contact')} <span class="hint">${t('vol.contact.hint')}</span></label><input type="text" id="vc" maxlength="200" autocomplete="off">
       <label for="var">${t('vol.areas')} <span class="hint">${t('vol.areas.hint')}</span></label><input type="text" id="var" maxlength="200" autocomplete="off">
@@ -1213,7 +1219,7 @@ function viewVolunteer() {
     const v = (id) => document.getElementById(id).value.trim();
     const checked = (name) => [...f.querySelectorAll(`input[name="${name}"]:checked`)].map((i) => i.value);
     const err = document.getElementById('ve');
-    const body = { name: v('vn'), contact: v('vc'), areas: v('var'), languages: checked('lang'), availability: v('va'), why: v('vw'), vouch: v('vv'),
+    const body = { name: v('vn'), contact: v('vc'), areas: v('var'), languages: checked('lang'), roles: checked('role'), availability: v('va'), why: v('vw'), vouch: v('vv'),
       adult: document.getElementById('vadult').checked, agree: document.getElementById('vagree').checked };
     if (!body.name || !body.contact || !body.adult || !body.agree) { err.textContent = tt('vol.err.required'); return; }
     const btn = document.getElementById('vs'); btn.disabled = true; btn.textContent = tt('vol.sending'); err.textContent = '';
@@ -1256,7 +1262,9 @@ function viewTerms() {
     <h2>Privacy</h2>
     <p>See <a href="#/about">How it works</a> for exactly what is collected, why, and when it is deleted.</p>
     <h2>Contact</h2>
-    <p>General: <a href="mailto:${esc(c.admin)}">${esc(c.admin)}</a> · Legal: <a href="mailto:${esc(c.legal)}">${esc(c.legal)}</a> · Press: <a href="mailto:${esc(c.press)}">${esc(c.press)}</a></p>
+    <p>General: <a href="mailto:${esc(c.admin)}">${esc(c.admin)}</a><br>
+       Legal: <a href="mailto:${esc(c.legal)}">${esc(c.legal)}</a><br>
+       Press: <a href="mailto:${esc(c.press)}">${esc(c.press)}</a></p>
     </div>`;
 }
 

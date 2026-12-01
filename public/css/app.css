@@ -384,3 +384,13 @@ ol.steps-list { padding-inline-start: 22px; } ol.steps-list li { margin: 8px 0; 
 .res-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px; }
 .res-actions .btn { padding: 10px 14px; font-size: 15px; }
 .res-actions .btn .small { font-weight: 600; opacity: .9; }
+
+/* Help page: prominent resource links (Know your rights / How it works) */
+.reslinks { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0 6px; }
+.reslinks a { flex: 1; min-width: 150px; text-align: center; text-decoration: none; font-weight: 700;
+  color: var(--ink); background: var(--card); border: 2px solid var(--line); border-radius: var(--radius); padding: 13px 14px; }
+/* Volunteer page: the three ways to help */
+.roles3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 14px 0 10px; }
+.roles3 .card { margin: 0; }
+.roles3 .card strong { display: block; font-size: 17px; color: var(--ink); margin-bottom: 4px; }
+.roles3 .card p { margin: 0 0 6px; }
