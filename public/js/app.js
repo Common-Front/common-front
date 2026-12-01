@@ -441,7 +441,19 @@ async function viewCommunities() {
 // ------------------------------------------------------------------------------- Get help
 // The whole list is downloaded and sorted here, on the device, so the server never learns
 // who looked for which kind of help, or from where.
-async function viewHelp() {
+async function viewHelp(arg) {
+  const mode = arg === 'tech' ? 'tech' : 'support';
+  const seg = `<div class="seg" role="group" aria-label="${tt('help.seg.tech')}"><a href="#/help"${mode !== 'tech' ? ' aria-current="page"' : ''}>${t('help.seg.support')}</a><a href="#/help/tech"${mode === 'tech' ? ' aria-current="page"' : ''}>${t('help.seg.tech')}</a></div>`;
+  if (mode === 'tech') {
+    app.innerHTML = `<h1>${t('help.tech.h1')}</h1>${seg}<p class="lede">${t('help.tech.lede')}</p>
+      <div class="roles3">
+        <div class="card"><strong>${t('help.tech.host.h')}</strong><p>${t('help.tech.host.p')}</p><p><a href="#/join/host">${t('join.host')}</a></p></div>
+        <div class="card"><strong>${t('help.tech.how.h')}</strong><p>${t('help.tech.how.p')}</p><p><a href="#/how">${t('how.link')}</a></p></div>
+        <div class="card"><strong>${t('help.tech.docs.h')}</strong><p>${t('help.tech.docs.p')}</p><p><a href="${esc(META.sourceUrl)}" target="_blank" rel="noopener noreferrer">${t('foot.code')}</a></p></div>
+        <div class="card"><strong>${t('help.tech.contact.h')}</strong><p>${t('help.tech.contact.p', { _email: `<a href="mailto:${esc(META.contacts.admin)}">${esc(META.contacts.admin)}</a>` })}</p></div>
+      </div>${translationNote()}`;
+    return;
+  }
   const data = await api('/data/resources.json').catch(() => null);
   if (!data) { app.innerHTML = `<h1>${t('help.h1')}</h1><p class="error">${t('load.fail', { msg: '' })}</p>`; return; }
   let point = null, pointName = '';
@@ -479,10 +491,10 @@ async function viewHelp() {
     const near = [], far = [];
     for (const r of data.resources) (rank(r) === Infinity ? far : near).push(r);
     near.sort((a, b) => rank(a) - rank(b));
-    app.innerHTML = `<h1>${t('help.h1')}</h1>
+    app.innerHTML = `<h1>${t('help.h1')}</h1>${seg}
       <p class="lede">${t('help.lede')}</p>
       <div class="notice safety">${t('help.danger')}</div>
-      <p class="reslinks"><a href="#/kyr">${t('kyr.link')}</a><a href="#/how">${t('how.link')}</a></p>
+      <p class="reslinks"><a href="#/kyr">${t('kyr.link')}</a></p>
       <p class="small">${point ? t('help.near', { name: pointName }) : t('help.near.none')}
         <button type="button" class="btn secondary" id="help-here" style="padding:6px 12px;font-size:14px;margin-inline-start:6px">${t('help.here')}</button></p>
       <p class="small muted">${t('help.here.note')}</p>
@@ -1056,7 +1068,7 @@ async function viewAbout() {
     <p>${t('about.vision.coverage')}</p>
 
     <h2>${t('about.contact.h')}</h2>
-    <p>${t('about.contact', { _admin: `<a href="mailto:${esc(META.contacts.admin)}">${esc(META.contacts.admin)}</a>`, _legal: `<a href="mailto:${esc(META.contacts.legal)}">${esc(META.contacts.legal)}</a>`, _press: `<a href="mailto:${esc(META.contacts.press)}">${esc(META.contacts.press)}</a>` })}</p>
+    <p>${t('about.contact', { _admin: `<a href="mailto:${esc(META.contacts.admin)}">${esc(META.contacts.admin)}</a>`, _volunteer: `<a href="mailto:${esc(META.contacts.volunteer)}">${esc(META.contacts.volunteer)}</a>`, _donate: `<a href="mailto:${esc(META.contacts.donate)}">${esc(META.contacts.donate)}</a>`, _legal: `<a href="mailto:${esc(META.contacts.legal)}">${esc(META.contacts.legal)}</a>`, _press: `<a href="mailto:${esc(META.contacts.press)}">${esc(META.contacts.press)}</a>` })}</p>
     <p class="muted small">${t('about.contact.note')}</p>
 
     <h2>${t('about.source.h')}</h2>
@@ -1174,6 +1186,7 @@ function viewSupport() {
       ${coins.map(([id, name, addr]) => `<p><strong>${esc(name)}</strong><br><code class="mono small" style="word-break:break-all">${esc(addr)}</code><br>
         <button class="btn secondary" data-copy="${esc(addr)}">${t('support.copy')}</button></p>`).join('')}</div>` : ''}
     <p class="muted small">${t('support.privacy')}</p>
+    <p class="muted small">${t('support.contact', { _email: `<a href="mailto:${esc(META.contacts.donate)}">${esc(META.contacts.donate)}</a>` })}</p>
     <h2>${t('support.other.h')}</h2>
     <p>${t('support.other.p')}</p>
     ${translationNote()}`;
@@ -1190,7 +1203,6 @@ function viewVolunteer() {
     <div class="roles3">
       <div class="card"><strong>${t('vol.role.review.h')}</strong><p>${t('vol.role.review.p')}</p></div>
       <div class="card"><strong>${t('vol.role.translate.h')}</strong><p>${t('vol.role.translate.p')}</p></div>
-      <div class="card"><strong>${t('vol.role.host.h')}</strong><p>${t('vol.role.host.p')}</p><p><a href="#/join/host">${t('vol.role.host.link')}</a></p></div>
     </div>
     <h2>${t('vol.what.h')}</h2>
     <ul><li>${t('vol.what.1')}</li><li>${t('vol.what.2', { _guide: `<a href="${guide}" target="_blank" rel="noopener noreferrer">`, _end: '</a>' })}</li><li>${t('vol.what.3')}</li><li>${t('vol.what.4')}</li></ul>
@@ -1198,7 +1210,7 @@ function viewVolunteer() {
     <h2>${t('vol.apply.h')}</h2>
     <p>${t('vol.apply.lede')}</p>
     <form id="vf" novalidate>
-      <fieldset><legend>${t('vol.roles.legend')}</legend><div class="choices">${box('role', 'review', t('vol.roles.review'))}${box('role', 'translate', t('vol.roles.translate'))}${box('role', 'host', t('vol.roles.host'))}</div></fieldset>
+      <fieldset><legend>${t('vol.roles.legend')}</legend><div class="choices">${box('role', 'review', t('vol.roles.review'))}${box('role', 'translate', t('vol.roles.translate'))}</div></fieldset>
       <label for="vn">${t('vol.name')} <span class="hint">${t('vol.name.hint')}</span></label><input type="text" id="vn" maxlength="80" autocomplete="off">
       <label for="vc">${t('vol.contact')} <span class="hint">${t('vol.contact.hint')}</span></label><input type="text" id="vc" maxlength="200" autocomplete="off">
       <label for="var">${t('vol.areas')} <span class="hint">${t('vol.areas.hint')}</span></label><input type="text" id="var" maxlength="200" autocomplete="off">
@@ -1226,7 +1238,7 @@ function viewVolunteer() {
     try {
       const pow = await solvePow();
       await api('/api/volunteer', { method: 'POST', body: { ...body, pow } });
-      app.innerHTML = `<h1>${t('vol.done.h')}</h1><p class="lede">${t('vol.done.p', { _email: `<a href="mailto:${esc(META.contacts.admin)}">${esc(META.contacts.admin)}</a>` })}</p><p><a href="#/">${t('vol.home')}</a></p>`;
+      app.innerHTML = `<h1>${t('vol.done.h')}</h1><p class="lede">${t('vol.done.p', { _email: `<a href="mailto:${esc(META.contacts.volunteer)}">${esc(META.contacts.volunteer)}</a>` })}</p><p><a href="#/">${t('vol.home')}</a></p>`;
       app.focus();
     } catch (ex) { err.textContent = ex.message; btn.disabled = false; btn.textContent = tt('vol.submit'); }
   };

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Common Front service worker: offline app shell + payload-less push alerts.
 
-const VERSION = 'cf-v21';
+const VERSION = 'cf-v22';
 const SHELL = [
   '/', '/index.html', '/css/app.css', '/js/app.js', '/js/util.js', '/js/i18n.js', '/i18n/en.js', '/i18n/es.json', '/i18n/zh.json', '/i18n/ko.json', '/i18n/vi.json', '/i18n/fr.json', '/i18n/ar.json', '/i18n/am.json', '/i18n/tl.json', '/i18n/ur.json', '/i18n/ru.json', '/js/map.js', '/js/media.js', '/js/pow-worker.js',
   '/shared/scrub.js', '/shared/geohash.js', '/data/jurisdictions.json', '/data/resources.json', '/data/communities.json', '/manifest.webmanifest',

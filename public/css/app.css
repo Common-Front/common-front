@@ -394,3 +394,7 @@ ol.steps-list { padding-inline-start: 22px; } ol.steps-list li { margin: 8px 0; 
 .roles3 .card { margin: 0; }
 .roles3 .card strong { display: block; font-size: 17px; color: var(--ink); margin-bottom: 4px; }
 .roles3 .card p { margin: 0 0 6px; }
+
+/* Help page: support / technical toggle (link-based segmented control) */
+.seg a { font: 700 15px var(--font); color: var(--ink); padding: 8px 18px; border-radius: 999px; text-decoration: none; }
+.seg a[aria-current="page"] { background: var(--ink); color: var(--paper); }

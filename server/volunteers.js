@@ -35,7 +35,7 @@ export function createVolunteer(store, body) {
     createdAt: new Date().toISOString(),
     status: 'new',
     languages: pick(body.languages, VOLUNTEER_LANGS),
-    roles: pick(body.roles, ['review', 'translate', 'host']),
+    roles: pick(body.roles, ['review', 'translate']),
     sealed: encryptSmall(JSON.stringify(details)),
     decidedAt: null,
     decidedBy: null,

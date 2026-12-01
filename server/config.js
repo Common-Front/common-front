@@ -16,6 +16,8 @@ export const config = {
   CONTACT_ADMIN: process.env.CONTACT_ADMIN || 'admin@commonfront.app',
   CONTACT_LEGAL: process.env.CONTACT_LEGAL || 'legal@commonfront.app',
   CONTACT_PRESS: process.env.CONTACT_PRESS || 'pr@commonfront.app',
+  CONTACT_DONATE: process.env.CONTACT_DONATE || 'donate@commonfront.app',
+  CONTACT_VOLUNTEER: process.env.CONTACT_VOLUNTEER || 'volunteer@commonfront.app',
 
   // ---- Local details --------------------------------------------------------
   // A guide to recording laws where this copy runs. The default covers the US.

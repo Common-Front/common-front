@@ -116,7 +116,7 @@ export function createServer(store = openStore()) {
     categories: CATEGORIES, directions: DIRECTIONS, sizes: SIZE_BUCKETS, vehicles: VEHICLE_BUCKETS, equipment: EQUIPMENT,
     subjects: { agencies: D.subjects(store).agencies, groups: D.subjects(store).groups.map(({ id, label, source }) => ({ id, label, source })) },
     tileUrl: TILE_URL, sourceUrl: SOURCE_URL,
-    contacts: { admin: config.CONTACT_ADMIN, legal: config.CONTACT_LEGAL, press: config.CONTACT_PRESS },
+    contacts: { admin: config.CONTACT_ADMIN, legal: config.CONTACT_LEGAL, press: config.CONTACT_PRESS, donate: config.CONTACT_DONATE, volunteer: config.CONTACT_VOLUNTEER },
     serviceArea: { bounds: config.SERVICE_AREA, name: config.SERVICE_AREA_NAME, custom: !!process.env.SERVICE_AREA_NAME && !process.env.SERVICE_AREA_NAME.startsWith('the Washington–Baltimore'), jurisdictions: config.SERVICE_JURISDICTIONS },
     recordingGuideUrl: config.RECORDING_GUIDE_URL,
     donate: { openCollective: config.DONATE_OPEN_COLLECTIVE_URL, xmr: config.DONATE_XMR, btc: config.DONATE_BTC },
