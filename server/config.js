@@ -67,6 +67,20 @@ export const config = {
   // Push subscriptions are filed under a very coarse region (3 ≈ 156 km cells) so the
   // server never learns which neighbourhood a subscriber watches. The device filters finely.
   PUSH_REGION_PRECISION: num('PUSH_REGION_PRECISION', 3),
+
+  // ---- Surge capacity (see docs/LOAD_TESTING.md) ----------------------------
+  // Max concurrent live-alert (SSE) connections before the server sheds load with a
+  // 503 + Retry-After, instead of running to the systemd MemoryMax and being OOM-killed
+  // (which drops every open stream at once). Raise after load-testing shows the real ceiling.
+  MAX_STREAMS: num('MAX_STREAMS', 15000),
+  // Clients reconnect with jittered backoff; the server also advertises a jittered retry,
+  // so a restart doesn't bring everyone back in the same instant (a thundering herd that
+  // could re-crash the just-restarted process).
+  SSE_RETRY_MIN_MS: num('SSE_RETRY_MIN_MS', 3000),
+  SSE_RETRY_MAX_MS: num('SSE_RETRY_MAX_MS', 15000),
+  // Web-push fan-out goes out in batches of this many at a time, so one alert to a large
+  // area doesn't open thousands of outbound connections at once.
+  PUSH_FANOUT_CONCURRENCY: num('PUSH_FANOUT_CONCURRENCY', 150),
   // Home-page counts. Shown as they are below 10, rounded down to tens above that. Raise these
   // floors to hide the line until the numbers are bigger.
   PULSE_MIN_WATCHING: num('PULSE_MIN_WATCHING', 0),

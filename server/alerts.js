@@ -182,16 +182,39 @@ export function sweepAlerts(store, now = Date.now()) {
 // =====================================================================================
 
 const streams = new Set();
+export const streamCount = () => streams.size;
+
+// Everyone who connects in the same moment gets the same opening snapshot, so we serialize
+// it at most ~once a second and hand the same string to every new connection. Under a
+// reconnect storm that turns N JSON serializations into one.
+let snapCache = { str: '', at: 0 };
+function snapshotStr(store) {
+  const now = Date.now();
+  if (now - snapCache.at > 1000) snapCache = { str: JSON.stringify(activeAlerts(store)), at: now };
+  return snapCache.str;
+}
+
+const jitterMs = () => Math.round(config.SSE_RETRY_MIN_MS + Math.random() * (config.SSE_RETRY_MAX_MS - config.SSE_RETRY_MIN_MS));
+
 export function openStream(req, res, store, headers) {
+  // Shed load before the process reaches its systemd memory ceiling and is OOM-killed
+  // (which would drop every open stream at once). A rejected client backs off and retries.
+  if (streams.size >= config.MAX_STREAMS) {
+    res.writeHead(503, { ...headers, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(Math.round(jitterMs() / 1000)) });
+    res.end('Busy — retry shortly');
+    return;
+  }
   res.writeHead(200, { ...headers, 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
-  res.write(`retry: 5000\nevent: snapshot\ndata: ${JSON.stringify(activeAlerts(store))}\n\n`);
+  // Jittered retry hint so a restart doesn't bring every client back in the same instant.
+  res.write(`retry: ${jitterMs()}\nevent: snapshot\ndata: ${snapshotStr(store)}\n\n`);
   streams.add(res);
-  const ping = setInterval(() => res.write(': ping\n\n'), 25e3);
+  const ping = setInterval(() => { try { res.write(': ping\n\n'); } catch { clearInterval(ping); streams.delete(res); } }, 25e3);
   req.on('close', () => { clearInterval(ping); streams.delete(res); });
 }
 export function broadcast(alert) {
   const msg = `event: alert\ndata: ${JSON.stringify(publicAlert(alert))}\n\n`;
-  for (const res of streams) res.write(msg);
+  // One dead socket must not stop delivery to the rest.
+  for (const res of streams) { try { res.write(msg); } catch { streams.delete(res); } }
 }
 
 // =====================================================================================
@@ -251,16 +274,23 @@ export function unsubscribe(store, endpoint) {
 export async function pushAlert(store, alert, fetchImpl = globalThis.fetch) {
   const region = gh.coarsen(alert.cell, config.PUSH_REGION_PRECISION);
   const targets = Object.values(store.data.pushSubs).filter((s) => s.regions.includes(region));
-  let sent = 0;
-  await Promise.all(targets.map(async (s) => {
+  const sendOne = async (s) => {
     try {
       const res = await fetchImpl(s.endpoint, {
         method: 'POST',
         headers: { Authorization: vapidAuth(s.endpoint), TTL: String(config.ALERT_TTL_MINUTES * 60), Urgency: 'high', 'Content-Length': '0' },
       });
-      if (res.status === 404 || res.status === 410) delete store.data.pushSubs[s.id];
-      else if (res.ok) sent++;
-    } catch { /* network errors are retried on the next alert */ }
-  }));
+      if (res.status === 404 || res.status === 410) { delete store.data.pushSubs[s.id]; return 0; }
+      return res.ok ? 1 : 0;
+    } catch { return 0; } // network errors are retried on the next alert
+  };
+  // Fan out in bounded batches so one alert to a large area doesn't open thousands of
+  // outbound connections at once.
+  let sent = 0;
+  const n = Math.max(1, config.PUSH_FANOUT_CONCURRENCY);
+  for (let i = 0; i < targets.length; i += n) {
+    const results = await Promise.all(targets.slice(i, i + n).map(sendOne));
+    sent += results.reduce((a, b) => a + b, 0);
+  }
   return sent;
 }

@@ -62,7 +62,10 @@ docker run --rm --memory=3g -e JAVA_TOOL_OPTIONS="-Xmx1500m" -v "$TILE_DIR":/dat
 
 echo "==> Serving raster tiles on 127.0.0.1:8081 (tileserver-gl)"
 docker rm -f cf-tiles >/dev/null 2>&1 || true
+# --memory caps the renderer so a surge of uncached tiles can't OOM the host (no swap by
+# default). 1 GB is ample for this small tileset; raise it if you cover many more states.
 docker run -d --name cf-tiles --restart unless-stopped --read-only --tmpfs /tmp \
+  --memory=1g --memory-swap=1g \
   -p 127.0.0.1:8081:8080 -v "$TILE_DIR":/data:ro maptiler/tileserver-gl:latest --file /data/region.mbtiles
 
 sleep 5

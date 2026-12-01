@@ -81,9 +81,14 @@ const live = {
   watched: [],          // [{ name, cell(gh4) }]
   connected: false,
   onView: null,
+  RECONNECT_BASE_MS: 3000,
+  RECONNECT_MAX_MS: 60000,
   async connect() {
     this.watched = (await kvGet('watched')) || [];
-    const es = new EventSource('/api/alerts/stream');
+    this._open();
+  },
+  _open() {
+    const es = this._es = new EventSource('/api/alerts/stream');
     es.addEventListener('snapshot', (e) => { this.alerts = new Map(JSON.parse(e.data).map((a) => [a.id, a])); this.update(); });
     es.addEventListener('alert', (e) => {
       const a = JSON.parse(e.data);
@@ -98,8 +103,19 @@ const live = {
       }
       this.update();
     });
-    es.onopen = () => { this.connected = true; this.update(); };
-    es.onerror = () => { this.connected = false; this.update(); };
+    es.onopen = () => { this.connected = true; this._backoff = 0; this.update(); };
+    // Reconnect ourselves with jittered exponential backoff instead of the browser's fixed
+    // retry, so a server restart or a 503 (load-shed) doesn't bring every client back at once.
+    es.onerror = () => {
+      this.connected = false; this.update();
+      if (this._es !== es) return;       // a newer connection already took over
+      try { es.close(); } catch {}       // stop the browser's own immediate retry
+      const base = Math.min(this.RECONNECT_MAX_MS, this.RECONNECT_BASE_MS * 2 ** (this._backoff || 0));
+      this._backoff = (this._backoff || 0) + 1;
+      const delay = base / 2 + Math.random() * base;   // 50%–150% of base
+      clearTimeout(this._retry);
+      this._retry = setTimeout(() => this._open(), delay);
+    };
   },
   active() {
     const now = Date.now();

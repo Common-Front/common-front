@@ -19,6 +19,22 @@ DEBIAN_FRONTEND=noninteractive apt-get install -y curl ca-certificates gnupg ffm
   debian-keyring debian-archive-keyring apt-transport-https osmium-tool docker.io rsync openssl
 dpkg-reconfigure -f noninteractive unattended-upgrades
 
+echo "==> Swap (OOM insurance for memory spikes: traffic surges and the monthly map rebuild)"
+# node (MemoryMax=1G) and tileserver (--memory=1g) are capped, but a rebuild uses ~3G and a
+# small box has no swap by default. A modest swapfile prevents the OOM killer from taking out
+# a load-bearing process under a transient spike. vm.swappiness=10 keeps it RAM-first.
+if ! swapon --show | grep -q .; then
+  if [[ ! -f /swapfile ]]; then
+    fallocate -l 2G /swapfile 2>/dev/null || dd if=/dev/zero of=/swapfile bs=1M count=2048
+    chmod 600 /swapfile
+    mkswap /swapfile >/dev/null
+  fi
+  swapon /swapfile 2>/dev/null || true
+  grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+sysctl -w vm.swappiness=10 >/dev/null 2>&1 || true
+grep -q '^vm.swappiness' /etc/sysctl.conf || echo 'vm.swappiness=10' >> /etc/sysctl.conf
+
 echo "==> Node.js 22 LTS"
 if ! node -v 2>/dev/null | grep -qE '^v(22\.(1[3-9]|[2-9][0-9])|2[4-9]|[3-9][0-9])'; then
   curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
