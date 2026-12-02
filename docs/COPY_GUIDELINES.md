@@ -40,6 +40,21 @@ a stat line (`12 neighbors · 3 verified reports`), a terse meta line (`One tap 
 or a row of short footer nav links. The moment an item has a label *and* a long value, or the
 line would wrap mid-item, switch to one-per-line.
 
+### No orphaned words
+
+Never leave a single short word (or a stray fragment like `— or add yours.`) stranded alone
+on the last line of a heading, link, button, or short text block. An orphan looks broken and
+pulls the eye to the wrong place — bad in copy a stressed person is skimming.
+
+Write so the final line carries at least two words. Keep link and headline text short enough
+to wrap cleanly, and prefer phrasing that does not trail off into a two-word tail. When a tail
+is unavoidable, bind the last two words with a non-breaking space (`&nbsp;`) so they wrap
+together.
+
+As a safety net, body text, cards, and the footer use CSS `text-wrap: pretty` (and headings
+can use `text-wrap: balance`) so the renderer avoids short last lines — but write to avoid
+orphans anyway; the CSS is a backstop, not a license to ignore the line.
+
 ### Other
 
 - Sentence case for everything except proper nouns and the wordmark. No ALL-CAPS labels in body copy.

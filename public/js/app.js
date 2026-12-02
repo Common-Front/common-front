@@ -12,7 +12,7 @@ const catLabel = (id) => tt(`cat.${id}`);
 const eqLabel = (id) => tt(`eq.${id}`);
 const dirLabel = (id) => tt(`dir.${id}`);
 const sizeLabel = (s) => (s === 'unknown' ? tt('size.unknown') : s);
-// A copy of Common Front for another city names its own area; the built-in translations name the DMV.
+// A copy of Common Front for another city names its own area; the built-in translations name Greater Washington.
 const areaName = () => (META.serviceArea.custom ? META.serviceArea.name : tt('area.name'));
 const translationNote = () => (lang() === 'en' ? '' : `<p class="muted small">${t('translation.note')}</p>`);
 
@@ -38,6 +38,16 @@ async function boot() {
   document.addEventListener('click', (e) => {
     const a = e.target.closest?.('a[href^="#/"]'); if (!a || e.defaultPrevented) return;
     e.preventDefault(); go(a.getAttribute('href'));
+  });
+  // Installed PWAs (esp. iOS standalone) have no tab for target="_blank" to open into,
+  // so tapping an external link errors. Route external links to the system browser.
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest?.('a[target="_blank"]'); if (!a || e.defaultPrevented) return;
+    const href = a.getAttribute('href') || ''; if (!/^https?:\/\//i.test(href)) return;
+    if (!isInstalled()) return;
+    e.preventDefault();
+    const w = window.open(href, '_blank', 'noopener');
+    if (!w) window.location.href = href;
   });
   route();
 }
@@ -495,21 +505,11 @@ async function viewHelp(arg) {
       <p class="lede">${t('help.lede')}</p>
       <div class="notice safety">${t('help.danger')}</div>
       <p class="reslinks"><a href="#/kyr">${t('kyr.link')}</a></p>
-      <p class="small">${point ? t('help.near', { name: pointName }) : t('help.near.none')}
-        <button type="button" class="btn secondary" id="help-here" style="padding:6px 12px;font-size:14px;margin-inline-start:6px">${t('help.here')}</button></p>
-      <p class="small muted">${t('help.here.note')}</p>
       ${data.categories.map((c) => { const list = near.filter((r) => r.category === c); return list.length ? `<h2>${t(`help.cat.${c}`)}</h2>${list.map(card).join('')}` : ''; }).join('')}
       ${far.length ? `<details><summary>${t('help.more', { n: far.length })}</summary>${far.map(card).join('')}</details>` : ''}
       <p class="small muted">${t('help.disclaimer', { _email: `<a href="mailto:${esc(META.contacts.admin)}">${esc(META.contacts.admin)}</a>` })}</p>
       ${translationNote()}`;
-    document.getElementById('help-here').onclick = () => {
-      if (!navigator.geolocation) return toast(tt('loc.unavailable'));
-      navigator.geolocation.getCurrentPosition((p) => {
-        // Rounded to about 1 km and kept only in this page; never saved or sent.
-        point = { lat: Math.round(p.coords.latitude * 100) / 100, lon: Math.round(p.coords.longitude * 100) / 100 };
-        pointName = tt('qa.name'); render();
-      }, () => toast(tt('loc.denied')), { enableHighAccuracy: false, maximumAge: 300000, timeout: 15000 });
-    };
+
   };
   if (!live.watched.length) live.watched = (await kvGet('watched')) || [];
   if (!point && live.watched[0]) { const b = boxOf(cellsOf(live.watched[0])); point = { lat: (b[0] + b[2]) / 2, lon: (b[1] + b[3]) / 2 }; pointName = live.watched[0].name; }

@@ -312,7 +312,7 @@ export default { "nav.report": "+ Report",
   "share.text": "Common Front: report what you see, get area alerts, keep each other safe. No account, no tracking.",
   "share.copied": "Link copied. Paste it anywhere.",
   "about.story.h": "Our story",
-  "about.story": "Common Front started in 2026 as an independent project by a local organizer in the DMV, run with a small group of volunteer reviewers.",
+  "about.story": "Common Front started in 2026 as an independent project by a local organizer in Greater Washington, run with a small group of volunteer reviewers.",
   "about.priv.h": "Private by design",
   "how.priv.h": "Private by design",
   "about.priv.plain": "Plain",
@@ -329,7 +329,7 @@ export default { "nav.report": "+ Report",
   "about.vision.decentral": "Any group can run its own copy for its own area. That's the resilience plan: if one operator is compromised or co-opted, the rest carry on.",
   "about.vision.reliable": "It's built to stay up when it matters. When a lot happens at once and many people open it together, it keeps serving alerts and fails safe rather than going dark — anyone already getting alerts keeps getting them, and it recovers on its own.",
   "about.vision.abolition": "It's built so it can't be turned into a tool for surveillance or policing. It never sends you to the police, never tracks individuals, and only ever concerns agencies and organized groups — never private people.",
-  "about.vision.coverage": "Right now Common Front covers the DMV — DC, Maryland and Virginia. Any community can run it for their area.",
+  "about.vision.coverage": "Right now Common Front covers Greater Washington — DC, Maryland and Virginia. Any community can run it for their area.",
   
   
   

@@ -1023,6 +1023,156 @@
    "sources": [
     "https://oag.state.va.us/programs-outreach/no-hate-va"
    ]
+  },
+  {
+   "id": "gilchrist",
+   "category": "community",
+   "name": "Gilchrist Immigrant Resource Center",
+   "what": "Montgomery County's welcome center for immigrants — free information and referrals for food, health care, legal help, classes and citizenship.",
+   "serves": [
+    "moco"
+   ],
+   "phones": [
+    {
+     "label": "Help line",
+     "number": "+12407774940",
+     "display": "(240) 777-4940"
+    }
+   ],
+   "url": "https://www.montgomerycountymd.gov/gilchrist",
+   "hours": "Mon-Fri 9am-5pm",
+   "languages": [
+    "en",
+    "es"
+   ],
+   "checked": "2026-12",
+   "sources": [
+    "https://www.montgomerycountymd.gov/gilchrist/",
+    "https://www.montgomerycountymd.gov/Glass/immigration.html"
+   ]
+  },
+  {
+   "id": "uscri",
+   "category": "legal",
+   "name": "U.S. Committee for Refugees and Immigrants (DC)",
+   "what": "Low-cost immigration legal consultations and representation across Greater Washington — asylum and other relief, by appointment.",
+   "serves": [
+    "dc",
+    "md",
+    "va"
+   ],
+   "phones": [
+    {
+     "label": "Call (toll-free)",
+     "number": "+18888720546",
+     "display": "1-888-872-0546"
+    }
+   ],
+   "url": "https://refugees.org",
+   "hours": "By appointment",
+   "languages": [
+    "en",
+    "es"
+   ],
+   "checked": "2026-12",
+   "sources": [
+    "https://www.immigrationadvocates.org/nonprofit/legaldirectory/organization.631011"
+   ]
+  },
+  {
+   "id": "homes-not-borders",
+   "category": "community",
+   "name": "Homes Not Borders",
+   "what": "Helps refugees and asylum-seekers resettling in the DC area with furnished homes, household goods, food and job support.",
+   "serves": [
+    "dc",
+    "md",
+    "va"
+   ],
+   "phones": [],
+   "url": "https://www.homesnotborders.org",
+   "languages": [
+    "en",
+    "es"
+   ],
+   "checked": "2026-12",
+   "sources": [
+    "https://www.homesnotborders.org",
+    "https://www.prismreports.org/washington-dc-migrant-communities-trump/"
+   ]
+  },
+  {
+   "id": "md-irc",
+   "category": "organize",
+   "name": "Maryland Immigrant Rights Collectives",
+   "what": "Volunteer collectives in Montgomery, Prince George's and Central Maryland doing rapid response, mutual aid, court observation and family support.",
+   "serves": [
+    "moco",
+    "pg",
+    "md"
+   ],
+   "phones": [],
+   "url": "https://governor.maryland.gov/immigrant-affairs/how-you-can-help",
+   "languages": [
+    "en",
+    "es"
+   ],
+   "checked": "2026-12",
+   "sources": [
+    "https://governor.maryland.gov/immigrant-affairs/how-you-can-help"
+   ]
+  },
+  {
+   "id": "sanctuary-dmv",
+   "category": "urgent",
+   "name": "Sanctuary DMV",
+   "what": "All-volunteer immigrant-defense collective. Its 24/7 hotline takes reports of ICE activity and dispatches rapid response; volunteers also do raid alerts and accompaniment to check-ins and hearings.",
+   "serves": [
+    "dc",
+    "md",
+    "va"
+   ],
+   "phones": [
+    {
+     "label": "ICE emergency hotline (24/7)",
+     "number": "+12023351183",
+     "display": "(202) 335-1183"
+    }
+   ],
+   "url": "https://sanctuarydmv.org",
+   "hours": "Hotline 24/7",
+   "languages": [
+    "en",
+    "es"
+   ],
+   "checked": "2026-12",
+   "sources": [
+    "https://washlaw.org/sanctuary-dmv-ice-emergency-hotline",
+    "https://www.aila.org/infonet/featured-issue-2019-large-scale-enforcement",
+    "https://religionlink.com/database/sanctuary-dmv/"
+   ]
+  },
+  {
+   "id": "congregation-action-network",
+   "category": "support",
+   "name": "Congregation Action Network (CAN)",
+   "what": "Interfaith network of 70+ DC-area congregations organizing against detention and deportation — accompaniment to ICE check-ins, deportation defense, physical sanctuary, family support, vigils and rapid response.",
+   "serves": [
+    "dc",
+    "md",
+    "va"
+   ],
+   "phones": [],
+   "url": "https://congregationactionnetwork.org",
+   "languages": [
+    "en",
+    "es"
+   ],
+   "checked": "2026-12",
+   "sources": [
+    "https://faithinaction.org/federation/congregation-action-network",
+    "https://www.every.org/congregationactionnetwork/f/stand-in-solidarity-with"
+   ]
   }
  ]
 }
