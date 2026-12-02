@@ -35,28 +35,6 @@
       ],
       "since": "2026-11",
       "status": "active"
-    },
-    {
-      "id": "node2",
-      "name": "Common Front Test Node 2",
-      "area": "Western border test region (federation test node — not for real reports)",
-      "country": "US",
-      "url": "https://node2.commonfront.app",
-      "bounds": [
-        38.4,
-        -80.25,
-        39.8,
-        -78.25
-      ],
-      "jurisdictions": [
-        "US-WV",
-        "US-VA"
-      ],
-      "languages": [
-        "en"
-      ],
-      "since": "2026-12",
-      "status": "active"
     }
   ]
 }

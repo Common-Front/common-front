@@ -57,17 +57,24 @@
         "since": "2026-12"
       },
       "prevHash": "9695ac2c275bb47eaaba5ff76e6b03c25a37b1d6077d72637a7f67d8275f8241"
+    },
+    {
+      "seq": 3,
+      "at": "2026-12-02T16:33:12.845Z",
+      "event": "node-retired",
+      "nodeId": "node2",
+      "prevHash": "76fa416f9018b5dbc77d5c2eaf460fde4e2bd9fbebbb6fb52e1f5f7b0bf37d2d"
     }
   ],
-  "head": "76fa416f9018b5dbc77d5c2eaf460fde4e2bd9fbebbb6fb52e1f5f7b0bf37d2d",
+  "head": "c3ca2a70ff6aacbed76909b674703e6b91fe91872862a1b97618b38df15a8c3e",
   "checkpoint": {
-    "head": "76fa416f9018b5dbc77d5c2eaf460fde4e2bd9fbebbb6fb52e1f5f7b0bf37d2d",
-    "seq": 2,
-    "at": "2026-12-02T16:23:34.578Z",
+    "head": "c3ca2a70ff6aacbed76909b674703e6b91fe91872862a1b97618b38df15a8c3e",
+    "seq": 3,
+    "at": "2026-12-02T16:33:12.852Z",
     "sigs": [
       {
         "signer": "maintainer",
-        "sig": "ObfqGZrIGYe+A5BmxzGNHbUUeHl3LD5RzS/J1hf/Z5O0iHoUHbWQnnYT4l1QD6lvL/vRhnMH8zlAnSbkCRs0AA=="
+        "sig": "KCneesAK77jfJ9sRDf1+9zd+HSsprdzcN3kQsscJVqb/Ph4VNa5ggD2iqy1LylmJhYCX52oX7GcSizWm6tcaCw=="
       }
     ]
   }
