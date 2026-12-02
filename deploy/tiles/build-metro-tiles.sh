@@ -13,12 +13,12 @@
 set -euo pipefail
 
 DIR="${TILE_BUILD_DIR:-$PWD/cf-tiles}"
-MEM="${PLANETILER_XMX:-6g}"
+MEM="${PLANETILER_XMX:-8g}"
 BASE="https://download.geofabrik.de/north-america/us"
 # Geofabrik US state slugs. Trim or extend. (DC + MD + VA = the DMV.)
 # Top metros -> states: Minneapolis=minnesota, Chicago=illinois, LA=california,
 # Portland=oregon, DC=district-of-columbia+maryland+virginia, NYC=new-york, Atlanta=georgia.
-STATES="${STATES:-minnesota illinois district-of-columbia maryland virginia}"
+STATES="${STATES:-arizona california colorado district-of-columbia florida georgia illinois maryland massachusetts minnesota nevada new-jersey new-mexico new-york north-carolina oregon pennsylvania texas virginia washington}"
 mkdir -p "$DIR"
 
 command -v java   >/dev/null || { echo "Java 21+ required (brew install temurin)."; exit 1; }
