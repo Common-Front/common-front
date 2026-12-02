@@ -45,11 +45,14 @@ export function createServer(store = openStore()) {
   const staffed = () => { for (const [u, t] of onDuty) if (Date.now() - t > DUTY_TTL) onDuty.delete(u); return onDuty.size > 0; };
 
   const tileOrigin = TILE_URL ? new URL(TILE_URL.replace(/\{[a-z]\}/g, '0')).origin : '';
+  // Federation: allow the client to reach peer nodes (reports + live stream) listed in our
+  // registry. Computed at startup; adding a node means redeploying/restarting this node.
+  const peerConnect = M.peers().map((pr) => pr.url.replace(/\/$/, '')).join(' ');
   const securityHeaders = {
     'Content-Security-Policy': [
       "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
       `img-src 'self' blob: data:${tileOrigin ? ' ' + tileOrigin : ''}`,
-      "media-src 'self' blob:", "connect-src 'self'", "worker-src 'self'",
+      "media-src 'self' blob:", `connect-src 'self'${peerConnect ? ' ' + peerConnect : ''}`, "worker-src 'self'",
       "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
     ].join('; '),
     'Referrer-Policy': 'no-referrer',
