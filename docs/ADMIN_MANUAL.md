@@ -257,7 +257,7 @@ sudo cf backup                                    # take one now
 sudo ls -lh /var/lib/common-front/backups/        # list them
 ```
 
-**Don't copy backups off the server** unless you delete those copies on the same 7-day schedule. The retention policy promises that deleted data is gone from every backup within 7 days, and off-server copies would break that promise. What you **must** keep off the server is the master key ([next section](#11-the-master-key)).
+**Off-box copies must stay on the same 7-day schedule.** The retention policy promises deleted data is gone from every backup within 7 days, so any copy pulled off the server has to expire on that same clock — see [Off-box backups](#off-box-backups) below for a setup that does this automatically. What you **must** keep off the server is the master key ([next section](#11-the-master-key)).
 
 To restore a backup:
 
@@ -273,6 +273,44 @@ sudo journalctl -u common-front -n 20 --no-pager
 ```
 
 When the restore works, delete `common-front.sqlite.broken`. Anything that happened after the backup was taken is lost, so tell reviewers what period to re-check.
+
+### Off-box backups
+
+Backups on the server are lost if the server is. Keep a copy somewhere else — a trusted machine you control, not a cloud service (an off-box copy of the database is still sensitive data). The approach below pulls a fresh snapshot nightly over SSH and expires it on the **same 7-day clock** as the server, so the retention promise still holds.
+
+On the off-box machine, set your server and key once:
+
+```bash
+VPS=root@YOUR_SERVER      # the Common Front host
+KEY=~/.ssh/your_cf_key    # an SSH key authorized on it
+DEST=~/CommonFront-backups
+```
+
+The pull — take a fresh consistent snapshot on the server, copy the newest one down, expire local copies after 7 days:
+
+```bash
+ssh -i "$KEY" "$VPS" 'cf backup >/dev/null'
+NEW=$(ssh -i "$KEY" "$VPS" 'ls -t /var/lib/common-front/backups/*.sqlite | head -1')
+scp -i "$KEY" "$VPS:$NEW" "$DEST/"
+find "$DEST" -maxdepth 1 -name 'db-*.sqlite' -mtime +7 -delete
+```
+
+Run it on a schedule (cron, a systemd timer, or launchd on macOS) — daily is enough. **Encrypt the destination at rest** (FileVault, LUKS); an unencrypted off-box copy is a leak waiting to happen.
+
+To restore an off-box copy back onto the server (this replaces the live database — everything after the snapshot's timestamp is lost):
+
+```bash
+scp -i "$KEY" "$DEST/db-YYYY-....sqlite" "$VPS:/tmp/restore.sqlite"
+ssh -i "$KEY" "$VPS" 'systemctl stop common-front && cd /var/lib/common-front \
+  && mv -f common-front.sqlite common-front.sqlite.broken \
+  && rm -f common-front.sqlite-wal common-front.sqlite-shm \
+  && mv /tmp/restore.sqlite common-front.sqlite \
+  && chown commonfront:commonfront common-front.sqlite && chmod 600 common-front.sqlite \
+  && systemctl start common-front && sleep 2 && systemctl is-active common-front'
+```
+
+Delete `common-front.sqlite.broken` once the site is confirmed healthy, and tell reviewers which time window to re-check.
+
 
 ## 11. The master key
 
