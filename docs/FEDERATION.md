@@ -230,9 +230,12 @@ buys in convenience or scale.
    node's record in one command. With one node it is a no-op; it activates the moment the registry
    lists another node. Surfacing the network-wide record in the communities/record views is a thin
    client follow-up. *Read-only, low risk.*
-3. **Client routing.** Client loads the registry, picks its node by bounds for reports
-   and the live stream, and supports watching areas across nodes (multi-node streams).
-   *The main client change.*
+3. **Client routing.** *(In progress — 3a shipped.)* `public/js/federation.js` loads and caches
+   the registry and resolves the home node for any area/cell as a pure on-device bounds lookup
+   (nearest-bounds-centre border rule; the user's precise location never leaves the device). A
+   single node resolves to itself, so behaviour is unchanged today. **3b (next):** route reports,
+   the live SSE stream (one per watched node), and push to the resolved node, with server CORS
+   scoped to registered node origins. *The main client change; most testing lives here.*
 4. **Cross-border alerts.** Client-side multi-node subscription for border areas (v1).
    *Small client change.*
 5. **Capacity sharding.** Only once a single region's node outgrows its box: split a

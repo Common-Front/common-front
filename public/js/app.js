@@ -3,6 +3,7 @@ import { esc, api, toast, verifiedIcon, alertStatus, ago, clock, solvePow, kvGet
 import { t, tt, LANGS, setLang, setGlobals, pickInitial, lang } from './i18n.js';
 import { createMap } from './map.js';
 import { stripImage, kindOf, ACCEPTED } from './media.js';
+import { loadRegistry } from './federation.js';
 import { scrub } from '/shared/scrub.js';
 import { encode, coarsen, center, areaAround, WATCH_RADIUS_KM, bounds as geoBounds } from '/shared/geohash.js';
 
@@ -31,6 +32,7 @@ async function boot() {
   try { META = await api('/api/meta'); kvSet('meta-cache', META); }
   catch (e) { META = await kvGet('meta-cache'); if (!META) throw e; }
   JURIS = await api('/data/jurisdictions.json');
+  await loadRegistry().catch(() => {});   // federation: cache the node registry for on-device routing
   await setLang(lang());
   document.querySelectorAll('[data-lang]').forEach((sel) => {
     sel.innerHTML = LANGS.map((l) => `<option value="${l.code}" lang="${l.code}" ${l.code === lang() ? 'selected' : ''}>${esc(l.name)}</option>`).join('');
