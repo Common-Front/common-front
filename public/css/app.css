@@ -462,3 +462,7 @@ ol.steps-list { padding-inline-start: 22px; } ol.steps-list li { margin: 8px 0; 
 /* Header mark is monochrome, recolored to contrast with its background (white bar vs. yellow live strip), light and dark. */
 .top .brand-mark path, .top .brand-mark rect { fill: var(--ink); }
 .top:has(#live-banner:not([hidden])) .brand-mark path, .top:has(#live-banner:not([hidden])) .brand-mark rect { fill: var(--live-ink); }
+
+.share-grid { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 6px; }
+.share-chip { display: inline-flex; align-items: center; gap: 7px; padding: 10px 15px; border: 2px solid var(--line); border-radius: 999px; text-decoration: none; color: var(--ink); font-weight: 600; font-size: 15px; }
+.share-chip:hover { background: var(--wash); }
