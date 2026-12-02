@@ -601,7 +601,6 @@
  "vol.roles.legend": "Bạn muốn giúp bằng cách nào?",
  "vol.roles.review": "Duyệt báo cáo",
  "vol.roles.translate": "Dịch / kiểm tra bản dịch",
- "about.vision.reliable": "Nó được xây dựng để luôn hoạt động khi cần nhất. Khi nhiều việc xảy ra cùng lúc và nhiều người cùng mở, nó vẫn tiếp tục gửi cảnh báo và dừng một cách an toàn thay vì ngừng hẳn — những ai đang nhận cảnh báo vẫn tiếp tục nhận, và nó tự phục hồi.",
  "support.contact": "Có câu hỏi về việc quyên góp? Gửi email tới {_email}.",
  "help.seg.support": "Nhận trợ giúp",
  "help.seg.tech": "Hỗ trợ kỹ thuật",
@@ -618,7 +617,5 @@
  "offline.note": "Bạn đang ngoại tuyến. Quyền của bạn và trợ giúp tại địa phương vẫn hoạt động ở đây, nhưng cảnh báo trực tiếp có thể đã cũ, vì vậy đừng dựa vào đó để quyết định nên đi đâu.",
  "offline.report": "Bạn đang ngoại tuyến — không thể gửi báo cáo cho đến khi kết nối lại. Không có gì được lưu.",
  "live.offline": "Ngoại tuyến — cảnh báo tính đến {time}",
- "how.reliable.h": "Được xây dựng để luôn hoạt động khi cần nhất",
- "how.reliable.p": "Những thời điểm mọi người cần nó nhất — khi tin tức lan nhanh và nhiều người mở ứng dụng cùng lúc — chính là điều mà nó được xây dựng và thử nghiệm để chịu đựng, nên những người đang dựa vào nó vẫn tiếp tục nhận được cảnh báo thay vì gặp một ứng dụng không hoạt động.",
  "learn.more": "Tìm hiểu thêm"
 }

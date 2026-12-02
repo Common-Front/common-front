@@ -601,7 +601,6 @@
  "vol.roles.legend": "¿Cómo te gustaría ayudar?",
  "vol.roles.review": "Revisar informes",
  "vol.roles.translate": "Traducir / revisar traducciones",
- "about.vision.reliable": "Está hecho para seguir funcionando cuando más importa. Cuando pasan muchas cosas a la vez y mucha gente lo abre al mismo tiempo, sigue enviando alertas y falla de forma segura en lugar de quedarse a oscuras: quien ya recibe alertas las sigue recibiendo, y se recupera por sí solo.",
  "support.contact": "¿Dudas sobre donar? Escribe a {_email}.",
  "help.seg.support": "Buscar ayuda",
  "help.seg.tech": "Soporte técnico",
@@ -618,7 +617,5 @@
  "offline.note": "Estás sin conexión. Tus derechos y la ayuda local siguen disponibles aquí, pero las alertas en vivo pueden estar desactualizadas, así que no las uses para decidir adónde ir.",
  "offline.report": "Estás sin conexión: no se puede enviar un reporte hasta que te reconectes. No se guardó nada.",
  "live.offline": "Sin conexión — alertas al {time}",
- "how.reliable.h": "Hecho para seguir funcionando cuando más importa",
- "how.reliable.p": "Los momentos en que la gente más lo necesita —cuando la voz se corre rápido y muchas personas abren la app a la vez— son exactamente para los que está hecho y probado, así que quienes ya dependen de él siguen recibiendo sus alertas en vez de encontrarse con una app caída.",
  "learn.more": "Más información"
 }

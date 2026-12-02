@@ -601,7 +601,6 @@
  "vol.roles.legend": "Comment aimeriez-vous aider ?",
  "vol.roles.review": "Vérifier les signalements",
  "vol.roles.translate": "Traduire / vérifier les traductions",
- "about.vision.reliable": "Il est conçu pour rester en ligne quand ça compte. Quand beaucoup de choses arrivent en même temps et que beaucoup de gens l'ouvrent ensemble, il continue d'envoyer les alertes et échoue de façon sûre plutôt que de s'éteindre : qui reçoit déjà des alertes continue de les recevoir, et il se rétablit tout seul.",
  "support.contact": "Des questions sur les dons ? Écrivez à {_email}.",
  "help.seg.support": "Obtenir de l'aide",
  "help.seg.tech": "Support technique",
@@ -618,7 +617,5 @@
  "offline.note": "Vous êtes hors ligne. Vos droits et l'aide locale restent accessibles ici, mais les alertes en direct peuvent être obsolètes : ne vous en servez pas pour décider où aller.",
  "offline.report": "Vous êtes hors ligne — impossible d'envoyer un signalement tant que vous n'êtes pas reconnecté. Rien n'a été enregistré.",
  "live.offline": "Hors ligne — alertes au {time}",
- "how.reliable.h": "Conçu pour tenir quand ça compte le plus",
- "how.reliable.p": "Les moments où les gens en ont le plus besoin — quand la nouvelle se répand vite et que beaucoup ouvrent l'appli en même temps — sont précisément ceux pour lesquels elle est conçue et testée, de sorte que celles et ceux qui comptent déjà sur elle continuent de recevoir leurs alertes au lieu de tomber sur une appli hors service.",
  "learn.more": "En savoir plus"
 }

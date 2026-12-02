@@ -601,7 +601,6 @@
  "vol.roles.legend": "Paano mo gustong tumulong?",
  "vol.roles.review": "Mag-review ng ulat",
  "vol.roles.translate": "Magsalin / suriin ang mga salin",
- "about.vision.reliable": "Ginawa itong manatiling gumagana kapag pinakamahalaga. Kapag maraming nangyayari nang sabay-sabay at maraming tao ang sabay na nagbubukas nito, patuloy itong nagpapadala ng mga alerto at ligtas na humihinto sa halip na tuluyang mamatay — ang mga tumatanggap na ng alerto ay patuloy na makakatanggap, at kusa itong bumabawi.",
  "support.contact": "May tanong tungkol sa pagbibigay? Mag-email sa {_email}.",
  "help.seg.support": "Humingi ng tulong",
  "help.seg.tech": "Teknikal na suporta",
@@ -618,7 +617,5 @@
  "offline.note": "Offline ka. Gumagana pa rin dito ang iyong mga karapatan at lokal na tulong, ngunit maaaring luma na ang mga live na alerto, kaya huwag mong gamitin ang mga ito para magpasya kung saan pupunta.",
  "offline.report": "Offline ka — hindi maipapadala ang isang ulat hangga't hindi ka nakakonekta muli. Walang na-save.",
  "live.offline": "Offline — mga alerto noong {time}",
- "how.reliable.h": "Ginawa para manatiling gumagana kapag pinakamahalaga",
- "how.reliable.p": "Ang mga sandaling pinakakailangan ito ng mga tao — kapag mabilis kumakalat ang balita at sabay-sabay na binubuksan ng marami ang app — ay mismong pinaghandaan at sinubok nitong kayanin, kaya ang mga umaasa na rito ay patuloy na nakakatanggap ng kanilang mga alerto sa halip na makaabot sa isang app na hindi gumagana.",
  "learn.more": "Matuto pa"
 }

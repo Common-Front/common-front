@@ -966,6 +966,7 @@ function viewHow() {
       <li><strong>Payload-less push (VAPID).</strong> Notifications carry no content; the push service learns only that something happened, never what.</li>
       <li><strong>Zero dependencies, AGPL-3.0.</strong> Nothing is pulled from npm, so the whole codebase is auditable in one sitting — and anyone running a modified server must publish their changes.</li>
       <li><strong>Self-hosted map tiles.</strong> Even the map doesn't phone home: no Google or Mapbox request that reveals who's looking where.</li>
+      <li><strong>Built to shed load, not fall over.</strong> When more people try to connect at once than the server can carry — what a fast-spreading raid looks like — it caps new live connections and hands them a short retry signal instead of crashing, so everyone already receiving alerts keeps receiving them.</li>
       <li><strong>Public transparency endpoint and append-only audit log.</strong> Counters and open legal holds are public; every reviewer action and every opening of raw evidence is logged, without its content.</li>
       <li><strong>Cryptographically verifiable public record.</strong> Every publish, correction and retraction is written to an append-only, hash-chained, Ed25519-signed log of public-summary data only. Anyone can recompute the chain and check the signatures with a <a href="${esc(META.sourceUrl)}/blob/main/scripts/verify-record.mjs" rel="noreferrer noopener">standalone verifier</a>, so a compromised operator can't silently rewrite or back-date the record. Head and signature are in <code>/api/transparency</code>; keys at <code>/api/record/key</code>.</li>
     </ul>`;
@@ -980,7 +981,6 @@ function viewHow() {
     </ol>
     <div class="card"><h2>${t('how.trust.h')}</h2><p>${t('how.trust.p')}</p></div>
     <div class="card"><h2>${t('how.fakes.h')}</h2><p>${t('how.fakes.p')}</p></div>
-    <div class="card"><h2>${t('how.reliable.h')}</h2><p>${t('how.reliable.p')}</p></div>
     <h2>${t('how.priv.h')}</h2>
     <div class="seg" role="group" aria-label="${tt('how.priv.h')}">
       <button data-level="plain">${t('about.priv.plain')}</button>
@@ -1089,7 +1089,6 @@ async function viewAbout() {
     <h2>${t('about.vision.h')}</h2>
     <p>${t('about.vision.community')}</p>
     <p>${t('about.vision.decentral')}</p>
-    <p>${t('about.vision.reliable')}</p>
     <p>${t('about.vision.abolition')}</p>
     <p>${t('about.vision.coverage')}</p>
 
