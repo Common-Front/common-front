@@ -147,33 +147,16 @@ export const SEED_SUBJECTS = {
     { id: 'national-guard', group: 'Federal', label: 'National Guard (any state or DC)' },
     { id: 'military', group: 'Federal', label: 'Active-duty military' },
     { id: 'other-federal', group: 'Federal', label: 'Other federal agency' },
-    // Regional
-    { id: 'wmata-police', group: 'Regional', label: 'Metro Transit Police (WMATA)' },
-    // District of Columbia
-    { id: 'dc-mpd', group: 'District of Columbia', label: 'DC Metropolitan Police Department' },
-    { id: 'dc-other', group: 'District of Columbia', label: 'Other DC government agency' },
-    // Maryland
-    { id: 'md-state-police', group: 'Maryland', label: 'Maryland State Police' },
-    { id: 'md-mta-police', group: 'Maryland', label: 'Maryland Transit Administration Police' },
-    { id: 'baltimore-pd', group: 'Maryland', label: 'Baltimore Police Department' },
-    { id: 'baltimore-county-pd', group: 'Maryland', label: 'Baltimore County Police' },
-    { id: 'anne-arundel-pd', group: 'Maryland', label: 'Anne Arundel County Police' },
-    { id: 'howard-county-pd', group: 'Maryland', label: 'Howard County Police' },
-    { id: 'montgomery-county-pd', group: 'Maryland', label: 'Montgomery County Police' },
-    { id: 'prince-georges-pd', group: 'Maryland', label: "Prince George's County Police" },
-    { id: 'frederick-pd', group: 'Maryland', label: 'Frederick Police Department' },
-    { id: 'frederick-county-sheriff', group: 'Maryland', label: 'Frederick County Sheriff' },
-    { id: 'hagerstown-pd', group: 'Maryland', label: 'Hagerstown Police Department' },
-    { id: 'washington-county-md-sheriff', group: 'Maryland', label: 'Washington County (MD) Sheriff' },
-    { id: 'md-other', group: 'Maryland', label: 'Other Maryland police or agency' },
-    // Virginia
-    { id: 'va-state-police', group: 'Virginia', label: 'Virginia State Police' },
-    { id: 'fairfax-county-pd', group: 'Virginia', label: 'Fairfax County Police' },
-    { id: 'arlington-county-pd', group: 'Virginia', label: 'Arlington County Police' },
-    { id: 'alexandria-pd', group: 'Virginia', label: 'Alexandria Police Department' },
-    { id: 'loudoun-county-sheriff', group: 'Virginia', label: "Loudoun County Sheriff's Office" },
-    { id: 'prince-william-county-pd', group: 'Virginia', label: 'Prince William County Police' },
-    { id: 'va-other', group: 'Virginia', label: 'Other Virginia police or agency' },
+    // State or local — generic roles that apply in every state. The reporter's
+    // area supplies the state; the specific department can be named in
+    // "Markings" or the description when the reporter saw it.
+    { id: 'state-police', group: 'State or local', label: 'State police or highway patrol' },
+    { id: 'county-sheriff', group: 'State or local', label: "County sheriff's office" },
+    { id: 'local-police', group: 'State or local', label: 'City, town, or county police' },
+    { id: 'transit-police', group: 'State or local', label: 'Transit or transportation police' },
+    { id: 'campus-police', group: 'State or local', label: 'Campus, school, or hospital police' },
+    { id: 'corrections', group: 'State or local', label: 'Corrections, jail, or probation officers' },
+    { id: 'other-state-local', group: 'State or local', label: 'Other state or local agency' },
     // Fallbacks
     { id: 'other-government', group: 'Other', label: 'Other government agency' },
     { id: 'unknown-official', group: 'Other', label: 'Unidentified, appeared official' },

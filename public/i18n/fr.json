@@ -169,7 +169,7 @@
  "r.group.hint": "Seuls les groupes documentés par une source publique citée sont listés.",
  "r.group.unlisted": "Absent de la liste / pas sûr",
  "r.markings": "Marquages, badges ou uniformes que vous avez vus (facultatif)",
- "r.markings.hint": "Ex. « gilets marqués POLICE », « drapeaux avec le logo d'un groupe ». Pas de noms ni de matricules.",
+ "r.markings.hint": "Ex. le nom de l'agence ou du service que vous avez vu, « gilets marqués POLICE », « drapeaux avec le logo d'un groupe ». Pas de noms ni de matricules.",
  "r.size": "Combien de personnes",
  "r.what": "Ce qui s'est passé",
  "r.desc": "Décrivez ce que vous avez vu et entendu",

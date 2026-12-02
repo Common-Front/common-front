@@ -97,7 +97,7 @@
  "r.group.hint": "Chỉ liệt kê các nhóm được ghi nhận bởi nguồn công khai có trích dẫn.",
  "r.group.unlisted": "Không có trong danh sách / không chắc",
  "r.markings": "Ký hiệu, phù hiệu hoặc đồng phục bạn thấy (không bắt buộc)",
- "r.markings.hint": "Ví dụ \"áo vest ghi POLICE\", \"cờ có biểu tượng của nhóm\". Không ghi tên hay số phù hiệu.",
+ "r.markings.hint": "Ví dụ tên cơ quan hoặc sở bạn thấy, \"áo vest ghi POLICE\", \"cờ có biểu tượng của nhóm\". Không ghi tên hay số phù hiệu.",
  "r.size": "Bao nhiêu người",
  "r.what": "Chuyện gì đã xảy ra",
  "r.desc": "Mô tả điều bạn thấy và nghe",

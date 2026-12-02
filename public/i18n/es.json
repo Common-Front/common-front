@@ -169,7 +169,7 @@
  "r.group.hint": "Solo aparecen grupos documentados por una fuente pública citada.",
  "r.group.unlisted": "No aparece / no estoy seguro",
  "r.markings": "Marcas, distintivos o uniformes que vio (opcional)",
- "r.markings.hint": "P. ej. \"chalecos con POLICE\", \"banderas con el logo de un grupo\". Sin nombres ni números de placa.",
+ "r.markings.hint": "P. ej. el nombre de la agencia o del departamento que vio, \"chalecos con POLICE\", \"banderas con el logo de un grupo\". Sin nombres ni números de placa.",
  "r.size": "Cuántas personas",
  "r.what": "Qué pasó",
  "r.desc": "Describa lo que vio y oyó",
