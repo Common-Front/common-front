@@ -452,6 +452,11 @@ ol.steps-list { padding-inline-start: 22px; } ol.steps-list li { margin: 8px 0; 
 .swatches { line-height: 2.2; }
 .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: middle; margin-right: 5px; border: 1px solid var(--hair); }
 
+/* Press: spokesperson headshot */
+.headshot { margin: 14px 0 0; max-width: 240px; }
+.headshot img { width: 100%; height: auto; display: block; border-radius: 10px; border: 2px solid var(--line); }
+.headshot figcaption { margin-top: 8px; font-size: 14px; color: var(--muted); }
+
 /* --- Bigger top bar + brand mark in the default bar (it yields to the yellow live strip) --- */
 @media (max-width: 720px) {
   .top { padding-top: max(14px, env(safe-area-inset-top)); padding-bottom: 14px; }

@@ -1319,6 +1319,7 @@ function viewPress() {
 
     <h2>Spokesperson and contact</h2>
     <p><strong>Press contact:</strong> <a href="mailto:${esc(c.press)}">${esc(c.press)}</a>. Maxwell Neely, lead organizer, is available for interviews.</p>
+     <figure class="headshot"><img src="/press/maxwell-neely.jpg" width="1000" height="1328" alt="Maxwell Neely, lead organizer, Common Front" loading="lazy"><figcaption>Maxwell Neely, lead organizer. <a href="/press/maxwell-neely.jpg" download>Download headshot (JPG)</a></figcaption></figure>
     <p class="muted small">Please don't publish anyone's home area, movements, or other operational details. The project protects reporters by not holding that information, and asks the same of coverage.</p>
 
     <h2>Logo and brand</h2>
