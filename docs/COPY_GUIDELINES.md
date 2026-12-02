@@ -3,6 +3,30 @@
 How Common Front writes. The goal is copy a frightened person can read fast and trust.
 These rules apply to in-app strings (`public/i18n/*`), docs, and anything public-facing.
 
+## Every claim must be true in the code (highest priority)
+
+A person may make safety decisions based on these words. A false or overstated privacy/security
+claim is the most dangerous thing we can ship. So:
+
+- **Verify every privacy, security, data, or retention claim against the actual code before writing
+  or changing it.** If the code doesn't do it, don't say it — not even aspirationally.
+- **Say where a protection happens — on-device and server-side are different promises.** Today:
+  location is coarsened on the device and photo EXIF is stripped on the device (both before upload);
+  typed text is *flagged* on the device but *removed on the server* before storage (not stripped on
+  the device); faces in photos are blacked out by reviewers before anything is published. Never claim
+  the phone does what the server or a reviewer does.
+- **Minimal, not magical.** Emphasize how little we collect — but never say "zero data", "we collect
+  nothing", or "nothing is sent". We do receive the report (coarsened), any optional evidence, and
+  the connection address (HMAC-hashed in memory, never stored). Accurate framing: "as little as
+  possible", "no account, no name, no precise location", "nothing that identifies you".
+- **Don't overstate decentralization or seizure-resistance.** Each community runs a real server that
+  can be seized; the honest claim is the *design* (independent local copies, no company, no central
+  service holding everyone's data) plus the backed-up, independently verifiable public record.
+- **Numbers come from `server/config.js`.** Retention, delays and distances must match it (currently:
+  publish delay 24 h, alerts expire after 2 h, raw evidence 14 days). Prefer the `{days}` / `{h}`
+  placeholders over hard-coded numbers so copy can't drift from config.
+- **When in doubt, under-claim.** A modest true statement beats an impressive false one.
+
 ## Voice
 
 - **Plain and calm.** Short words, short sentences. No hype, no jargon, no fear-mongering.

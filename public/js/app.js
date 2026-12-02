@@ -960,7 +960,7 @@ function viewHow() {
   const techDetail = `<ul>
       <li><strong>No identity, by construction.</strong> Reporting takes no account. A proof-of-work check — not a login or CAPTCHA — throttles spam, so there's no credential to leak, phish or subpoena.</li>
       <li><strong>Location is coarsened on your device.</strong> Your phone truncates coordinates to a coarse geohash cell (about ${area} across) before anything is sent. The precise point never leaves your device.</li>
-      <li><strong>Two-pass redaction.</strong> Identifiers are scrubbed on your device, then again on the server — so a bug in one pass doesn't leak.</li>
+      <li><strong>Identifiers scrubbed before storage.</strong> As you type, your device previews exactly what will be removed, so you can take out anything sensitive; the server then strips names, plates and other identifiers before the report is stored.</li>
       <li><strong>Connection addresses are never stored.</strong> Your IP becomes a daily-rotating salted hash, held in memory for rate limits, then gone.</li>
       <li><strong>Evidence is encrypted per file (AES-256-GCM),</strong> each key wrapped by a master key. Scheduled deletion is crypto-shredding: destroy the key and the file is permanently unrecoverable.</li>
       <li><strong>Payload-less push (VAPID).</strong> Notifications carry no content; the push service learns only that something happened, never what.</li>
