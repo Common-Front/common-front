@@ -1080,8 +1080,7 @@ async function viewAbout() {
   const tr = await api('/api/transparency').catch(() => null);
   app.innerHTML = `<div class="page-mark">${brandMark()}</div><h1>${t('about.h1')}</h1>
     <dl class="defn"><dt><span class="defn-word" lang="en" dir="ltr">common front <span class="defn-pron">/ˈkä-mən ˌfrənt/</span></span> <span class="defn-pos">${t('about.defn.pos')}</span></dt>
-    <dd>${t('about.defn.def')}</dd>
-    <dd class="defn-origin">${t('about.defn.origin')}</dd></dl>
+    <dd>${t('about.defn.def')}</dd></dl>
     <p class="chant">${t('about.chant')}</p>
     <p class="lede">${t('about.name')}</p>
     <p>${t('about.invite')}</p>
@@ -1118,45 +1117,22 @@ async function share() {
   try { await navigator.clipboard.writeText(`${data.text} ${data.url}`); toast(tt('share.copied')); } catch { toast(data.url); }
 }
 
-function viewShare() {
-  const url = `${location.origin}/`;
-  const text = tt('share.text');
-  const u = encodeURIComponent(url), tx = encodeURIComponent(text), tu = encodeURIComponent(text + ' ' + url);
-  const ext = (href, label) => `<a class="share-tile" href="${href}" target="_blank" rel="noopener noreferrer"><span class="share-ico" aria-hidden="true"></span><span>${esc(label)}</span></a>`;
-  app.innerHTML = `<p><a href="#/join">${t('join.back')}</a></p>
-    <h1>${t('share.h1')}</h1>
-    <p class="lede">${t('share.lede')}</p>
-    <div class="share-actions">
-      ${navigator.share ? `<button class="btn go" id="nshare">${t('share.btn')}</button>` : ''}
-      <button class="btn secondary" id="copylink">${t('share.copy')}</button>
-    </div>
-    <p class="muted small share-signal">${t('share.signal')}</p>
-    <h2>${t('share.msg.h')}</h2>
-    <div class="share-tiles">${ext(`sms:?&body=${tu}`, tt('share.sms'))}${ext(`https://wa.me/?text=${tu}`, 'WhatsApp')}${ext(`https://t.me/share/url?url=${u}&text=${tx}`, 'Telegram')}${ext(`mailto:?subject=Common%20Front&body=${tu}`, tt('share.email'))}</div>
-    <h2>${t('share.social.h')}</h2>
-    <p class="muted small share-warn">${t('share.public.note')}</p>
-    <div class="share-tiles">${ext(`https://twitter.com/intent/tweet?text=${tx}&url=${u}`, 'X')}${ext(`https://bsky.app/intent/compose?text=${tu}`, 'Bluesky')}${ext(`https://www.facebook.com/sharer/sharer.php?u=${u}`, 'Facebook')}${ext(`https://www.reddit.com/submit?url=${u}&title=${tx}`, 'Reddit')}</div>
-    <p class="muted small">${t('share.note')}</p>`;
-  const ns = document.getElementById('nshare'); if (ns) ns.onclick = share;
-  document.getElementById('copylink').onclick = async () => { try { await navigator.clipboard.writeText(url); toast(tt('share.copied')); } catch { toast(url); } };
-}
-
 function viewJoin(arg) {
   if (arg === 'volunteer') return viewVolunteer();
   if (arg === 'donate') return viewSupport();
   if (arg === 'host') return viewHost();
-  if (arg === 'share') return viewShare();
   app.innerHTML = `<h1>${t('join.h1')}</h1>
     <p class="lede">${t('join.lede')}</p>
     <div class="ladder">
       <a href="#/alerts"><strong>${t('join.alerts')}</strong><span class="muted">${t('join.alerts.p')}</span></a>
       <a href="#/install"><strong>${t('join.install')}</strong><span class="muted">${t('join.install.p')}</span></a>
-      <a href="#/join/share"><strong>${t('join.share')}</strong><span class="muted">${t('join.share.p')}</span></a>
+      <button type="button" id="share"><strong>${t('join.share')}</strong><span class="muted">${t('join.share.p')}</span></button>
       <a href="#/join/volunteer"><strong>${t('join.review')}</strong><span class="muted">${t('join.review.p')}</span></a>
       <a href="#/join/donate"><strong>${t('join.give')}</strong><span class="muted">${t('join.give.p')}</span></a>
       <a href="#/join/host" class="tech"><span class="tag">${t('join.host.tag')}</span><strong>${t('join.host')}</strong><span class="muted">${t('join.host.p')}</span></a>
     </div>
     ${translationNote()}`;
+  document.getElementById('share').onclick = share;
 }
 
 // ------------------------------------------------------------------------------- Host your own

@@ -463,12 +463,3 @@ ol.steps-list { padding-inline-start: 22px; } ol.steps-list li { margin: 8px 0; 
 .top .brand-mark path, .top .brand-mark rect { fill: var(--ink); }
 .top:has(#live-banner:not([hidden])) .brand-mark path, .top:has(#live-banner:not([hidden])) .brand-mark rect { fill: var(--live-ink); }
 
-.share-actions { display: flex; gap: 10px; margin: 16px 0 10px; }
-.share-actions .btn { flex: 1; }
-.share-signal { margin: 0 0 4px; }
-.share-warn { margin: 4px 0 2px; }
-.share-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0 2px; }
-.share-tile { display: flex; align-items: center; justify-content: center; gap: 9px; text-align: center; min-height: 54px; padding: 12px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--ink); font-weight: 700; font-size: 16px; text-decoration: none; }
-.share-tile:hover { background: var(--wash); }
-.share-ico { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; }
-.share-ico:empty { display: none; }
