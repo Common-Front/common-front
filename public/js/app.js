@@ -1008,6 +1008,7 @@ function viewHow() {
     </ol>
     <div class="card"><h2>${t('how.trust.h')}</h2><p>${t('how.trust.p')}</p></div>
     <div class="card"><h2>${t('how.fakes.h')}</h2><p>${t('how.fakes.p')}</p></div>
+    <div class="card"><h2>${t('how.fed.h')}</h2><p>${t('how.fed.p')}</p></div>
     <h2>${t('how.priv.h')}</h2>
     <div class="seg" role="group" aria-label="${tt('how.priv.h')}">
       <button data-level="plain">${t('about.priv.plain')}</button>
@@ -1049,6 +1050,8 @@ function viewHow() {
       <li>Redaction misses things and sometimes removes too much; reviewers check, but mistakes happen.</li>
       <li>Video and audio are cleaned on the server, so the original travels (encrypted in transit) before cleaning. Only reviewers see them, and they're deleted on schedule.</li>
       <li>Whoever runs a copy controls their server. Look for an operator who publishes their configuration and transparency numbers.</li></ul>
+    <h3>Independent, and able to federate</h3>
+    <p>Common Front is AGPL-licensed, so anyone can run it. Separate nodes connect through a signed, verifiable registry: each keeps its own reports, and mirrors and checks its peers' signed records, while your app routes each report and alert to the node covering that place — all computed on your device. Today a single node covers the United States; as other communities stand up their own, the map and alerts extend across them with no central server.</p>
     <h3>On this device</h3>
     <p>Watched areas and any receipts you choose to remember live only here. <strong>Exit</strong> (or Esc three times) erases them, turns off notifications, and leaves.</p>
     </div></details>

@@ -598,6 +598,8 @@
  "help.cat.organize": "Organícese con sus vecinos",
  "how.fakes.h": "Por qué aquí una falsificación no logra gran cosa",
  "how.fakes.p": "Las falsificaciones convincentes —incluidas las fotos generadas por IA— y los rumores falsos deliberados son una amenaza real para cualquier herramienta como esta. Common Front está hecho para que una falsificación no pueda hacer lo que una falsificación pretende hacer. Una sola imagen nunca basta por sí sola: una alerta necesita que coincidan varios informes de primera mano independientes, y un resumen público lo confirman dos revisores sin vínculo con las personas ni el lugar. Todo lo que no está confirmado lo dice con claridad y caduca en pocas horas, y aquí nada señala a una persona concreta, así que ni siquiera una falsificación creída puede usarse para atacar a alguien. ¿Ves algo falseado? Cualquier lector puede marcarlo, y un revisor puede retirarlo.",
+ "how.fed.h": "Sin dueño único.",
+ "how.fed.p": "El código es abierto, y cualquier comunidad puede crear su propio Common Front y conectarlo con otros, para que la cobertura crezca comunidad por comunidad, sin que un solo grupo tenga el control. Hoy un nodo cubre los Estados Unidos; otros pueden conectarse a medida que surjan.",
  "nav.help": "Ayuda",
  "vol.role.review.h": "Revisar informes",
  "vol.role.review.p": "Revisa informes de primera mano, confirma alertas y ayuda a redactar el registro público. Primero te formamos y verificamos.",

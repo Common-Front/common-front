@@ -598,6 +598,8 @@
  "help.cat.organize": "Tổ chức cùng hàng xóm của bạn",
  "how.fakes.h": "Vì sao ở đây một thứ giả không làm được gì nhiều",
  "how.fakes.p": "Những thứ giả thuyết phục — kể cả ảnh do AI tạo ra — và tin đồn sai lệch có chủ đích là mối đe dọa thật với bất kỳ công cụ nào như thế này. Common Front được dựng lên để một thứ giả không thể làm điều mà một thứ giả muốn làm. Một tấm ảnh không bao giờ tự đứng vững: một cảnh báo cần nhiều báo cáo trực tiếp độc lập khớp nhau, và một bản tóm tắt công khai được hai người kiểm duyệt không liên quan đến người hay nơi chốn xác nhận. Bất cứ điều gì chưa xác nhận đều nói rõ như vậy và biến mất trong vài giờ, và ở đây không gì chỉ đích danh một cá nhân — nên ngay cả một thứ giả được tin là thật cũng không thể dùng để nhắm vào ai. Thấy điều gì bịa đặt? Bất kỳ người đọc nào cũng có thể gắn cờ, và người kiểm duyệt có thể gỡ xuống.",
+ "how.fed.h": "Không có chủ sở hữu duy nhất.",
+ "how.fed.p": "Mã nguồn là mở, và bất kỳ cộng đồng nào cũng có thể tự vận hành Common Front của mình và kết nối với các nơi khác — để phạm vi phủ sóng mở rộng theo từng cộng đồng, không một nhóm nào kiểm soát tất cả. Hiện một nút bao phủ Hoa Kỳ; những nút khác có thể kết nối khi họ bắt đầu hoạt động.",
  "nav.help": "Trợ giúp",
  "vol.role.review.h": "Duyệt báo cáo",
  "vol.role.review.p": "Duyệt các báo cáo trực tiếp, xác nhận cảnh báo và giúp viết hồ sơ công khai. Chúng tôi sẽ đào tạo và xác minh bạn trước.",

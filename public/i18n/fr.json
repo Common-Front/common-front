@@ -598,6 +598,8 @@
  "help.cat.organize": "S'organiser avec ses voisins",
  "how.fakes.h": "Pourquoi un faux ne peut pas faire grand-chose ici",
  "how.fakes.p": "Les faux convaincants — y compris les photos générées par IA — et les fausses rumeurs délibérées sont une menace réelle pour tout outil de ce genre. Common Front est conçu pour qu'un faux ne puisse pas faire ce qu'un faux cherche à faire. Une seule image ne tient jamais à elle seule : une alerte exige que plusieurs témoignages directs indépendants concordent, et un résumé public est confirmé par deux relecteurs sans lien avec les personnes ni le lieu. Tout ce qui n'est pas confirmé le dit clairement et expire en quelques heures, et ici rien ne désigne un individu — ainsi, même un faux tenu pour vrai ne peut servir à cibler quelqu'un. Vous repérez quelque chose de falsifié ? N'importe quel lecteur peut le signaler, et un relecteur peut le retirer.",
+ "how.fed.h": "Sans propriétaire unique.",
+ "how.fed.p": "Le code est ouvert, et n'importe quelle communauté peut faire tourner son propre Common Front et le relier aux autres — pour que la couverture s'étende de proche en proche, sans qu'un seul groupe ait la mainmise. Un nœud couvre les États-Unis aujourd'hui ; d'autres pourront s'y connecter à mesure qu'ils démarrent.",
  "nav.help": "Aide",
  "vol.role.review.h": "Vérifier les signalements",
  "vol.role.review.p": "Vérifiez des signalements de première main, confirmez des alertes et aidez à rédiger le registre public. Nous vous formons et vous vérifions d'abord.",
