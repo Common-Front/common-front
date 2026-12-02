@@ -19,8 +19,8 @@ PBF_URL="${PBF_URL:-https://download.geofabrik.de/north-america/us-latest.osm.pb
 PLANETILER_JAR_URL="${PLANETILER_JAR_URL:-https://github.com/onthegomap/planetiler/releases/latest/download/planetiler.jar}"
 mkdir -p "$DIR"
 
-echo "==> Downloading the US OpenStreetMap extract (~13 GB, resumes if re-run) from Geofabrik"
-curl -fL -z "$DIR/us.osm.pbf" -o "$DIR/us.osm.pbf" "$PBF_URL"
+echo "==> Downloading the US OpenStreetMap extract (~13 GB; resumes from where it left off if re-run) from Geofabrik"
+curl -fL -C - -o "$DIR/us.osm.pbf" "$PBF_URL"   # -C - resumes a partial download on re-run
 ls -lh "$DIR/us.osm.pbf"
 
 build_args=(--osm-path=/data/us.osm.pbf --output=/data/us-region.mbtiles \
