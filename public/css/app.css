@@ -425,3 +425,7 @@ ol.steps-list { padding-inline-start: 22px; } ol.steps-list li { margin: 8px 0; 
   .top > .brand span { display: none !important; }
   .top > .brand .brand-mark { height: 24px; }
 }
+
+/* offline state: calm, clearly distinct from the yellow live/translate strips */
+.offline-note { background: var(--wash); color: var(--text); font-size: 13px; line-height: 1.4; padding: 10px 16px; border-bottom: 2px solid var(--line); }
+.offline-note[hidden] { display: none; }

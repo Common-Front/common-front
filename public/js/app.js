@@ -15,13 +15,21 @@ const sizeLabel = (s) => (s === 'unknown' ? tt('size.unknown') : s);
 // A copy of Common Front for another city names its own area; the built-in translations name Greater Washington.
 const areaName = () => (META.serviceArea.custom ? META.serviceArea.name : tt('area.name'));
 const translationNote = () => (lang() === 'en' ? '' : `<p class="muted small">${t('translation.note')}</p>`);
+function renderOffline() {
+  const el = document.getElementById('offline-note'); if (!el) return;
+  const off = navigator.onLine === false;
+  el.hidden = !off;
+  if (off) el.textContent = tt('offline.note');
+}
 
 // =====================================================================================
 // Boot
 // =====================================================================================
 async function boot() {
   await setLang(pickInitial());
-  [META, JURIS] = await Promise.all([api('/api/meta'), api('/data/jurisdictions.json')]);
+  try { META = await api('/api/meta'); kvSet('meta-cache', META); }
+  catch (e) { META = await kvGet('meta-cache'); if (!META) throw e; }
+  JURIS = await api('/data/jurisdictions.json');
   await setLang(lang());
   document.querySelectorAll('[data-lang]').forEach((sel) => {
     sel.innerHTML = LANGS.map((l) => `<option value="${l.code}" lang="${l.code}" ${l.code === lang() ? 'selected' : ''}>${esc(l.name)}</option>`).join('');
@@ -33,6 +41,9 @@ async function boot() {
   live.connect();
   live.poll(); setInterval(() => { if (!document.hidden) live.poll(); }, 60e3);
   window.addEventListener('hashchange', route);
+  window.addEventListener('online', renderOffline);
+  window.addEventListener('offline', renderOffline);
+  renderOffline();
   // Navigate in place (replaceState) so screens don't stack in Back-history — the
   // Quick Exit then can't be undone by pressing Back to an earlier in-app screen.
   document.addEventListener('click', (e) => {
@@ -90,20 +101,23 @@ const live = {
   alerts: new Map(),
   watched: [],          // [{ name, cell(gh4) }]
   connected: false,
+  cachedAt: null,
   onView: null,
   RECONNECT_BASE_MS: 3000,
   RECONNECT_MAX_MS: 60000,
   async connect() {
     this.watched = (await kvGet('watched')) || [];
+    if (!this.alerts.size) { const c = await kvGet('alerts-cache'); if (c && Array.isArray(c.alerts)) { this.alerts = new Map(c.alerts.map((a) => [a.id, a])); this.cachedAt = c.at; } }
     this._open();
   },
   _open() {
     const es = this._es = new EventSource('/api/alerts/stream');
-    es.addEventListener('snapshot', (e) => { this.alerts = new Map(JSON.parse(e.data).map((a) => [a.id, a])); this.update(); });
+    es.addEventListener('snapshot', (e) => { this.alerts = new Map(JSON.parse(e.data).map((a) => [a.id, a])); this.cachedAt = Date.now(); this._save(); this.update(); });
     es.addEventListener('alert', (e) => {
       const a = JSON.parse(e.data);
       const isNew = !this.alerts.has(a.id);
       this.alerts.set(a.id, a);
+      this.cachedAt = Date.now(); this._save();
       const where = this.matchWatched(a);
       if (where) {
         const msg = tt('notif.body', { status: tt(`st.${a.status}`), subject: a.subject.label, category: catLabel(a.category), area: where.name });
@@ -132,6 +146,7 @@ const live = {
     return [...this.alerts.values()].filter((a) => Date.parse(a.expiresAt) > now).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   },
   matchWatched(a) { return this.watched.find((w) => cellsOf(w).some((c) => a.cell.startsWith(c))); },
+  async _save() { try { await kvSet('alerts-cache', { at: this.cachedAt || Date.now(), alerts: [...this.alerts.values()] }); } catch {} },
   pulse: { staffed: false, watching: null, verified: null },
   async poll() {
     try { this.pulse = await api('/api/pulse'); } catch { /* keep the last value */ }
@@ -382,7 +397,7 @@ function viewLive(pane) {
 
   function render(refit) {
     document.getElementById('conn').className = `dot ${live.connected ? '' : 'off'}`;
-    document.getElementById('conn-label').textContent = live.connected ? tt('live.connected') : tt('live.reconnecting');
+    document.getElementById('conn-label').textContent = live.connected ? tt('live.connected') : (live.cachedAt ? tt('live.offline', { time: clock(new Date(live.cachedAt).toISOString()) }) : tt('live.reconnecting'));
     document.getElementById('watched').innerHTML = live.watched.length
       ? `<div class="chips">${live.watched.map((w, i) => `<span class="chip">${esc(w.name)} <button type="button" data-rm="${i}" aria-label="${tt('remove')} ${esc(w.name)}">×</button></span>`).join('')}</div>`
       : `<p class="muted">${t('live.area.none')}</p>`;
@@ -735,6 +750,7 @@ function viewReport() {
           <p class="muted small">${t('r.rv.alertnote')}</p>`);
       },
       save: async () => {
+        if (navigator.onLine === false) { toast(tt('offline.report')); return; }
         const btn = document.getElementById('next'); btn.disabled = true; btn.textContent = tt('r.busy.pow');
         try {
           const pow = await solvePow();
