@@ -429,3 +429,11 @@ ol.steps-list { padding-inline-start: 22px; } ol.steps-list li { margin: 8px 0; 
 /* offline state: calm, clearly distinct from the yellow live/translate strips */
 .offline-note { background: var(--wash); color: var(--text); font-size: 13px; line-height: 1.4; padding: 10px 16px; border-bottom: 2px solid var(--line); }
 .offline-note[hidden] { display: none; }
+
+/* mobile: the brand mark yields the top bar the instant the live/caution strip appears — safety owns that space */
+@media (max-width: 720px) {
+  .top:has(#live-banner:not([hidden])) > .brand { display: none !important; }
+}
+/* larger identity mark on About / How (calm pages, not an emergency surface) */
+.page-mark { margin: 2px 0 8px; }
+.cf-mark { height: 56px; width: auto; display: block; }

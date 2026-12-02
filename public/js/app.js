@@ -25,6 +25,7 @@ function renderOffline() {
 // =====================================================================================
 // Boot
 // =====================================================================================
+const brandMark = () => `<svg class="cf-mark" viewBox="0 0 120 100" aria-hidden="true"><path d="M10,86 L10,46.5 A6.5,6.5 0 0 1 23,46.5 L23,86 Z" fill="var(--ink)"/><path d="M32,86 L32,32.5 A6.5,6.5 0 0 1 45,32.5 L45,86 Z" fill="#e0115f"/><path d="M54,86 L54,22.5 A6.5,6.5 0 0 1 67,22.5 L67,86 Z" fill="#ffd84d"/><path d="M76,86 L76,32.5 A6.5,6.5 0 0 1 89,32.5 L89,86 Z" fill="#e0115f"/><path d="M98,86 L98,46.5 A6.5,6.5 0 0 1 111,46.5 L111,86 Z" fill="var(--ink)"/><rect x="4" y="84" width="113" height="11" rx="4" fill="var(--ink)"/></svg>`;
 async function boot() {
   await setLang(pickInitial());
   try { META = await api('/api/meta'); kvSet('meta-cache', META); }
@@ -967,7 +968,7 @@ function viewHow() {
       <li><strong>Self-hosted map tiles.</strong> Even the map doesn't phone home: no Google or Mapbox request that reveals who's looking where.</li>
       <li><strong>Public transparency endpoint and append-only audit log.</strong> Counters and open legal holds are public; every reviewer action and every opening of raw evidence is logged, without its content.</li>
     </ul>`;
-  app.innerHTML = `<h1>${t('how.h1')}</h1>
+  app.innerHTML = `<div class="page-mark">${brandMark()}</div><h1>${t('how.h1')}</h1>
     <p class="lede">${t('how.lede')}</p>
     <ol class="how">
       <li><strong>${t('how.s1.h')}</strong> ${t('how.s1.p')}</li>
@@ -1076,7 +1077,7 @@ function viewKyr() {
 // ------------------------------------------------------------------------------- About
 async function viewAbout() {
   const tr = await api('/api/transparency').catch(() => null);
-  app.innerHTML = `<h1>${t('about.h1')}</h1>
+  app.innerHTML = `<div class="page-mark">${brandMark()}</div><h1>${t('about.h1')}</h1>
     <p class="lede">${t('about.story')}</p>
 
     <h2>${t('about.values.h')}</h2>
