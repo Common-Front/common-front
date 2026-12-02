@@ -8,13 +8,14 @@
       "country": "US",
       "url": "https://commonfront.app",
       "bounds": [
-        24.4,
-        -125.0,
-        49.4,
+        18.9,
+        -168.0,
+        71.5,
         -66.9
       ],
       "jurisdictions": [
         "US-AL",
+        "US-AK",
         "US-AZ",
         "US-AR",
         "US-CA",
@@ -24,6 +25,7 @@
         "US-DC",
         "US-FL",
         "US-GA",
+        "US-HI",
         "US-ID",
         "US-IL",
         "US-IN",
