@@ -118,7 +118,7 @@ Everything above works anywhere OpenStreetMap does. A few more things to change:
 
 ## Get listed on the communities map
 
-The app has a page listing every Common Front community. To add yours, open a pull request on `public/data/communities.json` in the main repository with your name, area, country, address, the box from `SERVICE_AREA`, your languages, and the month you launched.
+The app has a page listing every Common Front community. To add yours, open a pull request on `public/data/communities.json` in the main repository with your name, area, country, the box from `SERVICE_AREA`, your languages, the month you launched, and the federation fields: a stable short `id`, the `jurisdictions` you serve (ISO-3166-2 codes, matching `SERVICE_JURISDICTIONS`), and `status` (`active`). That file is the curated source; a maintainer then runs `node scripts/sign-registry.mjs` to rebuild the signed, verifiable registry (`public/data/registry.json`), which pins each node's published record key.
 
 ## Languages
 

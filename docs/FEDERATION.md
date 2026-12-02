@@ -215,9 +215,11 @@ buys in convenience or scale.
 
 ## Migration path (each step ships on its own)
 
-1. **Formalize the registry.** Extend `communities.json` entries with `id`,
-   `jurisdictions`, `recordKey`, `status`; publish it as a signed append-only list. No
-   user-visible change yet. *Low risk.*
+1. **Formalize the registry.** *(Shipped.)* `communities.json` entries now carry `id`,
+   `jurisdictions`, and `status`; `scripts/sign-registry.mjs` builds the signed, append-only,
+   hash-chained registry at `public/data/registry.json` (pinning each node's `recordKey` from
+   its `/api/record/key`), and `scripts/verify-registry.mjs` verifies it independently. No
+   user-visible change. *Low risk.*
 2. **Record mirroring.** Nodes pull + verify peers' logs on a timer; the public-record /
    communities views can show the whole network's *verified* record, not just the local
    node's. Extend the standalone verifier to the federated set. *Read-only, low risk.*
@@ -249,6 +251,26 @@ most of the resilience story **without** touching the client or the write path a
    key-rotation event that chains old key to new).
 
 ---
+
+## Registry files and signing key
+
+- `public/data/communities.json` — the human-curated node list (edited by PR).
+- `public/data/registry.json` — the signed, append-only, hash-chained registry, **built** from
+  `communities.json` by `scripts/sign-registry.mjs`. Commit it; do not hand-edit it.
+- The registry **signing key** lives outside the repo (default `~/.common-front/registry-key.json`),
+  is generated on first run, and is `.gitignore`d. Multi-signer ready: the registry records a
+  `threshold` and a list of `signers`; start 1-of-1 and raise it as more maintainers hold keys.
+- **Pinned registry signer key(s)** (verify against these out-of-band, not against the server):
+
+  ```
+  <run scripts/sign-registry.mjs once; paste the printed public key here>
+  ```
+
+Verify any node's registry independently:
+
+```
+node scripts/verify-registry.mjs https://commonfront.app <PINNED_SIGNER_KEY> --check-nodes
+```
 
 ## Cost estimate (for deciding whether to build)
 
