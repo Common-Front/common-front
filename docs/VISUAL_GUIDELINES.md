@@ -37,10 +37,28 @@ The brand's print tell is a subtle **off-register ghost**: the display line draw
 pink, offset ~2px, with the real fill on top. Keep it subtle. It is texture, never a second thing
 to read — if it starts to hurt legibility, cut it.
 
-## The mark
+## The mark — "The Front"
 
-The C-F-check monogram: indigo tile, white **C**, ruby **F**, gold **check**. The check carries the
-"confirmed / verified" idea and can stand alone as an accent. Don't recolor the parts.
+Five domed figures standing shoulder to shoulder on one baseline: a crowd on a common line. It
+reads as *people, together* — the community the project is built on — not a monogram. Built from a
+single source of truth (`cflogo.js`); never redraw it by hand.
+
+**Master / default colorway** — the everyday mark. Figures run indigo · ruby · **gold (center)** ·
+ruby · indigo, heights rising to the gold leader in the middle, all standing on a shared baseline.
+On an app icon or any dark field the figures and baseline go white on the indigo tile. This is the
+default everywhere: app, favicon, header, most collateral.
+
+**Colorways:**
+- **default** — brand colors as above. The workhorse.
+- **pride** — exactly one figure wears the rainbow; the rest stay brand-colored. A quiet, deliberate
+  nod to LGBTQ neighbors — on *some* assets, not all. Use it where it belongs, not by reflex.
+- **spectrum** — every figure rainbow-striped. For Pride-specific pieces only.
+- **mono** — the whole crowd in one color (white, indigo, or black) for one-color print, stamps,
+  embroidery, or any surface that can't carry full color.
+
+Don't recolor the parts outside these colorways, don't rearrange or restyle the figures, and don't
+reintroduce the retired C-F-check monogram anywhere.
+
 
 ## Principles (hold on every surface)
 
@@ -58,3 +76,18 @@ The C-F-check monogram: indigo tile, white **C**, ruby **F**, gold **check**. Th
   piece out at its true size and proportion and check it there, not zoomed in.
 - **Solidarity, never a threat.** The visual read is neighbors looking out for each other — awareness
   and mutual aid, never surveillance or confrontation.
+
+## Bilingual by default (English ↔ Spanish)
+
+Any public-facing collateral produced in English must also be produced in Spanish, and the two
+are released and distributed together. Stickers, posters, flyers, social graphics, printed
+handouts — if there is an English version, there is a Spanish version, as a pair. Common Front
+serves a majority-immigrant audience; an English-only piece reaches only part of the people it
+exists to protect.
+
+- **Design both from the start**, not English-first with Spanish bolted on later. The Spanish
+  text often runs longer, so size headlines to fit the longer of the two and lay both out together.
+- **A native speaker checks the Spanish** before print. Legal wording — know-your-rights lines —
+  is reviewed by counsel in *both* languages (see [TRANSLATING.md](TRANSLATING.md)).
+- **English ↔ Spanish is the floor, not the ceiling.** Where a neighborhood's main language is
+  neither (Amharic, Vietnamese, and the other languages the app ships), add it too.
