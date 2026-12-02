@@ -6,3 +6,8 @@ _pending_*.tgz
 # federation registry signing key (keep OUTSIDE the repo; never commit)
 *registry-key*.json
 registry-key.json
+
+# tile build artifacts (huge; never commit)
+cf-tiles/
+*.mbtiles
+*.osm.pbf
