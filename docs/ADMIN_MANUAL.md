@@ -7,19 +7,20 @@ For the people who run a Common Front server: they manage reviewers, keep the se
 1. [Roles and the two-admin rule](#1-roles-and-the-two-admin-rule)
 2. [Where everything lives](#2-where-everything-lives)
 3. [Connecting to the server](#3-connecting-to-the-server)
-4. [The `cf` command](#4-the-cf-command)
-5. [Managing reviewers](#5-managing-reviewers)
-6. [Admin tools in the console](#6-admin-tools-in-the-console)
-7. [Settings](#7-settings)
-8. [Running the service](#8-running-the-service)
-9. [Updating the app](#9-updating-the-app)
-10. [Backups and restoring](#10-backups-and-restoring)
-11. [The master key](#11-the-master-key)
-12. [The map](#12-the-map)
-13. [Routine checklist](#13-routine-checklist)
-14. [Emergencies](#14-emergencies)
-15. [Troubleshooting](#15-troubleshooting)
-16. [Command cheat sheet](#16-command-cheat-sheet)
+4. [Account and access recovery](#4-account-and-access-recovery)
+5. [The `cf` command](#5-the-cf-command)
+6. [Managing reviewers](#6-managing-reviewers)
+7. [Admin tools in the console](#7-admin-tools-in-the-console)
+8. [Settings](#8-settings)
+9. [Running the service](#9-running-the-service)
+10. [Updating the app](#10-updating-the-app)
+11. [Backups and restoring](#11-backups-and-restoring)
+12. [The master key](#12-the-master-key)
+13. [The map](#13-the-map)
+14. [Routine checklist](#14-routine-checklist)
+15. [Emergencies](#15-emergencies)
+16. [Troubleshooting](#16-troubleshooting)
+17. [Command cheat sheet](#17-command-cheat-sheet)
 
 ---
 
@@ -66,7 +67,37 @@ sudo systemctl restart ssh
 
 Keep a second SSH session open while you change SSH settings, so a mistake can't lock you out. If you do get locked out, use your host's web console (Njalla and most VPS hosts have one).
 
-## 4. The `cf` command
+## 4. Account and access recovery
+
+Forgetting a password never locks you out, as long as you can reach the server. You reset any account from the server without knowing the old password.
+
+**Forgot your own admin password, or a reviewer's:**
+
+```bash
+sudo cf list-reviewers                 # usernames, who has two-factor, recovery codes left
+sudo cf reset-password <name>          # new password from stdin; signs them out everywhere
+```
+
+This works for every account, your own included. Hand the new password over in person.
+
+**Lost your two-factor device:**
+
+```bash
+sudo cf recovery-codes <name>          # if you saved codes, use one to sign in
+sudo cf enroll-totp <name>             # or re-enroll a fresh authenticator
+```
+
+Save the recovery codes somewhere safe when you enroll — they are the offline way back in.
+
+**There is no email password reset, by design.** It would make your inbox a path into the admin account, which this project deliberately avoids. The server sends no email at all.
+
+**The real lockout is losing the server, not a password.** If you lose your SSH key, none of the commands above are reachable. Protect against that:
+
+- **Back up your SSH private key** offline — in a password manager and/or an encrypted copy kept somewhere separate. Without it, the reset commands can't be run.
+- **Your host's web console is the fallback.** Njalla (and most VPS hosts) give a browser console or rescue mode you log into with your *host account*; from there you can add a new SSH key. Make sure you can still get into that host account.
+- **A second admin is the real fix.** One lost key or one detained person should not take the service down or lock everyone out. Set up a second administrator with independent access and split custody of the master key — see `CONTINUITY.md`. Until that is in place, the bus factor is one.
+
+## 5. The `cf` command
 
 Every operator command runs through `cf`, with `sudo`:
 
@@ -99,7 +130,7 @@ read -rs PW && printf '%s\n' "$PW" | sudo cf add-reviewer alex reviewer; unset P
 
 `read -rs` waits for you to type (nothing is shown), then press Enter.
 
-## 5. Managing reviewers
+## 6. Managing reviewers
 
 ### Recruiting
 
@@ -136,7 +167,7 @@ Never send passwords or two-factor secrets by email, SMS or chat, Signal include
 | Leaving for good | `sudo cf disable-reviewer alex`. Their actions stay in the audit log under their name. |
 | Suspected compromise | `sudo cf disable-reviewer alex` **first**, then see [Emergencies](#14-emergencies) |
 
-## 6. Admin tools in the console
+## 7. Admin tools in the console
 
 Under **Account & admin** (admins only):
 
@@ -152,7 +183,7 @@ To find an ID, open the report in the console: the ID is the last part of the ad
 
 **Audit log.** The latest 500 actions: sign-ins, duty changes, claims, decisions, evidence openings (with reasons), approvals, holds, and CLI actions (shown as `cli`). It never contains report content. Check it weekly for anything unexpected, such as evidence opened with a vague reason, or sign-ins at odd hours.
 
-## 7. Settings
+## 8. Settings
 
 All settings are in `/etc/common-front/env`. Edit it, then restart:
 
@@ -182,7 +213,7 @@ Every value in [server/config.js](../server/config.js) can be set here by name, 
 
 **What a restart does:** it takes about 2 seconds. While it's down, people watching the map reconnect on their own. Everyone goes **off duty** (tell on-duty reviewers to press **Go on duty** again). Sign-in lockouts and the per-connection daily report limits reset. Nothing stored is lost.
 
-## 8. Running the service
+## 9. Running the service
 
 ```bash
 sudo systemctl status common-front        # running? since when?
@@ -224,7 +255,7 @@ uptime                       # load
 timedatectl                  # clock (must say "System clock synchronized: yes")
 ```
 
-## 9. Updating the app
+## 10. Updating the app
 
 ```bash
 cd ~/common-front
@@ -248,7 +279,7 @@ git checkout main                    # when the fix is out, return to main and u
 
 Visitors' phones pick up the new app the next time they open it.
 
-## 10. Backups and restoring
+## 11. Backups and restoring
 
 Backups run every 24 hours into `/var/lib/common-front/backups/` and are deleted after 7 days. They contain the database only: reports, summaries, accounts, and the audit log. **Evidence files are never backed up**, so a restore brings back reports but not their raw files.
 
@@ -312,7 +343,7 @@ ssh -i "$KEY" "$VPS" 'systemctl stop common-front && cd /var/lib/common-front \
 Delete `common-front.sqlite.broken` once the site is confirmed healthy, and tell reviewers which time window to re-check.
 
 
-## 11. The master key
+## 12. The master key
 
 `MASTER_KEY_HEX` in `/etc/common-front/env` encrypts evidence, reviewers' two-factor secrets, reviewer applications, and dispute contact details. **Keep a copy in a password manager, off the server.**
 
@@ -322,7 +353,7 @@ Delete `common-front.sqlite.broken` once the site is confirmed healthy, and tell
 
 To keep the key off the server's disk entirely, see "Keeping the master key off the server" in [DEPLOY.md](DEPLOY.md).
 
-## 12. The map
+## 13. The map
 
 The map tiles are built from OpenStreetMap and served by your own server, so visitors' map requests never leave it.
 
@@ -348,7 +379,7 @@ sudo rm -f /var/lib/common-front-tiles/src/*.osm.pbf /var/lib/common-front-tiles
 sudo docker image prune -f
 ```
 
-## 13. Routine checklist
+## 14. Routine checklist
 
 | When | What |
 |---|---|
@@ -359,7 +390,7 @@ sudo docker image prune -f
 | Every 3 months | Publish `sudo cf transparency-report` (fill in the legal-requests section); call-verify every number in `public/data/resources.json` |
 | Twice a year | Practice a restore on a test copy; confirm both admins can sign in to the server and the console |
 
-## 14. Emergencies
+## 15. Emergencies
 
 ### A reviewer account may be compromised
 
@@ -391,7 +422,7 @@ Follow [LEGAL_REQUESTS.md](LEGAL_REQUESTS.md): don't respond substantively, send
 
 Reviewers can't dispatch help, and neither can the app. Decide quickly whether contacting emergency services or a local rapid-response network is right. Don't share reporter details you don't have; the app doesn't store who they are.
 
-## 15. Troubleshooting
+## 16. Troubleshooting
 
 ### The site is down
 
@@ -454,7 +485,7 @@ Reviewers can't dispatch help, and neither can the app. Decide quickly whether c
 
 Open an issue on GitHub with the **exact error message** and what you ran. **Never** paste the env file, the master key, passwords, two-factor secrets, report content or database files into an issue or chat. Scrub log lines before sharing them.
 
-## 16. Command cheat sheet
+## 17. Command cheat sheet
 
 ```bash
 # reviewers
