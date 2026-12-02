@@ -263,7 +263,7 @@ most of the resilience story **without** touching the client or the write path a
 - **Pinned registry signer key(s)** (verify against these out-of-band, not against the server):
 
   ```
-  <run scripts/sign-registry.mjs once; paste the printed public key here>
+  maintainer  MCowBQYDK2VwAyEAggQ1ALbZRD6X6lUojdTtH2bDZX31U8ssrE/fxf55Deg=
   ```
 
 Verify any node's registry independently:
