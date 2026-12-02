@@ -24,6 +24,20 @@ curl -fL -C - --retry 20 --retry-delay 5 --retry-all-errors --speed-limit 2000 -
        -o "$DIR/us.osm.pbf" "$PBF_URL"   # -C - resumes; --retry + --speed-* survive network switches/stalls
 ls -lh "$DIR/us.osm.pbf"
 
+echo "==> Verifying the download against Geofabrik's MD5 (catches a corrupt/stale resume before the long build)"
+if curl -fsSL -o "$DIR/us.osm.pbf.md5" "${PBF_URL}.md5"; then
+  WANT=$(awk '{print $1}' "$DIR/us.osm.pbf.md5")
+  if command -v md5sum >/dev/null 2>&1; then GOT=$(md5sum "$DIR/us.osm.pbf" | awk '{print $1}'); else GOT=$(md5 -q "$DIR/us.osm.pbf"); fi
+  if [ -n "$WANT" ] && [ "$WANT" != "$GOT" ]; then
+    echo "!! MD5 mismatch — the .osm.pbf is corrupt or stale (want $WANT, got $GOT)."
+    echo "   Re-download clean:  rm \"$DIR/us.osm.pbf\" && bash $0"
+    exit 1
+  fi
+  echo "MD5 OK ($GOT)."
+else
+  echo "(could not fetch .md5 to verify; continuing)"
+fi
+
 build_args=(--osm-path=/data/us.osm.pbf --output=/data/us-region.mbtiles \
   --maxzoom=12 --storage=mmap --nodemap-type=sparsearray --download --force)
 
