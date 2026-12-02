@@ -6,25 +6,47 @@
 #
 #   bash deploy/tiles/build-us-tiles.sh            # writes ./cf-tiles/us-region.mbtiles
 #
-# Needs: Docker, ~60 GB free disk, ideally >=16 GB RAM, and time (a ~13 GB download + ~30-60 min
-# build). Raise the build heap on a bigger machine with:  PLANETILER_XMX=12g bash build-us-tiles.sh
+# Runs Planetiler directly as a Java jar — no Docker required. Needs:
+#   - Java 21+ (check: java -version; install: `brew install temurin` or openjdk@21)
+#   - ~60 GB free disk, ideally >=16 GB RAM, and time (a ~13 GB download + ~30-60 min build)
+# Raise the build heap on a bigger machine with:  PLANETILER_XMX=12g bash build-us-tiles.sh
+# If you prefer Docker, set USE_DOCKER=1.
 set -euo pipefail
 
 DIR="${TILE_BUILD_DIR:-$PWD/cf-tiles}"
 MEM="${PLANETILER_XMX:-8g}"
 PBF_URL="${PBF_URL:-https://download.geofabrik.de/north-america/us-latest.osm.pbf}"
+PLANETILER_JAR_URL="${PLANETILER_JAR_URL:-https://github.com/onthegomap/planetiler/releases/latest/download/planetiler.jar}"
 mkdir -p "$DIR"
-
-command -v docker >/dev/null || { echo "Docker is required (install Docker Desktop and start it)."; exit 1; }
 
 echo "==> Downloading the US OpenStreetMap extract (~13 GB, resumes if re-run) from Geofabrik"
 curl -fL -z "$DIR/us.osm.pbf" -o "$DIR/us.osm.pbf" "$PBF_URL"
 ls -lh "$DIR/us.osm.pbf"
 
-echo "==> Building vector tiles with Planetiler (OpenMapTiles schema, maxzoom 12). The long step."
-docker run --rm -e JAVA_TOOL_OPTIONS="-Xmx$MEM" -v "$DIR":/data ghcr.io/onthegomap/planetiler:latest \
-  --osm-path=/data/us.osm.pbf --output=/data/us-region.mbtiles \
-  --maxzoom=12 --storage=mmap --nodemap-type=sparsearray --download --force
+build_args=(--osm-path=/data/us.osm.pbf --output=/data/us-region.mbtiles \
+  --maxzoom=12 --storage=mmap --nodemap-type=sparsearray --download --force)
+
+if [ "${USE_DOCKER:-0}" = "1" ]; then
+  command -v docker >/dev/null || { echo "USE_DOCKER=1 but Docker not found."; exit 1; }
+  echo "==> Building vector tiles with Planetiler via Docker (OpenMapTiles schema, maxzoom 12)."
+  docker run --rm -e JAVA_TOOL_OPTIONS="-Xmx$MEM" -v "$DIR":/data ghcr.io/onthegomap/planetiler:latest "${build_args[@]}"
+else
+  command -v java >/dev/null || { echo "Java 21+ is required (no Docker path). Install with: brew install temurin   (or openjdk@21), then re-run."; exit 1; }
+  ver=$(java -version 2>&1 | head -1 | sed -E 's/.*version "([0-9]+).*/\1/')
+  if [ -z "$ver" ] || [ "$ver" -lt 21 ] 2>/dev/null; then
+    echo "Java 21+ required; found: $(java -version 2>&1 | head -1). Install Temurin 21+ (brew install temurin) and re-run."; exit 1
+  fi
+  if [ ! -f "$DIR/planetiler.jar" ]; then
+    echo "==> Fetching planetiler.jar (latest release)"
+    curl -fL -o "$DIR/planetiler.jar" "$PLANETILER_JAR_URL"
+  fi
+  ls -lh "$DIR/planetiler.jar"
+  echo "==> Building vector tiles with Planetiler (Java, OpenMapTiles schema, maxzoom 12). The long step."
+  # jar paths are local (not /data); rewrite the two path args
+  jar_args=(--osm-path="$DIR/us.osm.pbf" --output="$DIR/us-region.mbtiles" \
+    --maxzoom=12 --storage=mmap --nodemap-type=sparsearray --download --force)
+  ( cd "$DIR" && java -Xmx"$MEM" -jar "$DIR/planetiler.jar" "${jar_args[@]}" )
+fi
 
 echo
 ls -lh "$DIR/us-region.mbtiles"
