@@ -34,17 +34,40 @@
         "since": "2026-11"
       },
       "prevHash": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "seq": 2,
+      "at": "2026-12-02T16:23:34.571Z",
+      "event": "node-added",
+      "node": {
+        "id": "node2",
+        "name": "Common Front Test Node 2",
+        "url": "https://node2.commonfront.app",
+        "bounds": [
+          38.4,
+          -80.25,
+          39.8,
+          -78.25
+        ],
+        "jurisdictions": [
+          "US-WV",
+          "US-VA"
+        ],
+        "recordKey": "MCowBQYDK2VwAyEAWGm7wrBFZrwNlSQOfSMqTg8IwWw5BQr37X94ndQo5ag=",
+        "since": "2026-12"
+      },
+      "prevHash": "9695ac2c275bb47eaaba5ff76e6b03c25a37b1d6077d72637a7f67d8275f8241"
     }
   ],
-  "head": "9695ac2c275bb47eaaba5ff76e6b03c25a37b1d6077d72637a7f67d8275f8241",
+  "head": "76fa416f9018b5dbc77d5c2eaf460fde4e2bd9fbebbb6fb52e1f5f7b0bf37d2d",
   "checkpoint": {
-    "head": "9695ac2c275bb47eaaba5ff76e6b03c25a37b1d6077d72637a7f67d8275f8241",
-    "seq": 1,
-    "at": "2026-12-02T15:27:35.642Z",
+    "head": "76fa416f9018b5dbc77d5c2eaf460fde4e2bd9fbebbb6fb52e1f5f7b0bf37d2d",
+    "seq": 2,
+    "at": "2026-12-02T16:23:34.578Z",
     "sigs": [
       {
         "signer": "maintainer",
-        "sig": "zmZLlbF0Rp+likYoqqPXt4P0+dnqXhfiIYSMp/sUl1cyFnmqLaZACE2Hb3bPMhWthe/Vlqb6ya4111/GyNf5CQ=="
+        "sig": "ObfqGZrIGYe+A5BmxzGNHbUUeHl3LD5RzS/J1hf/Z5O0iHoUHbWQnnYT4l1QD6lvL/vRhnMH8zlAnSbkCRs0AA=="
       }
     ]
   }
