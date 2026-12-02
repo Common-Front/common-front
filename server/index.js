@@ -579,5 +579,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   runSweep();
   setInterval(runSweep, config.SWEEP_INTERVAL_MINUTES * 60e3).unref();
   M.startMirror(store);
-  server.listen(config.PORT, () => console.log(`[common-front] listening on http://localhost:${config.PORT}`));
+  server.listen(config.PORT, config.HOST, () => console.log(`[common-front] listening on http://${config.HOST}:${config.PORT}`));
 }

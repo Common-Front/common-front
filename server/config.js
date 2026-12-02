@@ -9,6 +9,9 @@ const num = (name, dflt) => {
 
 export const config = {
   PORT: num('PORT', 8080),
+  // Bind address. Loopback by default so the app is never exposed on a public
+  // interface; Caddy proxies to it locally. Set HOST=0.0.0.0 only if you really need it.
+  HOST: process.env.HOST || '127.0.0.1',
   DATA_DIR: process.env.DATA_DIR || new URL('../data/', import.meta.url).pathname,
 
   // ---- Deployment identity -------------------------------------------------
