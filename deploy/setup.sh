@@ -119,7 +119,11 @@ chmod 0750 /usr/local/bin/cf
 echo "==> systemd service"
 install -m 0644 "$APP_DIR/deploy/common-front.service" /etc/systemd/system/common-front.service
 systemctl daemon-reload
-systemctl enable --now common-front
+# `enable` sets boot-start; `restart` always loads the freshly-copied code (and starts it if
+# stopped) — `enable --now` alone would NOT restart an already-running service, so a re-deploy
+# would silently keep serving the old process.
+systemctl enable common-front
+systemctl restart common-front
 
 echo "==> Caddy config"
 install -m 0644 "$APP_DIR/deploy/Caddyfile" /etc/caddy/Caddyfile
