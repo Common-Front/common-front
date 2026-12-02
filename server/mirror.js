@@ -44,6 +44,11 @@ export async function pullPeer(store, peer, fetchImpl = fetch) {
     const chain = verifyChain(logEntries);
     if (!chain.ok) throw new Error(`chain broken at #${chain.at}: ${chain.reason}`);
     if (!head || head.head !== chain.head || head.seq !== chain.seq) throw new Error('served head does not match the recomputed chain');
+    if (chain.seq === 0) {   // empty record: nothing published yet, nothing signed to verify
+      for (const k of Object.keys(store.data.mirror)) if (k.startsWith(peer.id + ':')) delete store.data.mirror[k];
+      m.seq = 0; m.head = GENESIS; m.checkpoint = null; m.problems = [];
+      return { id: peer.id, ok: true, seq: 0, problems: [] };
+    }
     if (!verifyCheckpoint(head.checkpoint, peer.recordKey)) throw new Error('checkpoint not signed by the registry-pinned record key');
     // rollback / equivocation guard against the last pinned checkpoint we accepted
     if (m.pinned && chain.seq < m.pinned.seq) throw new Error(`rollback: peer head seq ${chain.seq} < pinned ${m.pinned.seq}`);
@@ -78,7 +83,7 @@ export function federationStatus(store) {
       const m = store.data.mirrorMeta[p.id] || {};
       return {
         id: p.id, url: p.url, seq: m.seq || 0, head: m.head || GENESIS,
-        verified: !!(m.seq && (!m.problems || !m.problems.length)),
+        verified: !!m.lastPulledAt && (!m.problems || !m.problems.length),
         problems: m.problems || [], lastPulledAt: m.lastPulledAt || null,
       };
     }),
