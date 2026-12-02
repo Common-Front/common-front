@@ -1,0 +1,25 @@
+# Common Front — recommended Caddy security headers.
+# Review against your existing Caddyfile and merge by hand (do NOT blind-append;
+# you likely already set some of these, and a duplicate `header` block is an error).
+#
+# Inside the site block for commonfront.app:
+#
+#   header {
+#       # HSTS — tells browsers to use HTTPS only. Add `preload` only once you're
+#       # certain and ready to submit to the HSTS preload list (hard to undo).
+#       Strict-Transport-Security "max-age=31536000; includeSubDomains"
+#       X-Content-Type-Options "nosniff"
+#       Referrer-Policy "no-referrer"
+#       X-Frame-Options "DENY"
+#       Cross-Origin-Opener-Policy "same-origin"
+#       Cross-Origin-Resource-Policy "same-origin"
+#       Permissions-Policy "geolocation=(self), camera=(), microphone=(), interest-cohort=()"
+#       # Remove server fingerprinting
+#       -Server
+#   }
+#
+# NOTE: the app already sends its Content-Security-Policy from the server (with the
+# federation connect-src peers). Do NOT also set CSP here unless you move it fully
+# to Caddy — two sources will conflict. Keep CSP in one place.
+#
+# After editing:  sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy

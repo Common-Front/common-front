@@ -1,0 +1,18 @@
+# Common Front fail2ban — install to /etc/fail2ban/jail.d/sshd.local
+# Reads the systemd journal (already ephemeral), so it observes source IPs
+# transiently to ban them without creating a durable IP log on disk.
+#
+# Deliberately NO HTTP/Caddy jail: that would require persistent access logging
+# with client IPs, which breaks the "no stored IP logs" promise. DoS on 80/443 is
+# handled by the kernel rate cap in nftables.conf instead.
+
+[sshd]
+enabled  = true
+backend  = systemd
+port     = ssh
+maxretry = 5
+findtime = 10m
+bantime  = 1h
+# escalate repeat offenders
+bantime.increment = true
+bantime.maxtime   = 1w

@@ -1,0 +1,12 @@
+# Common Front file-integrity check schedule — install to
+# /etc/systemd/system/cf-aide-check.timer  then  systemctl enable --now cf-aide-check.timer
+[Unit]
+Description=Daily Common Front AIDE file-integrity check
+
+[Timer]
+OnCalendar=*-*-* 04:20:00
+RandomizedDelaySec=20m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

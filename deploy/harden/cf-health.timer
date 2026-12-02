@@ -1,0 +1,12 @@
+# Common Front health check schedule — install to /etc/systemd/system/cf-health.timer
+# then  systemctl enable --now cf-health.timer
+[Unit]
+Description=Run the Common Front health check every 15 minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=15min
+RandomizedDelaySec=2min
+
+[Install]
+WantedBy=timers.target

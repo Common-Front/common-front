@@ -1,0 +1,12 @@
+# Common Front health check — install to /etc/systemd/system/cf-health.service
+[Unit]
+Description=Common Front health check (app, HTTPS, cert, disk)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/cf-health-check.sh
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes

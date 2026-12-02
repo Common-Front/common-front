@@ -1,0 +1,15 @@
+# Common Front file-integrity check — install to /etc/systemd/system/cf-aide-check.service
+# Paired with cf-aide-check.timer. Runs the check as root (AIDE needs to read all
+# watched paths) with a few sandboxing limits.
+[Unit]
+Description=Common Front AIDE file-integrity check
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/cf-aide-check.sh
+Nice=10
+IOSchedulingClass=idle
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
