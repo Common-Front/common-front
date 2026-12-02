@@ -446,3 +446,19 @@ ol.steps-list { padding-inline-start: 22px; } ol.steps-list li { margin: 8px 0; 
 .defn .defn-pos { font-style: italic; font-weight: 400; font-size: 15px; color: var(--muted); margin-left: 4px; }
 .defn dd { margin: 6px 0 0; font-size: 16px; line-height: 1.5; color: var(--text); max-width: 58ch; }
 .defn .defn-origin { margin-top: 4px; font-size: 14px; font-style: italic; color: var(--muted); }
+
+.chant { margin: 10px 0 0; font-style: italic; color: var(--muted); font-size: 15px; max-width: 58ch; }
+
+.swatches { line-height: 2.2; }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: middle; margin-right: 5px; border: 1px solid var(--hair); }
+
+/* --- Bigger top bar + permanent, legible brand mark (audited for contrast on the yellow live strip) --- */
+@media (max-width: 720px) {
+  .top { padding-top: max(14px, env(safe-area-inset-top)); padding-bottom: 14px; }
+  .top > .brand { display: flex !important; }
+  .top:has(#live-banner:not([hidden])) > .brand { display: flex !important; }
+  .top > .brand .brand-mark { height: 28px; }
+}
+/* Header mark is monochrome, recolored to contrast with its background (white bar vs. yellow live strip), light and dark. */
+.top .brand-mark path, .top .brand-mark rect { fill: var(--ink); }
+.top:has(#live-banner:not([hidden])) .brand-mark path, .top:has(#live-banner:not([hidden])) .brand-mark rect { fill: var(--live-ink); }

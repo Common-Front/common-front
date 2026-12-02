@@ -49,6 +49,7 @@ Jargon that makes someone feel they need expertise to stay safe is a safety fail
   - "alerts arrive without the notification service ever seeing what they say" — not payload-less VAPID push
   - "a rough area, never your exact spot" — not geohash cell
   - "your phone, not our server, holds your precise location" — not client-side truncation
+  - "hidden data" (what a photo quietly records — where and when it was taken) is preferred; the word "metadata" is acceptable in plain copy only sparingly, and glossed
 - **Even inside the technical view, lead plain.** Each technical item opens with a short bold
   plain-language summary, then the detail (how the privacy Technical list already reads).
 

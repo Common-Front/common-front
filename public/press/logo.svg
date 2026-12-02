@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100" width="480" height="400" role="img" aria-label="Common Front">
+  <path d="M10,86 L10,46.5 A6.5,6.5 0 0 1 23,46.5 L23,86 Z" fill="#1b2a6b"/>
+  <path d="M32,86 L32,32.5 A6.5,6.5 0 0 1 45,32.5 L45,86 Z" fill="#e0115f"/>
+  <path d="M54,86 L54,22.5 A6.5,6.5 0 0 1 67,22.5 L67,86 Z" fill="#ffd84d"/>
+  <path d="M76,86 L76,32.5 A6.5,6.5 0 0 1 89,32.5 L89,86 Z" fill="#e0115f"/>
+  <path d="M98,86 L98,46.5 A6.5,6.5 0 0 1 111,46.5 L111,86 Z" fill="#1b2a6b"/>
+  <rect x="4" y="84" width="113" height="11" rx="4" fill="#1b2a6b"/>
+</svg>

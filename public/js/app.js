@@ -78,10 +78,10 @@ function setupQuickExit() {
 const ROUTES = {
   '': viewHome, alerts: quickAlerts, help: viewHelp, map: viewMap, live: () => viewMap('now'), record: () => viewMap('record'), summary: viewSummary,
   report: viewReport, status: viewStatus, join: viewJoin, volunteer: () => viewJoin('volunteer'), support: () => viewJoin('donate'),
-  about: viewAbout, terms: viewTerms, install: viewInstall, how: viewHow, kyr: viewKyr,
+  about: viewAbout, terms: viewTerms, press: viewPress, install: viewInstall, how: viewHow, kyr: viewKyr,
 };
 // Which of the four main places each screen belongs to.
-const SECTION = { help: 'help', kyr: 'help', how: 'help', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', install: 'join' };
+const SECTION = { help: 'help', kyr: 'help', how: 'help', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', press: '-', install: 'join' };
 // Navigate without pushing a new history entry, so the app stays a single entry
 // and Quick Exit (which replaces it with a decoy) can't be walked back into.
 function go(hash) { if (hash && hash !== location.hash) history.replaceState(null, '', hash); route(); }
@@ -1082,6 +1082,7 @@ async function viewAbout() {
     <dl class="defn"><dt><span class="defn-word" lang="en" dir="ltr">common front <span class="defn-pron">/ˈkä-mən ˌfrənt/</span></span> <span class="defn-pos">${t('about.defn.pos')}</span></dt>
     <dd>${t('about.defn.def')}</dd>
     <dd class="defn-origin">${t('about.defn.origin')}</dd></dl>
+    <p class="chant">${t('about.chant')}</p>
     <p class="lede">${t('about.name')}</p>
     <p>${t('about.invite')}</p>
     <p>${t('about.story')}</p>
@@ -1275,6 +1276,62 @@ function viewVolunteer() {
 }
 
 // ------------------------------------------------------------------------------- Terms
+function viewPress() {
+  const c = META.contacts;
+  const area = esc(META.serviceArea.name);
+  const ttlH = META.alerts.ttlMinutes / 60;
+  app.innerHTML = `<div class="page-mark">${brandMark()}</div><h1>Press kit.</h1>
+    <div lang="en" dir="ltr">
+    <p class="lede">Common Front is a community-run early-warning network against ICE, police abuse, and organized hate. Neighbors report what they see; verified, area-level alerts go back out so people can stay safe. No company, no single leader — a common front.</p>
+
+    <h2>The short version</h2>
+    <div class="card"><p>Common Front is a free, community-run tool that turns firsthand sightings of ICE, police abuse, and organized hate into fast, verified, area-level alerts, so neighbors can stay safe. It keeps no accounts and no names, never tracks individuals, and is built and run by volunteers rather than a company. It currently covers ${area}, and any community can run its own.</p></div>
+
+    <h2>What it is</h2>
+    <ul>
+      <li><strong>An early-warning network, not a confrontation tool.</strong> Alerts tell people which areas to avoid, never to go toward anyone.</li>
+      <li><strong>Community-run.</strong> No company, no single owner. Volunteers review every report, and any community can stand up its own copy.</li>
+      <li><strong>Private by design.</strong> No accounts, no names, and no precise location stored. It documents agencies and organized groups, never private individuals.</li>
+      <li><strong>Outside the app stores.</strong> It installs straight from the web, so there is no Apple or Google chokepoint to pressure.</li>
+      <li><strong>Open source.</strong> Every line that handles your information is public under the AGPL-3.0 license, for anyone to read and check.</li>
+    </ul>
+
+    <h2>The facts</h2>
+    <ul>
+      <li><strong>Launched:</strong> 2026, as an independent community project.</li>
+      <li><strong>Coverage:</strong> ${area}, expanding as communities run their own.</li>
+      <li><strong>Alerts:</strong> broad-area only, carry no identities or exact locations, and expire within ${ttlH} hours.</li>
+      <li><strong>Public record:</strong> verified by two reviewers, published at least ${META.policy.publishDelayHours} hours after an incident.</li>
+      <li><strong>Data:</strong> no accounts, no names; raw evidence deleted within ${META.policy.retention.rawEvidenceDays} days.</li>
+      <li><strong>Cost:</strong> free, run on volunteers and small donations.</li>
+    </ul>
+
+    <h2>Describing it accurately</h2>
+    <p>These distinctions keep coverage fair and keep people safe:</p>
+    <ul>
+      <li><strong>"Early-warning system," not "ICE tracker."</strong> It helps people stay away; it does not follow or target agents or anyone else.</li>
+      <li><strong>"Minimal data," not "zero data" or "anonymous."</strong> It collects as little as possible and keeps nothing that identifies a person, but no system collects nothing.</li>
+      <li><strong>Not an emergency service.</strong> It cannot send help.</li>
+      <li><strong>Agencies and organized groups only,</strong> never private individuals.</li>
+    </ul>
+
+    <h2>The movement</h2>
+    <p>"A common front" is what people build when the threat is bigger than any one group can face alone. The name goes back nearly a century of labor and anti-fascist organizing: the old street cry was <em>"Alerta, alerta, antifascista"</em> — alert, alert, antifascist. This is that, built for a phone and a block.</p>
+
+    <h2>Spokesperson and contact</h2>
+    <p><strong>Press contact:</strong> <a href="mailto:${esc(c.press)}">${esc(c.press)}</a>. Maxwell Neely, lead organizer, is available for interviews.</p>
+    <p class="muted small">Please don't publish anyone's home area, movements, or other operational details. The project protects reporters by not holding that information, and asks the same of coverage.</p>
+
+    <h2>Logo and brand</h2>
+    <p>Download the mark: <a href="/press/logo.svg" download>SVG</a> · <a href="/icons/icon-512.png" download>PNG</a>.</p>
+    <p class="swatches"><span class="swatch" style="background:#1b2a6b"></span><code>#1b2a6b</code> indigo &nbsp; <span class="swatch" style="background:#e0115f"></span><code>#e0115f</code> ruby &nbsp; <span class="swatch" style="background:#ffd84d"></span><code>#ffd84d</code> gold</p>
+    <p>Type: Anton (display), Inter (text).</p>
+
+    <h2>More</h2>
+    <p><a href="#/how">How it works</a> · <a href="#/about">About</a> · <a href="${esc(META.sourceUrl)}" target="_blank" rel="noopener noreferrer">Source code</a></p>
+    </div>`;
+}
+
 function viewTerms() {
   const c = META.contacts;
   app.innerHTML = `<h1>${t('terms.h1')}</h1>
