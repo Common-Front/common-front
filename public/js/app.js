@@ -3,7 +3,7 @@ import { esc, api, toast, verifiedIcon, alertStatus, ago, clock, solvePow, kvGet
 import { t, tt, LANGS, setLang, setGlobals, pickInitial, lang } from './i18n.js';
 import { createMap } from './map.js';
 import { stripImage, kindOf, ACCEPTED } from './media.js';
-import { loadRegistry, routeBase, nodeForCell } from './federation.js';
+import { loadRegistry, routeBase, nodeForCell, streamBases } from './federation.js';
 import { scrub } from '/shared/scrub.js';
 import { encode, coarsen, center, areaAround, WATCH_RADIUS_KM, bounds as geoBounds } from '/shared/geohash.js';
 
@@ -103,21 +103,42 @@ function route() {
 const live = {
   alerts: new Map(),
   watched: [],          // [{ name, cell(gh4) }]
-  connected: false,
+  _conns: new Map(),    // base origin ('' = this node) -> { es, open, backoff, retry }
+  get connected() { for (const c of this._conns.values()) if (c.open) return true; return false; },
   cachedAt: null,
   onView: null,
   RECONNECT_BASE_MS: 3000,
   RECONNECT_MAX_MS: 60000,
   async connect() {
     this.watched = (await kvGet('watched')) || [];
-    if (!this.alerts.size) { const c = await kvGet('alerts-cache'); if (c && Array.isArray(c.alerts)) { this.alerts = new Map(c.alerts.map((a) => [a.id, a])); this.cachedAt = c.at; } }
-    this._open();
+    if (!this.alerts.size) { const c = await kvGet('alerts-cache'); if (c && Array.isArray(c.alerts)) { this.alerts = new Map(c.alerts.map((a) => [a.id, { ...a, _base: a._base ?? '' }])); this.cachedAt = c.at; } }
+    this._sync();
   },
-  _open() {
-    const es = this._es = new EventSource('/api/alerts/stream');
-    es.addEventListener('snapshot', (e) => { this.alerts = new Map(JSON.parse(e.data).map((a) => [a.id, a])); this.cachedAt = Date.now(); this._save(); this.update(); });
+  // Federation: one live connection per watched node, merged. With a single node this is exactly
+  // one same-origin stream, as before. Each alert is tagged with the base it came from so a per-node
+  // snapshot replaces only that node's alerts and closing a node's stream drops only its alerts.
+  _sync() {
+    const want = new Set(streamBases(this.watched.map(cellsOf)));
+    for (const base of want) if (!this._conns.has(base)) this._open(base);
+    for (const base of [...this._conns.keys()]) if (!want.has(base)) {
+      const c = this._conns.get(base); try { c.es.close(); } catch {} clearTimeout(c.retry);
+      this._conns.delete(base); this._dropBase(base);
+    }
+    this.update();
+  },
+  _dropBase(base) { for (const [id, a] of this.alerts) if ((a._base ?? '') === base) this.alerts.delete(id); this._save(); },
+  _applySnapshot(base, arr) {
+    for (const [id, a] of this.alerts) if ((a._base ?? '') === base) this.alerts.delete(id);
+    for (const a of arr) { a._base = base; this.alerts.set(a.id, a); }
+    this.cachedAt = Date.now(); this._save(); this.update();
+  },
+  _open(base = '') {
+    const es = new EventSource((base || '') + '/api/alerts/stream');
+    const c = { es, open: false, backoff: 0, retry: null };
+    this._conns.set(base, c);
+    es.addEventListener('snapshot', (e) => this._applySnapshot(base, JSON.parse(e.data)));
     es.addEventListener('alert', (e) => {
-      const a = JSON.parse(e.data);
+      const a = JSON.parse(e.data); a._base = base;
       const isNew = !this.alerts.has(a.id);
       this.alerts.set(a.id, a);
       this.cachedAt = Date.now(); this._save();
@@ -130,18 +151,18 @@ const live = {
       }
       this.update();
     });
-    es.onopen = () => { this.connected = true; this._backoff = 0; this.update(); };
-    // Reconnect ourselves with jittered exponential backoff instead of the browser's fixed
-    // retry, so a server restart or a 503 (load-shed) doesn't bring every client back at once.
+    es.onopen = () => { c.open = true; c.backoff = 0; this.update(); };
+    // Reconnect this connection with jittered exponential backoff (not the browser's fixed retry),
+    // so a server restart or a 503 (load-shed) doesn't bring every client back at once.
     es.onerror = () => {
-      this.connected = false; this.update();
-      if (this._es !== es) return;       // a newer connection already took over
-      try { es.close(); } catch {}       // stop the browser's own immediate retry
-      const base = Math.min(this.RECONNECT_MAX_MS, this.RECONNECT_BASE_MS * 2 ** (this._backoff || 0));
-      this._backoff = (this._backoff || 0) + 1;
-      const delay = base / 2 + Math.random() * base;   // 50%–150% of base
-      clearTimeout(this._retry);
-      this._retry = setTimeout(() => this._open(), delay);
+      c.open = false; this.update();
+      if (this._conns.get(base) !== c) return;           // a newer connection took over
+      try { es.close(); } catch {}
+      const b = Math.min(this.RECONNECT_MAX_MS, this.RECONNECT_BASE_MS * 2 ** c.backoff);
+      c.backoff += 1;
+      const delay = b / 2 + Math.random() * b;           // 50%-150% of base
+      clearTimeout(c.retry);
+      c.retry = setTimeout(() => { if (this._conns.get(base) === c) this._open(base); }, delay);
     };
   },
   active() {
@@ -164,6 +185,7 @@ const live = {
   },
   async saveWatched() {
     await kvSet('watched', this.watched);
+    this._sync();
     this.update();
     const reg = await navigator.serviceWorker?.getRegistration();
     const sub = await reg?.pushManager?.getSubscription();

@@ -73,6 +73,17 @@ export function routeBase(cell) {
   return o === location.origin ? '' : o;
 }
 
+function baseForNode(n) { const o = nodeOrigin(n); return o === location.origin ? '' : o; }
+
+/** Distinct stream bases for a set of watched-area cell lists: each area's home-node origin
+ *  ('' = this node). Returns [''] when nothing is watched, so the serving node is still streamed. */
+export function streamBases(cellLists) {
+  const bases = new Set();
+  for (const cells of cellLists || []) for (const c of cells || []) { const n = nodeForCell(c); if (n) bases.add(baseForNode(n)); }
+  if (!bases.size) bases.add('');
+  return [...bases];
+}
+
 /** True when a point is covered by some active node other than the one serving this app. */
 export function coveredElsewhere(lat, lon, selfOrigin, list = NODES) {
   const n = nodeForPoint(lat, lon, list);
