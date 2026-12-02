@@ -20,7 +20,8 @@ PLANETILER_JAR_URL="${PLANETILER_JAR_URL:-https://github.com/onthegomap/planetil
 mkdir -p "$DIR"
 
 echo "==> Downloading the US OpenStreetMap extract (~13 GB; resumes from where it left off if re-run) from Geofabrik"
-curl -fL -C - -o "$DIR/us.osm.pbf" "$PBF_URL"   # -C - resumes a partial download on re-run
+curl -fL -C - --retry 20 --retry-delay 5 --retry-all-errors --speed-limit 2000 --speed-time 60 \
+       -o "$DIR/us.osm.pbf" "$PBF_URL"   # -C - resumes; --retry + --speed-* survive network switches/stalls
 ls -lh "$DIR/us.osm.pbf"
 
 build_args=(--osm-path=/data/us.osm.pbf --output=/data/us-region.mbtiles \
