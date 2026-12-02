@@ -1122,19 +1122,20 @@ function viewShare() {
   const url = `${location.origin}/`;
   const text = tt('share.text');
   const u = encodeURIComponent(url), tx = encodeURIComponent(text), tu = encodeURIComponent(text + ' ' + url);
-  const ext = (href, label) => `<a class="share-chip" href="${href}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`;
+  const ext = (href, label) => `<a class="share-tile" href="${href}" target="_blank" rel="noopener noreferrer"><span class="share-ico" aria-hidden="true"></span><span>${esc(label)}</span></a>`;
   app.innerHTML = `<p><a href="#/join">${t('join.back')}</a></p>
     <h1>${t('share.h1')}</h1>
     <p class="lede">${t('share.lede')}</p>
-    <div class="row">
+    <div class="share-actions">
       ${navigator.share ? `<button class="btn go" id="nshare">${t('share.btn')}</button>` : ''}
       <button class="btn secondary" id="copylink">${t('share.copy')}</button>
     </div>
-    <div class="card quiet"><p>${t('share.signal')}</p></div>
+    <p class="muted small share-signal">${t('share.signal')}</p>
     <h2>${t('share.msg.h')}</h2>
-    <div class="share-grid">${ext(`sms:?&body=${tu}`, tt('share.sms'))}${ext(`https://wa.me/?text=${tu}`, 'WhatsApp')}${ext(`https://t.me/share/url?url=${u}&text=${tx}`, 'Telegram')}${ext(`mailto:?subject=Common%20Front&body=${tu}`, tt('share.email'))}</div>
+    <div class="share-tiles">${ext(`sms:?&body=${tu}`, tt('share.sms'))}${ext(`https://wa.me/?text=${tu}`, 'WhatsApp')}${ext(`https://t.me/share/url?url=${u}&text=${tx}`, 'Telegram')}${ext(`mailto:?subject=Common%20Front&body=${tu}`, tt('share.email'))}</div>
     <h2>${t('share.social.h')}</h2>
-    <div class="share-grid">${ext(`https://twitter.com/intent/tweet?text=${tx}&url=${u}`, 'X')}${ext(`https://bsky.app/intent/compose?text=${tu}`, 'Bluesky')}${ext(`https://www.facebook.com/sharer/sharer.php?u=${u}`, 'Facebook')}</div>
+    <p class="muted small share-warn">${t('share.public.note')}</p>
+    <div class="share-tiles">${ext(`https://twitter.com/intent/tweet?text=${tx}&url=${u}`, 'X')}${ext(`https://bsky.app/intent/compose?text=${tu}`, 'Bluesky')}${ext(`https://www.facebook.com/sharer/sharer.php?u=${u}`, 'Facebook')}${ext(`https://www.reddit.com/submit?url=${u}&title=${tx}`, 'Reddit')}</div>
     <p class="muted small">${t('share.note')}</p>`;
   const ns = document.getElementById('nshare'); if (ns) ns.onclick = share;
   document.getElementById('copylink').onclick = async () => { try { await navigator.clipboard.writeText(url); toast(tt('share.copied')); } catch { toast(url); } };
