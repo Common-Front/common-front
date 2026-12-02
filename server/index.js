@@ -523,6 +523,20 @@ export function createServer(store = openStore()) {
 
   return http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
+    if (url.pathname.startsWith('/api/')) {
+      // Federation: allow cross-origin API calls ONLY from other nodes listed in our registry,
+      // so a client served by a peer node can report to / read from this one. Never a wildcard.
+      const reqOrigin = req.headers.origin;
+      const allowed = reqOrigin && M.peers().some((p) => p.url.replace(/\/$/, '') === reqOrigin) ? reqOrigin : null;
+      if (allowed) {
+        res.setHeader('Access-Control-Allow-Origin', allowed);
+        res.setHeader('Vary', 'Origin');
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Receipt, X-Consent-Basis, X-Has-Audio, X-Metadata-Stripped');
+        res.setHeader('Access-Control-Max-Age', '600');
+      }
+      if (req.method === 'OPTIONS') { res.writeHead(allowed ? 204 : 403); return res.end(); }
+    }
     if (!url.pathname.startsWith('/api/')) {
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'Method not allowed' });
       return serveStatic(req, res);

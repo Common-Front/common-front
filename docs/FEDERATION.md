@@ -233,9 +233,12 @@ buys in convenience or scale.
 3. **Client routing.** *(In progress — 3a shipped.)* `public/js/federation.js` loads and caches
    the registry and resolves the home node for any area/cell as a pure on-device bounds lookup
    (nearest-bounds-centre border rule; the user's precise location never leaves the device). A
-   single node resolves to itself, so behaviour is unchanged today. **3b (next):** route reports,
-   the live SSE stream (one per watched node), and push to the resolved node, with server CORS
-   scoped to registered node origins. *The main client change; most testing lives here.*
+   single node resolves to itself, so behaviour is unchanged today. **3b (part 1, shipped):** server CORS scoped to registered node origins
+   (never a wildcard), report submission + its PoW + evidence upload routed to the home node for
+   the report's cell, and the reportable-area check widened to any registered node. **3b (part 2,
+   next):** the live SSE stream rewired to one connection per watched node (merged), and push
+   routed to the primary watched node — best validated against a real second node before it ships,
+   since it is the live-alert path. *Most testing lives here.*
 4. **Cross-border alerts.** Client-side multi-node subscription for border areas (v1).
    *Small client change.*
 5. **Capacity sharding.** Only once a single region's node outgrows its box: split a

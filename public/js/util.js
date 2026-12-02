@@ -44,8 +44,8 @@ export function ago(isoTime) {
 }
 export const clock = (isoTime) => new Date(isoTime).toLocaleTimeString(lang(), { hour: 'numeric', minute: '2-digit' });
 
-export function solvePow() {
-  return api('/api/pow').then(({ challenge, difficulty }) => new Promise((resolve, reject) => {
+export function solvePow(base = '') {
+  return api((base || '') + '/api/pow').then(({ challenge, difficulty }) => new Promise((resolve, reject) => {
     const w = new Worker('/js/pow-worker.js');
     w.onmessage = ({ data }) => { w.terminate(); resolve({ challenge, nonce: data.nonce }); };
     w.onerror = (e) => { w.terminate(); reject(e); };

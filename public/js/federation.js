@@ -63,6 +63,16 @@ export function nodesForCells(cells, list = NODES) {
 /** Normalised origin for a node (no trailing slash). */
 export const nodeOrigin = (n) => (n?.url || '').replace(/\/+$/, '');
 
+/** Base origin to use for a cell's node: '' when it's this node (same-origin) or unserved
+ *  (falls through to the local node, which answers 'outside the service area' as today),
+ *  otherwise the peer node's origin. */
+export function routeBase(cell) {
+  const n = nodeForCell(cell);
+  if (!n) return '';
+  const o = nodeOrigin(n);
+  return o === location.origin ? '' : o;
+}
+
 /** True when a point is covered by some active node other than the one serving this app. */
 export function coveredElsewhere(lat, lon, selfOrigin, list = NODES) {
   const n = nodeForPoint(lat, lon, list);

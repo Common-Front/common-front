@@ -3,7 +3,7 @@ import { esc, api, toast, verifiedIcon, alertStatus, ago, clock, solvePow, kvGet
 import { t, tt, LANGS, setLang, setGlobals, pickInitial, lang } from './i18n.js';
 import { createMap } from './map.js';
 import { stripImage, kindOf, ACCEPTED } from './media.js';
-import { loadRegistry } from './federation.js';
+import { loadRegistry, routeBase, nodeForCell } from './federation.js';
 import { scrub } from '/shared/scrub.js';
 import { encode, coarsen, center, areaAround, WATCH_RADIUS_KM, bounds as geoBounds } from '/shared/geohash.js';
 
@@ -181,6 +181,8 @@ function inArea(cell) {
   const c = center(cell), [s, w, n, e] = META.serviceArea.bounds;
   return c.lat >= s && c.lat <= n && c.lon >= w && c.lon <= e;
 }
+// Federation: a cell is reportable if this node covers it, or any registered node does.
+const covered = (cell) => inArea(cell) || !!nodeForCell(cell);
 
 /** Older saved areas were a single cell; new ones are a block of ~5 km cells. */
 const cellsOf = (w) => w.cells || [w.cell];
@@ -234,7 +236,7 @@ async function quickAlerts() {
   app.innerHTML = `<h1>${t('qa.h1')}</h1><p class="lede">${t('qa.working')}</p>`;
   try {
     const area = await approxArea();
-    if (!area.cells.some(inArea)) { toast(tt('loc.outside', { area: areaName() })); go('#/map/areas'); return; }
+    if (!area.cells.some(covered)) { toast(tt('loc.outside', { area: areaName() })); go('#/map/areas'); return; }
     const name = tt('qa.name');
     if (!live.watched.some((w) => cellsOf(w).join() === area.cells.join())) await addWatched(area, name);
     const push = await enablePush().catch(() => false);
@@ -603,11 +605,11 @@ function viewReport() {
           </fieldset>`);
         const map = createMap(document.getElementById('map'), { tileUrl: META.tileUrl, home: META.serviceArea.bounds });
         const show = () => { map.setLayers([{ legend: tt('legend.reported'), color: '--ink', items: st.data.cell ? [{ cell: st.data.cell }] : [] }]); if (st.data.cell) map.fitCells([coarsen(st.data.cell, 4)]); document.getElementById('cell-label').textContent = st.data.cell ? tt('r.area.set') : tt('r.area.unset'); };
-        map.onClick(({ cellAt }) => { if (!inArea(cellAt(6))) return toast(tt('loc.outside.tap', { area: areaName() })); st.data.cell = cellAt(6); map.setLayers([{ legend: tt('legend.reported'), color: '--ink', items: [{ cell: st.data.cell }] }]); document.getElementById('cell-label').textContent = tt('r.area.set'); });
+        map.onClick(({ cellAt }) => { if (!covered(cellAt(6))) return toast(tt('loc.outside.tap', { area: areaName() })); st.data.cell = cellAt(6); map.setLayers([{ legend: tt('legend.reported'), color: '--ink', items: [{ cell: st.data.cell }] }]); document.getElementById('cell-label').textContent = tt('r.area.set'); });
         document.getElementById('here').onclick = async () => {
           try {
             const cell = await approxLocation(6);
-            if (!inArea(cell)) return toast(tt('loc.outside', { area: areaName() }));
+            if (!covered(cell)) return toast(tt('loc.outside', { area: areaName() }));
             st.data.cell = cell; show();
           } catch (e) { toast(e.message); }
         };
@@ -756,15 +758,16 @@ function viewReport() {
         if (navigator.onLine === false) { toast(tt('offline.report')); return; }
         const btn = document.getElementById('next'); btn.disabled = true; btn.textContent = tt('r.busy.pow');
         try {
-          const pow = await solvePow();
+          const base = routeBase(st.data.cell);
+          const pow = await solvePow(base);
           btn.textContent = tt('r.busy.send');
           const { occurredLocal, accurate, ...payload } = st.data;
-          const res = await api('/api/reports', { method: 'POST', body: { ...payload, pow } });
+          const res = await api(base + '/api/reports', { method: 'POST', body: { ...payload, pow } });
           const failed = [];
           for (const [i, f] of st.files.entries()) {
             btn.textContent = tt('r.busy.upload', { n: i + 1, total: st.files.length });
             try {
-              await api('/api/status/evidence', { method: 'POST', raw: f.blob, headers: {
+              await api(base + '/api/status/evidence', { method: 'POST', raw: f.blob, headers: {
                 'Content-Type': f.mime, 'X-Receipt': res.receipt, 'X-Consent-Basis': f.consentBasis || 'no-audio',
                 'X-Has-Audio': String(f.hasAudio !== false), 'X-Metadata-Stripped': String(f.kind === 'image'),
               } });
