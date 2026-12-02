@@ -1083,6 +1083,7 @@ async function viewAbout() {
     <dd>${t('about.defn.def')}</dd>
     <dd class="defn-origin">${t('about.defn.origin')}</dd></dl>
     <p class="lede">${t('about.name')}</p>
+    <p>${t('about.invite')}</p>
     <p>${t('about.story')}</p>
 
     <h2>${t('about.values.h')}</h2>
