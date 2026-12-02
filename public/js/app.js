@@ -962,6 +962,7 @@ function viewHow() {
     </ol>
     <div class="card"><h2>${t('how.trust.h')}</h2><p>${t('how.trust.p')}</p></div>
     <div class="card"><h2>${t('how.fakes.h')}</h2><p>${t('how.fakes.p')}</p></div>
+    <div class="card"><h2>${t('how.reliable.h')}</h2><p>${t('how.reliable.p')}</p></div>
     <h2>${t('how.priv.h')}</h2>
     <div class="seg" role="group" aria-label="${tt('how.priv.h')}">
       <button data-level="plain">${t('about.priv.plain')}</button>

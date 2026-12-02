@@ -105,3 +105,23 @@ When the staging numbers are known, set `MAX_STREAMS` in `/etc/common-front/env`
 with comfortable headroom under the ceiling and `systemctl restart common-front`. If one box
 isn't enough for the coverage you want, the scale step is a second instance (the architecture is
 already designed for independent instances) rather than a bigger single box.
+
+## Results
+
+### Local smoke test — 2026-12-02 (mechanics validation, not a production ceiling)
+
+Run against a local instance on a throwaway port and data dir (never prod), to confirm the
+hardening behaves as designed. This validates the *mechanics* only — a single local host can't
+reproduce the production surge ceiling (see "The two load sources" above), so exact capacity
+numbers are deliberately left to a staging run and kept out of this doc.
+
+- **Alert propagation.** A large pool of concurrent live-alert listeners with a run of alerts:
+  every alert reached every connected listener, memory stayed modest and roughly proportional to
+  open connections (in line with the per-connection estimate above), and there were no errors.
+- **Load-shedding.** With the stream cap set low for the test, connections past the cap received
+  a clean `503` with a jittered `Retry-After` while accepted streams kept working and the read
+  endpoints stayed responsive (`/api/meta` → `200`). No OOM, no crash, no restart loop.
+
+Both paths did the designed thing: graceful shedding instead of collapse, and reliable delivery
+to everyone already connected. The real production ceiling is still to be measured on staging
+before raising `MAX_STREAMS` from its conservative default.
