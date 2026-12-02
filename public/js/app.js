@@ -259,8 +259,15 @@ function renderHome() {
         <a class="btn go" href="#/report">${t('home.cta.report')}</a>
         <a class="btn secondary" href="#/alerts">${t('home.cta.alerts')}</a>
       </div>
+      <a class="hero-how" href="#/how"><strong>${t('how.link')}</strong><span>${t('how.lede')}</span></a>
       ${nums.length ? `<p class="pulse">${nums.join(' · ')}</p>` : ''}
     </section>
+    <ol class="how how-home" aria-label="${tt('how.link')}">
+      <li><strong>${t('how.s1.h')}</strong> ${t('how.s1.p')}</li>
+      <li><strong>${t('how.s2.h')}</strong> ${t('how.s2.p')}</li>
+      <li><strong>${t('how.s3.h')}</strong> ${t('how.s3.p')}</li>
+    </ol>
+    <p class="how-more"><a href="#/how">${t('how.link')}</a></p>
     ${translationNote()}`;
   fitHeadline(app.querySelector('.hero h1'));
 }
@@ -504,7 +511,7 @@ async function viewHelp(arg) {
     app.innerHTML = `<h1>${t('help.h1')}</h1>${seg}
       <p class="lede">${t('help.lede')}</p>
       <div class="notice safety">${t('help.danger')}</div>
-      <p class="reslinks"><a href="#/kyr">${t('kyr.link')}</a></p>
+      <p class="reslinks"><a href="#/kyr">${t('kyr.link')}</a><a href="#/how">${t('how.link')}</a></p>
       ${data.categories.map((c) => { const list = near.filter((r) => r.category === c); return list.length ? `<h2>${t(`help.cat.${c}`)}</h2>${list.map(card).join('')}` : ''; }).join('')}
       ${far.length ? `<details><summary>${t('help.more', { n: far.length })}</summary>${far.map(card).join('')}</details>` : ''}
       <p class="small muted">${t('help.disclaimer', { _email: `<a href="mailto:${esc(META.contacts.admin)}">${esc(META.contacts.admin)}</a>` })}</p>

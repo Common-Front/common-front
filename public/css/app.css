@@ -400,3 +400,28 @@ ol.steps-list { padding-inline-start: 22px; } ol.steps-list li { margin: 8px 0; 
 /* Help page: support / technical toggle (link-based segmented control) */
 .seg a { font: 700 15px var(--font); color: var(--ink); padding: 8px 18px; border-radius: 999px; text-decoration: none; }
 .seg a[aria-current="page"] { background: var(--ink); color: var(--paper); }
+
+/* --- hero orientation link + home "how it works" strip ------------------------------- */
+.hero-how { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; max-width: 420px; margin: 2px 0 4px; text-decoration: none; }
+.hero-how strong { color: var(--ink); font-weight: 800; border-bottom: 3px solid var(--action); }
+.hero-how span { color: var(--muted); font-size: 14px; text-wrap: pretty; }
+.hero-how:hover strong { background: var(--action); color: var(--action-ink); border-color: var(--action); }
+.how-home { margin-top: 26px; padding-top: 18px; border-top: 2px solid var(--hair); }
+.how-more { margin: 10px 0 0; font-weight: 700; font-size: 15px; }
+.how-more a { color: var(--ink); text-decoration: none; border-bottom: 3px solid var(--action); }
+.how-more a::after { content: " \2192"; }
+[dir="rtl"] .how-more a::after { content: " \2190"; }
+.how-more a:hover { background: var(--action); color: var(--action-ink); border-color: var(--action); }
+@media (max-width: 720px) { .hero-how { max-width: none; margin-top: 4px; } .hero-how span { font-size: 15px; } }
+
+/* pulse line: a touch more presence */
+.pulse { font-size: 15px; margin-top: 16px; }
+.pulse b { font-size: 1.06em; }
+@media (max-width: 720px) { .pulse { font-size: 16px; } }
+
+/* mobile: show the mark (icon only) at the left of the top bar */
+@media (max-width: 720px) {
+  .top > .brand { display: flex !important; align-items: center; padding-left: 10px; flex: none; }
+  .top > .brand span { display: none !important; }
+  .top > .brand .brand-mark { height: 24px; }
+}
