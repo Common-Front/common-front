@@ -967,6 +967,7 @@ function viewHow() {
       <li><strong>Zero dependencies, AGPL-3.0.</strong> Nothing is pulled from npm, so the whole codebase is auditable in one sitting — and anyone running a modified server must publish their changes.</li>
       <li><strong>Self-hosted map tiles.</strong> Even the map doesn't phone home: no Google or Mapbox request that reveals who's looking where.</li>
       <li><strong>Public transparency endpoint and append-only audit log.</strong> Counters and open legal holds are public; every reviewer action and every opening of raw evidence is logged, without its content.</li>
+      <li><strong>Cryptographically verifiable public record.</strong> Every publish, correction and retraction is written to an append-only, hash-chained, Ed25519-signed log of public-summary data only. Anyone can recompute the chain and check the signatures with a <a href="${esc(META.sourceUrl)}/blob/main/scripts/verify-record.mjs" rel="noreferrer noopener">standalone verifier</a>, so a compromised operator can't silently rewrite or back-date the record. Head and signature are in <code>/api/transparency</code>; keys at <code>/api/record/key</code>.</li>
     </ul>`;
   app.innerHTML = `<div class="page-mark">${brandMark()}</div><h1>${t('how.h1')}</h1>
     <p class="lede">${t('how.lede')}</p>

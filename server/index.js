@@ -8,6 +8,7 @@ import crypto from 'node:crypto';
 import { config, CATEGORIES, DIRECTIONS, SIZE_BUCKETS, VEHICLE_BUCKETS, EQUIPMENT } from './config.js';
 import { openStore } from './store.js';
 import * as D from './domain.js';
+import * as R from './record.js';
 import * as A from './alerts.js';
 import { stripAV } from './avstrip.js';
 import * as V from './volunteers.js';
@@ -277,7 +278,13 @@ export function createServer(store = openStore()) {
       activeLegalHolds: Object.values(store.data.holds).filter((h) => h.confirmedBy).length,
     },
     storedEvidenceFiles: Object.values(store.data.evidence).filter((e) => e.role === 'raw').length,
+    record: R.head(store),
   }));
+
+  // Verifiable public record (all public, no auth). See docs/VERIFIABLE_RECORD.md.
+  on('GET', '/api/record/log', (req) => R.log(store, { from: Number(new URL(req.url, 'http://x').searchParams.get('from')) || 1 }));
+  on('GET', '/api/record/head', () => R.head(store));
+  on('GET', '/api/record/key', () => R.keys(store));
 
   // ------------------------------------------------------------------ reviewer API
   on('POST', '/api/review/login', async (req, p, res) => {

@@ -21,6 +21,8 @@ const EMPTY = () => ({
   audit: [],       // { at, actor, action, target } — never content
   counters: {},    // transparency counters, e.g. { 'reports.received': 12 }
   subjects: null,  // admin-maintained agency/group lists
+  record: {},      // verifiable public record: seq -> chained log entry (append-only, never pruned)
+  recordMeta: { seq: 0, head: '0000000000000000000000000000000000000000000000000000000000000000', checkpoint: null, keys: [] },
 });
 
 export class Store {
@@ -70,7 +72,7 @@ export class Store {
 // =====================================================================================
 import { createRequire } from 'node:module';
 
-const KEYED = ['reports', 'evidence', 'summaries', 'appeals', 'reviewers', 'sessions', 'holds', 'alerts', 'pushSubs', 'volunteers'];
+const KEYED = ['reports', 'evidence', 'summaries', 'appeals', 'reviewers', 'sessions', 'holds', 'alerts', 'pushSubs', 'volunteers', 'record'];
 
 function loadSqlite() {
   try {
@@ -151,7 +153,7 @@ export class SqliteStore extends Store {
       // Mirror retention: the sweep drops old audit entries from memory; drop them on disk too.
       const oldest = this.data.audit[0]?.at;
       if (oldest) this.db.prepare('DELETE FROM audit WHERE at < ?').run(oldest); else this.db.exec('DELETE FROM audit');
-      for (const k of ['counters', 'subjects']) {
+      for (const k of ['counters', 'subjects', 'recordMeta']) {
         const v = JSON.stringify(this.data[k]);
         if (this.lastMeta[k] !== v) {
           this.db.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(k, v);

@@ -8,6 +8,7 @@ import { config, SEED_SUBJECTS, CATEGORIES, DIRECTIONS, SIZE_BUCKETS, VEHICLE_BU
 import { scrub, hasIdentifiers } from '../shared/scrub.js';
 import * as gh from '../shared/geohash.js';
 import { randomId, newReceipt, hashToken, encryptEvidence, encryptSmall, newRecoveryCode, hashRecoveryCode } from './crypto.js';
+import { recordAppend } from './record.js';
 
 export class RuleError extends Error {
   constructor(message, status = 400) { super(message); this.status = status; }
@@ -460,10 +461,12 @@ export function approveSummary(store, reviewer, summary) {
   }
   store.bump('summaries.published');
   store.audit(reviewer.username, 'summary.approve', summary.id);
+  recordAppend(store, 'published', summary);
 }
 
 export function withdrawSummary(store, reviewer, summary, reason) {
   must(typeof reason === 'string' && reason.length >= 5, 'A public reason is required');
+  recordAppend(store, 'retracted', summary);   // hash the last public form, before withdrawal mutates it
   summary.status = 'withdrawn';
   summary.corrections.push({ at: iso(now()), text: `Withdrawn: ${scrub(reason).text}` });
   for (const id of summary.images) store.destroyEvidence(id);
@@ -524,6 +527,7 @@ export function resolveAppeal(store, reviewer, appeal, { outcome, resolution, co
     if (outcome === 'upheld') {
       must(correctionText && !hasIdentifiers(correctionText), 'Write a public correction without identifying details');
       s.corrections.push({ at: iso(now()), text: correctionText.trim().slice(0, 600) });
+      recordAppend(store, 'corrected', s);
     }
     const others = Object.values(store.data.appeals).some((x) => x.id !== appeal.id && x.summaryId === s.id && x.status === 'open');
     s.disputed = others;

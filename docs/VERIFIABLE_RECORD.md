@@ -1,8 +1,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Design: cryptographically verifiable public record
 
-**Status:** designed, not yet built. A real feature and a separate decision — sequence it behind
-shipping the current changes and the resilience work (second admin, tested restore).
+**Status:** built (foundation). The append-only, hash-chained, Ed25519-signed log, its public
+endpoints, a standalone verifier and a full test suite are implemented. External anchoring and
+cross-instance witnessing remain optional follow-ons.
 
 Goal: let anyone — a reporter, a lawyer, another Common Front instance — independently verify that
 a published summary was published when it claims, that nothing in the public record was silently
@@ -140,3 +141,38 @@ journalists and other operators can, is the trust signal. No change to the core 
 
 Public record only. Not the internal audit log, not evidence, not alerts, not reports. One helper,
 three event types, three read-only endpoints, one verifier. If it grows past that, stop.
+
+
+## Implementation notes (as built)
+
+- **Module:** `server/record.js` — `canonical()`, `recordContent()` (the privacy allow-list),
+  the hash chain, Ed25519 signing, and the shared `verifyChain` / `verifyCheckpoint` / `verifyLive`
+  helpers. Wired into `domain.js` at `approveSummary` (`published`), `withdrawSummary`
+  (`retracted`, hashed *before* the withdrawal mutates the summary so it captures the last public
+  form), and the dispute-upheld branch of `resolveAppeal` (`corrected`).
+- **Three events, not four.** `published` / `corrected` / `retracted`. Routine dispute open/close is
+  deliberately **not** logged, and the transient `disputed` / `aiFlagOpen` flags are **excluded**
+  from the hashed canonical form — so raising a dispute doesn't churn the chain or record dispute
+  activity permanently. The chain tracks substantive record changes only.
+- **Hash target:** `canonical(recordContent(summary))`, where `recordContent` emits exactly the
+  public fields served at `/api/summaries/:id` minus those two flags. `publishedAt` is the served
+  value (`publishAfter`). A test pins the canonical serialization and asserts no private field can
+  appear in an entry.
+- **Endpoints (public, no auth):** `GET /api/record/log` (`?from=`), `/api/record/head`,
+  `/api/record/key`. `/api/transparency` also carries the current head + latest checkpoint.
+- **Signing key:** Ed25519, stored at `DATA_DIR/record-key.json` (like `vapid.json`); the private
+  key never leaves the server, and it only ever signs already-public data. Publish the public key
+  out-of-band (README / a pinned post) so verifiers don't have to trust the server for it.
+- **Verifier:** `scripts/verify-record.mjs` — self-contained, zero-dep. Pin the key for an
+  independent proof:
+
+  ```
+  node scripts/verify-record.mjs https://commonfront.app <PINNED_PUBLIC_KEY_BASE64>
+  ```
+
+  It recomputes the chain from genesis, verifies the checkpoint against the pinned key, and confirms
+  every live summary's canonical hash matches its logged entry (or is explained by a later one). A
+  drift test keeps the verifier byte-identical to `server/record.js`.
+- **Tests:** `tests/record.test.js` — canonical vector, chain integrity, tamper/delete/reorder
+  detection, signature (right/wrong key), correction, retraction, the privacy boundary, live-vs-log
+  reconciliation, and verifier-drift.
