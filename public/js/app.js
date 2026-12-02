@@ -1079,7 +1079,11 @@ function viewKyr() {
 async function viewAbout() {
   const tr = await api('/api/transparency').catch(() => null);
   app.innerHTML = `<div class="page-mark">${brandMark()}</div><h1>${t('about.h1')}</h1>
-    <p class="lede">${t('about.story')}</p>
+    <dl class="defn"><dt><span class="defn-word" lang="en" dir="ltr">common front <span class="defn-pron">/ˈkä-mən ˌfrənt/</span></span> <span class="defn-pos">${t('about.defn.pos')}</span></dt>
+    <dd>${t('about.defn.def')}</dd>
+    <dd class="defn-origin">${t('about.defn.origin')}</dd></dl>
+    <p class="lede">${t('about.name')}</p>
+    <p>${t('about.story')}</p>
 
     <h2>${t('about.values.h')}</h2>
     <div class="card"><h3>${t('about.values.solidarity.h')}</h3><p>${t('about.values.solidarity.p')}</p></div>

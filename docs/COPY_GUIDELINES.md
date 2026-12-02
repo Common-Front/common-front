@@ -27,6 +27,31 @@ claim is the most dangerous thing we can ship. So:
   placeholders over hard-coded numbers so copy can't drift from config.
 - **When in doubt, under-claim.** A modest true statement beats an impressive false one.
 
+## Plain speech by default; technical detail is opt-in (highest priority)
+
+The default reader is a frightened person with no technical or legal background. Write for them.
+Jargon that makes someone feel they need expertise to stay safe is a safety failure, not a detail.
+
+- **Default copy is plain; technical copy is a choice the reader makes.** Anything shown *without*
+  the reader asking for the technical view must be plain language. Protocol names, acronyms, and
+  crypto/security/legal terms (AES-256-GCM, HMAC, Ed25519, proof-of-work, VAPID, geohash, hash chain,
+  subpoena vs. warrant, and the like) never appear in default copy.
+- **Keep the two separate, and make the switch deliberate.** Technical detail lives only behind an
+  explicit control the reader turns on — the Plain / Technical toggle is the model. It is never the
+  default, never auto-shown, and never mixed into a plain paragraph. Seeing jargon is always a choice.
+- **Plain copy stands on its own.** A plain sentence never relies on the technical view to make sense.
+  The technical view adds depth for those who want it; it is never required to understand the promise.
+- **Translate the meaning, don't drop it.** When a technical fact matters to a layperson, say what it
+  does *for them*, not how it's built:
+  - "each file is locked with its own key; delete the key and the file is gone for good" — not AES-256-GCM / crypto-shredding
+  - "a quick puzzle your phone solves so bots can't flood the system" — not proof-of-work
+  - "a public record that can't be secretly changed, and anyone can check it" — not Ed25519-signed hash chain
+  - "alerts arrive without the notification service ever seeing what they say" — not payload-less VAPID push
+  - "a rough area, never your exact spot" — not geohash cell
+  - "your phone, not our server, holds your precise location" — not client-side truncation
+- **Even inside the technical view, lead plain.** Each technical item opens with a short bold
+  plain-language summary, then the detail (how the privacy Technical list already reads).
+
 ## Voice
 
 - **Plain and calm.** Short words, short sentences. No hype, no jargon, no fear-mongering.

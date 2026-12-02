@@ -437,3 +437,12 @@ ol.steps-list { padding-inline-start: 22px; } ol.steps-list li { margin: 8px 0; 
 /* larger identity mark on About / How (calm pages, not an emergency surface) */
 .page-mark { margin: 2px 0 8px; }
 .cf-mark { height: 56px; width: auto; display: block; }
+
+
+/* Dictionary entry (About, above the fold) */
+.defn { margin: 2px 0 18px; padding-top: 12px; border-top: 2px solid var(--line); }
+.defn dt { color: var(--ink); font-size: 20px; font-weight: 700; }
+.defn .defn-pron { font-family: var(--mono); font-weight: 400; font-size: 15px; color: var(--muted); margin-left: 6px; }
+.defn .defn-pos { font-style: italic; font-weight: 400; font-size: 15px; color: var(--muted); margin-left: 4px; }
+.defn dd { margin: 6px 0 0; font-size: 16px; line-height: 1.5; color: var(--text); max-width: 58ch; }
+.defn .defn-origin { margin-top: 4px; font-size: 14px; font-style: italic; color: var(--muted); }
