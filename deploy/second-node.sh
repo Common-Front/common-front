@@ -5,7 +5,7 @@
 # node2.commonfront.app, with its own data dir, its own keys, and a TEST service area
 # (a western-border box that does not overlap the live node's coverage much).
 #
-#   sudo bash deploy/second-node.sh
+#   sudo bash deploy/second-node.sh      # safe to re-run; it self-heals the Caddy block
 #
 # Prerequisite: a DNS A record  node2.commonfront.app -> this VPS IP  (so Caddy can get a cert).
 # Retire it later with deploy/retire-second-node.sh. NEVER route real reporters here.
@@ -51,48 +51,58 @@ sed -i \
 systemctl daemon-reload
 echo "[node2] installed $UNIT"
 
-# 3) Caddy site block (append once; VALIDATE before reload so the live site can never break)
-if ! grep -q "^$DOMAIN {" "$CADDY"; then
-  cp "$CADDY" "$CADDY.bak.$(date +%s)"
-  cat >> "$CADDY" <<EOF
+# 3) Caddy site block: strip any previous test-node block, write a fresh one, VALIDATE before reload
+cp "$CADDY" "$CADDY.bak.$(date +%s)"
+awk -v d="$DOMAIN" '
+  $0 ~ "# ===== Common Front test node 2" {s=1}
+  s && $0 ~ "^"d" \\{" {b=1}
+  { if(!s) print }
+  s && b && /^}/ {s=0; b=0}
+' "$CADDY" > "$CADDY.tmp" && mv "$CADDY.tmp" "$CADDY"
+cat >> "$CADDY" <<EOF
 
 # ===== Common Front test node 2 (federation) — delete this block to retire =====
 $DOMAIN {
-	encode zstd gzip
-	handle /api/alerts/stream {
-		reverse_proxy 127.0.0.1:$PORT {
-			flush_interval -1
-			transport http { read_timeout 0 }
-		}
-	}
-	handle {
-		reverse_proxy 127.0.0.1:$PORT {
-			header_up X-Forwarded-For {remote_host}
-		}
-	}
-	request_body { max_size 30MB }
+  encode zstd gzip
+  handle /api/alerts/stream {
+    reverse_proxy 127.0.0.1:$PORT {
+      flush_interval -1
+      transport http {
+        read_timeout 0
+      }
+    }
+  }
+  handle {
+    reverse_proxy 127.0.0.1:$PORT {
+      header_up X-Forwarded-For {remote_host}
+    }
+  }
+  request_body {
+    max_size 30MB
+  }
 }
 EOF
-  echo "[node2] appended Caddy block for $DOMAIN"
-else
-  echo "[node2] Caddy block for $DOMAIN already present"
-fi
+echo "[node2] wrote Caddy block for $DOMAIN"
 if caddy validate --config "$CADDY" --adapter caddyfile >/dev/null 2>&1; then
   systemctl reload caddy && echo "[node2] caddy validated + reloaded"
 else
-  echo "[node2] !! caddy config did NOT validate — leaving the running config untouched. Check $CADDY"; exit 1
+  echo "[node2] !! caddy config did NOT validate — running config is UNTOUCHED. Error:"
+  caddy validate --config "$CADDY" --adapter caddyfile 2>&1 | tail -6
+  echo "[node2] (restore with the newest $CADDY.bak.* if needed)"
+  exit 1
 fi
 
 # 4) start the service
 systemctl enable --now common-front-2
 sleep 2
-systemctl is-active common-front-2 >/dev/null && echo "[node2] service is active on 127.0.0.1:$PORT" || { echo "[node2] service failed — journalctl -u common-front-2 -n50"; exit 1; }
+systemctl is-active common-front-2 >/dev/null && echo "[node2] service is active on 127.0.0.1:$PORT" \
+  || { echo "[node2] service failed — run: journalctl -u common-front-2 -n 50"; exit 1; }
 
-# 5) report the node2 record key (needed for the registry). Works once DNS + TLS are ready.
+# 5) report node2's record key (needed for the registry). Works once DNS + TLS are ready.
 echo
-echo "[node2] local check:   $(curl -s http://127.0.0.1:$PORT/api/meta | head -c 80)..."
+echo "[node2] local check: $(curl -s http://127.0.0.1:$PORT/api/meta | head -c 80)..."
 echo -n "[node2] record key (public, for the registry): "
 curl -s "https://$DOMAIN/api/record/key" 2>/dev/null | sed -n 's/.*"current":"\([^"]*\)".*/\1/p' \
-  || echo "(DNS/TLS not ready yet — re-run: curl -s https://$DOMAIN/api/record/key once the cert issues)"
+  || echo "(TLS not ready yet — re-run: curl -s https://$DOMAIN/api/record/key)"
 echo
 echo "[node2] done. Next: add node2 to communities.json, re-sign the registry, redeploy."
