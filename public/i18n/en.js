@@ -351,6 +351,7 @@ export default { "nav.report": "+ Report",
   
   
   "about.full": "Full details: alerts, review, retention and limits",
+  "learn.more": "Learn more",
   "about.opsec.h": "How we keep each other safe",
   "about.opsec.lede": "The privacy, transparency and community choices behind Common Front — in plain language, or with the technical and strategic detail. Flip the switch.",
   "about.contact.h": "Contact",

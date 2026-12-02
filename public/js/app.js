@@ -283,7 +283,7 @@ function renderHome() {
       <li><strong>${t('how.s2.h')}</strong> ${t('how.s2.p')}</li>
       <li><strong>${t('how.s3.h')}</strong> ${t('how.s3.p')}</li>
     </ol>
-    <p class="how-more"><a href="#/how">${t('how.link')}</a></p>
+    <p class="how-more"><a href="#/how">${t('learn.more')}</a></p>
     ${translationNote()}`;
   fitHeadline(app.querySelector('.hero h1'));
 }
