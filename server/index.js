@@ -9,6 +9,7 @@ import { config, CATEGORIES, DIRECTIONS, SIZE_BUCKETS, VEHICLE_BUCKETS, EQUIPMEN
 import { openStore } from './store.js';
 import * as D from './domain.js';
 import * as R from './record.js';
+import * as M from './mirror.js';
 import * as A from './alerts.js';
 import { stripAV } from './avstrip.js';
 import * as V from './volunteers.js';
@@ -286,6 +287,10 @@ export function createServer(store = openStore()) {
   on('GET', '/api/record/head', () => R.head(store));
   on('GET', '/api/record/key', () => R.keys(store));
 
+  // Federation (phase 2): read-only mirror of peer records + status. See docs/FEDERATION.md.
+  on('GET', '/api/federation', () => M.federationStatus(store));
+  on('GET', '/api/federation/:id/log', (req, p) => M.mirroredLog(store, p.id, Number(new URL(req.url, 'http://x').searchParams.get('from')) || 1));
+
   // ------------------------------------------------------------------ reviewer API
   on('POST', '/api/review/login', async (req, p, res) => {
     const b = await json(req);
@@ -556,5 +561,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const runSweep = () => { try { D.sweep(store); A.sweepAlerts(store); V.sweepVolunteers(store); store.save(); } catch (e) { console.error('[common-front] sweep failed:', e.message); } };
   runSweep();
   setInterval(runSweep, config.SWEEP_INTERVAL_MINUTES * 60e3).unref();
+  M.startMirror(store);
   server.listen(config.PORT, () => console.log(`[common-front] listening on http://localhost:${config.PORT}`));
 }

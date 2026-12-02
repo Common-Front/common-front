@@ -36,6 +36,11 @@ export const config = {
   SERVICE_AREA_NAME: process.env.SERVICE_AREA_NAME || 'the Washington–Baltimore region (Hagerstown and Frederick to Baltimore, DC and Northern Virginia)',
   SERVICE_JURISDICTIONS: (process.env.SERVICE_JURISDICTIONS || 'US-DC,US-MD,US-VA,US-WV,US-PA').split(','),
 
+  // ---- Federation (phase 2) ---------------------------------------------------
+  // How often this node pulls and re-verifies peer records (minutes). Mirroring is read-only
+  // and runs only if the registry lists other active nodes. Set MIRROR_ENABLED=0 to disable.
+  MIRROR_INTERVAL_MINUTES: num('MIRROR_INTERVAL_MINUTES', 15),
+
   // ---- Conservative defaults until a lawyer has reviewed the deployment --------
   // Publishing even redacted photos carries privacy and copyright risk. Off by default.
   PUBLISH_IMAGES: process.env.PUBLISH_IMAGES === '1',

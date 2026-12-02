@@ -23,6 +23,8 @@ const EMPTY = () => ({
   subjects: null,  // admin-maintained agency/group lists
   record: {},      // verifiable public record: seq -> chained log entry (append-only, never pruned)
   recordMeta: { seq: 0, head: '0000000000000000000000000000000000000000000000000000000000000000', checkpoint: null, keys: [] },
+  mirror: {},      // federation: read-only mirror of peers' records, keyed `${nodeId}:${seq}`
+  mirrorMeta: {},  // nodeId -> { url, recordKey, seq, head, checkpoint, pinned, problems, lastPulledAt }
 });
 
 export class Store {
@@ -72,7 +74,7 @@ export class Store {
 // =====================================================================================
 import { createRequire } from 'node:module';
 
-const KEYED = ['reports', 'evidence', 'summaries', 'appeals', 'reviewers', 'sessions', 'holds', 'alerts', 'pushSubs', 'volunteers', 'record'];
+const KEYED = ['reports', 'evidence', 'summaries', 'appeals', 'reviewers', 'sessions', 'holds', 'alerts', 'pushSubs', 'volunteers', 'record', 'mirror'];
 
 function loadSqlite() {
   try {
@@ -153,7 +155,7 @@ export class SqliteStore extends Store {
       // Mirror retention: the sweep drops old audit entries from memory; drop them on disk too.
       const oldest = this.data.audit[0]?.at;
       if (oldest) this.db.prepare('DELETE FROM audit WHERE at < ?').run(oldest); else this.db.exec('DELETE FROM audit');
-      for (const k of ['counters', 'subjects', 'recordMeta']) {
+      for (const k of ['counters', 'subjects', 'recordMeta', 'mirrorMeta']) {
         const v = JSON.stringify(this.data[k]);
         if (this.lastMeta[k] !== v) {
           this.db.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(k, v);

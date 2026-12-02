@@ -156,6 +156,8 @@ node in the registry, pull its log and key, verify its chain and signatures, and
 the mirror held elsewhere matches. One command, zero dependencies, checks the whole
 network.
 
+*Implemented as `scripts/verify-federation.mjs` (a sibling of `verify-record.mjs`/`verify-registry.mjs`): `node scripts/verify-federation.mjs https://commonfront.app --registry-key <KEY> --check-mirror`.*
+
 ## 5. Alert propagation (the fast channel)
 
 Alerts are real-time and local. A node serves alerts for its own cells to the clients
@@ -220,9 +222,14 @@ buys in convenience or scale.
    hash-chained registry at `public/data/registry.json` (pinning each node's `recordKey` from
    its `/api/record/key`), and `scripts/verify-registry.mjs` verifies it independently. No
    user-visible change. *Low risk.*
-2. **Record mirroring.** Nodes pull + verify peers' logs on a timer; the public-record /
-   communities views can show the whole network's *verified* record, not just the local
-   node's. Extend the standalone verifier to the federated set. *Read-only, low risk.*
+2. **Record mirroring.** *(Shipped.)* `server/mirror.js` pulls each peer's `/api/record/log` on
+   a timer (`MIRROR_INTERVAL_MINUTES`, default 15), verifies it (hash chain + the peer's checkpoint
+   signed by its registry-pinned `recordKey`, with rollback/equivocation guards), and holds a
+   read-only mirror served at `/api/federation` and `/api/federation/:id/log`. A node never
+   re-signs another node's data. `scripts/verify-federation.mjs` verifies the registry and every
+   node's record in one command. With one node it is a no-op; it activates the moment the registry
+   lists another node. Surfacing the network-wide record in the communities/record views is a thin
+   client follow-up. *Read-only, low risk.*
 3. **Client routing.** Client loads the registry, picks its node by bounds for reports
    and the live stream, and supports watching areas across nodes (multi-node streams).
    *The main client change.*
