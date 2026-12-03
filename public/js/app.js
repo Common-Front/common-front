@@ -503,6 +503,40 @@ async function viewCommunities() {
 // ------------------------------------------------------------------------------- Get help
 // The whole list is downloaded and sorted here, on the device, so the server never learns
 // who looked for which kind of help, or from where.
+// US state bounding boxes [minLat, minLon, maxLat, maxLon]. On-device only: turns a
+// GPS point into a state (locate), and gates this node's local directory. Approximate —
+// smallest containing box wins; a coordinate never leaves the phone.
+const STATE_BOX = {
+  'US-AL': [30.144, -88.473, 35.008, -84.889], 'US-AK': [51.214, -179.9, 71.365, -129.9], 'US-AZ': [31.332, -114.816, 37.004, -109.045],
+  'US-AR': [33.004, -94.618, 36.5, -89.645], 'US-CA': [32.534, -124.482, 42.009, -114.131], 'US-CO': [36.993, -109.06, 41.003, -102.042],
+  'US-CT': [40.98, -73.728, 42.05, -71.787], 'US-DE': [38.451, -75.789, 39.839, -75.049], 'US-DC': [38.791, -77.12, 38.996, -76.91],
+  'US-FL': [24.396, -87.635, 31.001, -80.031], 'US-GA': [30.356, -85.605, 35.001, -80.84], 'US-HI': [18.91, -160.247, 22.235, -154.806],
+  'US-ID': [41.988, -117.243, 49.001, -111.044], 'US-IL': [36.97, -91.513, 42.508, -87.019], 'US-IN': [37.772, -88.098, 41.761, -84.785],
+  'US-IA': [40.375, -96.64, 43.501, -90.14], 'US-KS': [36.993, -102.052, 40.003, -94.588], 'US-KY': [36.497, -89.571, 39.147, -81.965],
+  'US-LA': [28.925, -94.043, 33.02, -88.817], 'US-ME': [43.058, -71.084, 47.46, -66.95], 'US-MD': [37.886, -79.487, 39.723, -75.049],
+  'US-MA': [41.187, -73.508, 42.887, -69.928], 'US-MI': [41.696, -90.418, 48.306, -82.413], 'US-MN': [43.499, -97.239, 49.384, -89.489],
+  'US-MS': [30.174, -91.655, 34.996, -88.098], 'US-MO': [35.996, -95.774, 40.613, -89.099], 'US-MT': [44.358, -116.05, 49.001, -104.039],
+  'US-NE': [39.999, -104.053, 43.002, -95.308], 'US-NV': [35.002, -120.006, 42.002, -114.04], 'US-NH': [42.697, -72.557, 45.305, -70.61],
+  'US-NJ': [38.928, -75.56, 41.357, -73.894], 'US-NM': [31.332, -109.05, 37.0, -103.002], 'US-NY': [40.496, -79.763, 45.016, -71.856],
+  'US-NC': [33.842, -84.322, 36.588, -75.46], 'US-ND': [45.935, -104.049, 49.001, -96.554], 'US-OH': [38.403, -84.82, 41.978, -80.519],
+  'US-OK': [33.616, -103.002, 37.002, -94.431], 'US-OR': [41.992, -124.566, 46.292, -116.463], 'US-PA': [39.72, -80.519, 42.269, -74.69],
+  'US-RI': [41.146, -71.862, 42.019, -71.12], 'US-SC': [32.034, -83.354, 35.216, -78.541], 'US-SD': [42.48, -104.058, 45.945, -96.436],
+  'US-TN': [34.983, -90.31, 36.678, -81.647], 'US-TX': [25.837, -106.646, 36.501, -93.508], 'US-UT': [36.998, -114.052, 42.002, -109.041],
+  'US-VT': [42.727, -73.438, 45.017, -71.465], 'US-VA': [36.541, -83.675, 39.466, -75.242], 'US-WA': [45.544, -124.848, 49.002, -116.916],
+  'US-WV': [37.202, -82.644, 40.639, -77.719], 'US-WI': [42.492, -92.889, 47.08, -86.805], 'US-WY': [40.995, -111.056, 45.006, -104.052],
+};
+function stateAt(lat, lon) {
+  let best = null, bestArea = Infinity;
+  for (const k in STATE_BOX) {
+    const b = STATE_BOX[k];
+    if (lat >= b[0] && lat <= b[2] && lon >= b[1] && lon <= b[3]) {
+      const a = (b[2] - b[0]) * (b[3] - b[1]);
+      if (a < bestArea) { bestArea = a; best = k; }
+    }
+  }
+  return best;
+}
+
 async function viewHelp(arg) {
   const mode = arg === 'tech' ? 'tech' : 'support';
   const seg = `<div class="seg" role="group" aria-label="${tt('help.seg.tech')}"><a href="#/help"${mode !== 'tech' ? ' aria-current="page"' : ''}>${t('help.seg.support')}</a><a href="#/help/tech"${mode === 'tech' ? ' aria-current="page"' : ''}>${t('help.seg.tech')}</a></div>`;
@@ -540,8 +574,14 @@ async function viewHelp(arg) {
     </div>`;
   };
   const render = () => {
-    const dmv = (META.serviceArea && META.serviceArea.jurisdictions) || [];
-    const inArea = !!stState && dmv.includes(stState);
+    // resources.json is this node's metro-specific directory. The app may serve the whole
+    // country, so show the rich local directory only in the states its own tight sub-regions
+    // actually cover (box overlap); every other state uses the national KYR data below.
+    const stBox = stState && STATE_BOX[stState];
+    const boxOverlap = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
+    const inArea = !!stBox && Object.values(data.regions || {}).some((rg) => {
+      const b = rg.box; return b && (b[2] - b[0]) < 2 && (b[3] - b[1]) < 3 && boxOverlap(stBox, b);
+    });
     const near = [], far = [];
     if (inArea) {
       if (point) {
