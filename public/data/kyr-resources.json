@@ -1,89 +1,388 @@
 {
-  "_about": "Know Your Rights help resources for Common Front. National resources are shown to everyone; state resources show when a user picks their state. Every entry was cross-checked against at least two current public sources (the NNIRR immigration-hotlines directory, a national rapid-response-network directory last updated 2026-03, and recent state news) on the 'verified' date. Numbers and hotlines change — re-verify before each release. type: report = report ICE/raids & rapid response; legal = legal help / find a lawyer; kyr = know-your-rights info; detention = help for people in ICE detention.",
-  "verified": "2026-12-03",
-  "sources": [
-    "nnirr.org immigration hotlines directory",
-    "national Rapid Response Networks & Hotlines directory (updated 2026-03)",
-    "organization websites and recent local news (per state)"
-  ],
-  "national": [
-    { "name": "MigraWatch Hotline (United We Dream)", "type": "report", "tel": "18443631423", "display": "1-844-363-1423", "sms": "877877", "note": "Report ICE or CBP activity and get support — nationwide." },
-    { "name": "National Immigration Legal Services Directory", "type": "legal", "url": "https://www.immigrationlawhelp.org", "note": "Free or low-cost nonprofit immigration lawyers in all 50 states, searchable by state, county, or detention facility." },
-    { "name": "Freedom for Immigrants — National Detention Hotline", "type": "detention", "url": "https://www.freedomforimmigrants.org/hotline", "note": "For people in ICE detention: dial 9233# free from inside many facilities." },
-    { "name": "ACLU — Know Your Rights", "type": "kyr", "url": "https://www.aclu.org/know-your-rights/immigrants-rights" },
-    { "name": "ILRC Red Cards (Know-Your-Rights wallet cards)", "type": "kyr", "url": "https://www.ilrc.org/red-cards-tarjetas-rojas" }
-  ],
-  "states": {
-    "US-CA": [
-      { "name": "California TRUST Act Hotline", "type": "report", "tel": "18448787801", "display": "1-844-878-7801" },
-      { "name": "LA Rapid Response Network (CHIRLA)", "type": "report", "tel": "18886244752", "display": "1-888-624-4752" },
-      { "name": "SF Bay Area Rapid Response (SFILEN)", "type": "report", "tel": "14152001548", "display": "415-200-1548" }
-    ],
-    "US-TX": [
-      { "name": "Houston Immigrant Resource Hotline", "type": "report", "tel": "18334684664", "display": "1-833-468-4664" },
-      { "name": "Austin / Travis County Community Defense Line", "type": "report", "tel": "15122701515", "display": "512-270-1515", "sms": "877877", "note": "Text WATCHICE to 877877." }
-    ],
-    "US-FL": [
-      { "name": "Florida RAISE / Immigrant Coalition Hotline", "type": "report", "tel": "18886005762", "display": "1-888-600-5762" }
-    ],
-    "US-NY": [
-      { "name": "New Americans Hotline (NY State)", "type": "legal", "tel": "18005667636", "display": "1-800-566-7636" },
-      { "name": "NYC Mayor's Office of Immigrant Affairs", "type": "legal", "tel": "18003540365", "display": "1-800-354-0365" },
-      { "name": "Immigrant Defense Project (detention/deportation)", "type": "detention", "tel": "12127256422", "display": "212-725-6422" }
-    ],
-    "US-IL": [
-      { "name": "ICIRR Family Support Hotline", "type": "report", "tel": "18554357693", "display": "1-855-435-7693" }
-    ],
-    "US-MN": [
-      { "name": "Monarca MN Rapid Response Line", "type": "report", "tel": "16124412881", "display": "612-441-2881" }
-    ],
-    "US-OR": [
-      { "name": "Portland Immigrant Rights Coalition (PIRC)", "type": "report", "tel": "18886221510", "display": "1-888-622-1510" }
-    ],
-    "US-WA": [
-      { "name": "Washington Immigrant Solidarity Network (WAISN)", "type": "report", "tel": "18447243737", "display": "1-844-724-3737" }
-    ],
-    "US-GA": [
-      { "name": "Georgia Latino Alliance for Human Rights (GLAHR)", "type": "report", "tel": "17704575232", "display": "770-457-5232" },
-      { "name": "Asian Americans Advancing Justice — Atlanta", "type": "legal", "tel": "14048905655", "display": "404-890-5655" }
-    ],
-    "US-CO": [
-      { "name": "Colorado Rapid Response Network", "type": "report", "tel": "18448648341", "display": "1-844-864-8341" }
-    ],
-    "US-AZ": [
-      { "name": "Puente Arizona Hotline", "type": "report", "tel": "14805067437", "display": "480-506-7437" }
-    ],
-    "US-NM": [
-      { "name": "Somos Un Pueblo Unido — Know Your Rights Line", "type": "report", "tel": "15054247832", "display": "505-424-7832" }
-    ],
-    "US-NV": [
-      { "name": "Nevada Immigrant Coalition — Report ICE", "type": "report", "tel": "17028501161", "display": "702-850-1161", "sms": "638232", "note": "Text JOIN to 638232." }
-    ],
-    "US-NJ": [
-      { "name": "NJ Consortium for Immigrant Children — Rapid Response", "type": "report", "tel": "12013059217", "display": "201-305-9217" },
-      { "name": "DIRE Support (statewide)", "type": "report", "tel": "18883473767", "display": "888-347-3767" }
-    ],
-    "US-MA": [
-      { "name": "LUCE Defense Hotline", "type": "report", "tel": "16173705023", "display": "617-370-5023" },
-      { "name": "MIRA Immigration Helpline", "type": "legal", "tel": "15082931871", "display": "508-293-1871" }
-    ],
-    "US-PA": [
-      { "name": "Philadelphia — New Sanctuary Movement", "type": "report", "tel": "12673339530", "display": "267-333-9530" }
-    ],
-    "US-NC": [
-      { "name": "Siembra NC — La Migra Hotline", "type": "report", "tel": "13365430353", "display": "336-543-0353" },
-      { "name": "RadarSafe (Raleigh)", "type": "report", "tel": "18005598714", "display": "800-559-8714", "sms": "33222", "note": "Text 33222." }
-    ],
-    "US-MD": [
-      { "name": "CASA Raid Hotline (MD, VA, PA, GA)", "type": "report", "tel": "18882146016", "display": "1-888-214-6016" },
-      { "name": "Migrant Solidarity Mutual Aid (DMV)", "type": "report", "tel": "12023351183", "display": "202-335-1183" }
-    ],
-    "US-VA": [
-      { "name": "Virginia for Immigrant Families Rapid Response", "type": "report", "tel": "18552983271", "display": "855-298-3271" },
-      { "name": "Migrant Solidarity Mutual Aid (DMV)", "type": "report", "tel": "12023351183", "display": "202-335-1183" }
-    ],
-    "US-DC": [
-      { "name": "Migrant Solidarity Mutual Aid (DMV)", "type": "report", "tel": "12023351183", "display": "202-335-1183" }
-    ]
+ "_about": "Know Your Rights help resources for Common Front. National resources are shown to everyone; state resources show when a user picks their state. Every entry was cross-checked against at least two current public sources (the NNIRR immigration-hotlines directory, a national rapid-response-network directory last updated 2026-03, and recent state news) on the 'verified' date. Numbers and hotlines change — re-verify before each release. type: report = report ICE/raids & rapid response; legal = legal help / find a lawyer; kyr = know-your-rights info; detention = help for people in ICE detention.",
+ "verified": "2026-12-03",
+ "sources": [
+  "CLINIC (Catholic Legal Immigration Network) 50-State Rapid Response Numbers, updated 2026-01",
+  "2026 Rapid Response Networks, Hotlines & Resources directory, updated 2026-03",
+  "organization websites and recent local/state news (per entry)"
+ ],
+ "national": [
+  {
+   "name": "MigraWatch Hotline (United We Dream)",
+   "type": "report",
+   "tel": "18443631423",
+   "display": "1-844-363-1423",
+   "sms": "877877",
+   "note": "Report ICE or CBP activity and get support — nationwide."
+  },
+  {
+   "name": "National Immigration Legal Services Directory",
+   "type": "legal",
+   "url": "https://www.immigrationlawhelp.org",
+   "note": "Free or low-cost nonprofit immigration lawyers in all 50 states, searchable by state, county, or detention facility."
+  },
+  {
+   "name": "Freedom for Immigrants — National Detention Hotline",
+   "type": "detention",
+   "url": "https://www.freedomforimmigrants.org/hotline",
+   "note": "For people in ICE detention: dial 9233# free from inside many facilities."
+  },
+  {
+   "name": "ACLU — Know Your Rights",
+   "type": "kyr",
+   "url": "https://www.aclu.org/know-your-rights/immigrants-rights"
+  },
+  {
+   "name": "ILRC Red Cards (Know-Your-Rights wallet cards)",
+   "type": "kyr",
+   "url": "https://www.ilrc.org/red-cards-tarjetas-rojas"
   }
+ ],
+ "states": {
+  "US-CA": [
+   {
+    "name": "California TRUST Act Hotline",
+    "type": "report",
+    "tel": "18448787801",
+    "display": "1-844-878-7801"
+   },
+   {
+    "name": "LA Rapid Response Network (CHIRLA)",
+    "type": "report",
+    "tel": "18886244752",
+    "display": "1-888-624-4752"
+   },
+   {
+    "name": "SF Bay Area Rapid Response (SFILEN)",
+    "type": "report",
+    "tel": "14152001548",
+    "display": "415-200-1548"
+   }
+  ],
+  "US-TX": [
+   {
+    "name": "Houston Immigrant Resource Hotline",
+    "type": "report",
+    "tel": "18334684664",
+    "display": "1-833-468-4664"
+   },
+   {
+    "name": "Austin / Travis County Community Defense Line",
+    "type": "report",
+    "tel": "15122701515",
+    "display": "512-270-1515",
+    "sms": "877877",
+    "note": "Text WATCHICE to 877877."
+   }
+  ],
+  "US-FL": [
+   {
+    "name": "Florida RAISE / Immigrant Coalition Hotline",
+    "type": "report",
+    "tel": "18886005762",
+    "display": "1-888-600-5762"
+   }
+  ],
+  "US-NY": [
+   {
+    "name": "New Americans Hotline (NY State)",
+    "type": "legal",
+    "tel": "18005667636",
+    "display": "1-800-566-7636"
+   },
+   {
+    "name": "NYC Mayor's Office of Immigrant Affairs",
+    "type": "legal",
+    "tel": "18003540365",
+    "display": "1-800-354-0365"
+   },
+   {
+    "name": "Immigrant Defense Project (detention/deportation)",
+    "type": "detention",
+    "tel": "12127256422",
+    "display": "212-725-6422"
+   }
+  ],
+  "US-IL": [
+   {
+    "name": "ICIRR Family Support Hotline",
+    "type": "report",
+    "tel": "18554357693",
+    "display": "1-855-435-7693"
+   }
+  ],
+  "US-MN": [
+   {
+    "name": "Monarca MN Rapid Response Line",
+    "type": "report",
+    "tel": "16124412881",
+    "display": "612-441-2881"
+   }
+  ],
+  "US-OR": [
+   {
+    "name": "Portland Immigrant Rights Coalition (PIRC)",
+    "type": "report",
+    "tel": "18886221510",
+    "display": "1-888-622-1510"
+   }
+  ],
+  "US-WA": [
+   {
+    "name": "Washington Immigrant Solidarity Network (WAISN)",
+    "type": "report",
+    "tel": "18447243737",
+    "display": "1-844-724-3737"
+   }
+  ],
+  "US-GA": [
+   {
+    "name": "Georgia Latino Alliance for Human Rights (GLAHR)",
+    "type": "report",
+    "tel": "17704575232",
+    "display": "770-457-5232"
+   },
+   {
+    "name": "Asian Americans Advancing Justice — Atlanta",
+    "type": "legal",
+    "tel": "14048905655",
+    "display": "404-890-5655"
+   }
+  ],
+  "US-CO": [
+   {
+    "name": "Colorado Rapid Response Network",
+    "type": "report",
+    "tel": "18448648341",
+    "display": "1-844-864-8341"
+   }
+  ],
+  "US-AZ": [
+   {
+    "name": "Puente Arizona Hotline",
+    "type": "report",
+    "tel": "14805067437",
+    "display": "480-506-7437"
+   }
+  ],
+  "US-NM": [
+   {
+    "name": "Somos Un Pueblo Unido — Know Your Rights Line",
+    "type": "report",
+    "tel": "15054247832",
+    "display": "505-424-7832"
+   }
+  ],
+  "US-NV": [
+   {
+    "name": "Nevada Immigrant Coalition — Report ICE",
+    "type": "report",
+    "tel": "17028501161",
+    "display": "702-850-1161",
+    "sms": "638232",
+    "note": "Text JOIN to 638232."
+   }
+  ],
+  "US-NJ": [
+   {
+    "name": "NJ Consortium for Immigrant Children — Rapid Response",
+    "type": "report",
+    "tel": "12013059217",
+    "display": "201-305-9217"
+   },
+   {
+    "name": "DIRE Support (statewide)",
+    "type": "report",
+    "tel": "18883473767",
+    "display": "888-347-3767"
+   }
+  ],
+  "US-MA": [
+   {
+    "name": "LUCE Defense Hotline",
+    "type": "report",
+    "tel": "16173705023",
+    "display": "617-370-5023"
+   },
+   {
+    "name": "MIRA Immigration Helpline",
+    "type": "legal",
+    "tel": "15082931871",
+    "display": "508-293-1871"
+   }
+  ],
+  "US-PA": [
+   {
+    "name": "Philadelphia — New Sanctuary Movement",
+    "type": "report",
+    "tel": "12673339530",
+    "display": "267-333-9530"
+   }
+  ],
+  "US-NC": [
+   {
+    "name": "Siembra NC — La Migra Hotline",
+    "type": "report",
+    "tel": "13365430353",
+    "display": "336-543-0353"
+   },
+   {
+    "name": "RadarSafe (Raleigh)",
+    "type": "report",
+    "tel": "18005598714",
+    "display": "800-559-8714",
+    "sms": "33222",
+    "note": "Text 33222."
+   }
+  ],
+  "US-MD": [
+   {
+    "name": "CASA Raid Hotline (MD, VA, PA, GA)",
+    "type": "report",
+    "tel": "18882146016",
+    "display": "1-888-214-6016"
+   },
+   {
+    "name": "Migrant Solidarity Mutual Aid (DMV)",
+    "type": "report",
+    "tel": "12023351183",
+    "display": "202-335-1183"
+   }
+  ],
+  "US-VA": [
+   {
+    "name": "Virginia for Immigrant Families Rapid Response",
+    "type": "report",
+    "tel": "18552983271",
+    "display": "855-298-3271"
+   },
+   {
+    "name": "Migrant Solidarity Mutual Aid (DMV)",
+    "type": "report",
+    "tel": "12023351183",
+    "display": "202-335-1183"
+   }
+  ],
+  "US-DC": [
+   {
+    "name": "Migrant Solidarity Mutual Aid (DMV)",
+    "type": "report",
+    "tel": "12023351183",
+    "display": "202-335-1183"
+   }
+  ],
+  "US-AL": [
+   {
+    "name": "Alabama Community Protection Network (Migra Watch)",
+    "type": "report",
+    "tel": "18886642325",
+    "display": "1-888-664-2325",
+    "note": "Statewide — Birmingham, Huntsville, Mobile, Montgomery"
+   }
+  ],
+  "US-AR": [
+   {
+    "name": "Arkansas United",
+    "type": "legal",
+    "tel": "14797632822",
+    "display": "479-763-2822",
+    "note": "Statewide"
+   }
+  ],
+  "US-CT": [
+   {
+    "name": "Unidad Latina en Acción (ULA)",
+    "type": "report",
+    "tel": "14753239413",
+    "display": "475-323-9413",
+    "note": "New Haven area, 24/7"
+   }
+  ],
+  "US-IN": [
+   {
+    "name": "Indianapolis Rapid Response",
+    "type": "report",
+    "tel": "18555894639",
+    "display": "855-589-4639",
+    "note": "Central Indiana"
+   }
+  ],
+  "US-LA": [
+   {
+    "name": "ISLA – Immigration Services & Legal Advocacy",
+    "type": "detention",
+    "tel": "15042650416",
+    "display": "504-265-0416",
+    "note": "Statewide; detained cases"
+   }
+  ],
+  "US-ME": [
+   {
+    "name": "Maine ICE Watch (MIRC)",
+    "type": "report",
+    "tel": "12075449989",
+    "display": "207-544-9989",
+    "note": "Statewide"
+   }
+  ],
+  "US-MI": [
+   {
+    "name": "Michigan Immigrant Rights Center",
+    "type": "legal",
+    "tel": "17342396863",
+    "display": "734-239-6863",
+    "note": "Statewide"
+   },
+   {
+    "name": "GR Rapid Response to ICE",
+    "type": "report",
+    "tel": "16162380081",
+    "display": "616-238-0081",
+    "note": "Grand Rapids area"
+   }
+  ],
+  "US-OH": [
+   {
+    "name": "Ohio Immigrant Hotline",
+    "type": "report",
+    "tel": "14197774357",
+    "display": "419-777-4357",
+    "note": "Statewide"
+   }
+  ],
+  "US-TN": [
+   {
+    "name": "TIRRC Resource Line",
+    "type": "legal",
+    "tel": "16154141030",
+    "display": "615-414-1030",
+    "note": "Statewide"
+   }
+  ],
+  "US-UT": [
+   {
+    "name": "Comunidades Unidas",
+    "type": "legal",
+    "tel": "18014874143",
+    "display": "801-487-4143",
+    "note": "Statewide; case screening"
+   },
+   {
+    "name": "Utah Immigration Collaborative",
+    "type": "legal",
+    "tel": "18013829027",
+    "display": "801-382-9027",
+    "note": "Statewide referral line"
+   }
+  ],
+  "US-WI": [
+   {
+    "name": "Voces de la Frontera ICE Hotline",
+    "type": "report",
+    "tel": "18004270213",
+    "display": "1-800-427-0213",
+    "note": "Statewide, 24/7"
+   }
+  ]
+ }
 }
