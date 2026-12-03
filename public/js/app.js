@@ -538,9 +538,17 @@ async function viewHelp(arg) {
     </div>`;
   };
   const render = () => {
+    const dmv = (META.serviceArea && META.serviceArea.jurisdictions) || [];
+    const inArea = !!stState && dmv.includes(stState);
     const near = [], far = [];
-    for (const r of data.resources) (rank(r) === Infinity ? far : near).push({ ...r, verified: true });
-    near.sort((a, b) => rank(a) - rank(b));
+    if (inArea) {
+      if (point) {
+        for (const r of data.resources) (rank(r) === Infinity ? far : near).push({ ...r, verified: true });
+        near.sort((a, b) => rank(a) - rank(b));
+      } else {
+        for (const r of data.resources) near.push({ ...r, verified: true });
+      }
+    }
     const kNat = K ? K.national.filter((r) => TYPECAT[r.type]).map(kyrShape) : [];
     const kSt = (K && stState && K.states[stState]) ? K.states[stState].filter((r) => TYPECAT[r.type]).map(kyrShape) : [];
     const forCat = (c) => [...near.filter((r) => r.category === c), ...kSt.filter((r) => r.category === c), ...kNat.filter((r) => r.category === c)];

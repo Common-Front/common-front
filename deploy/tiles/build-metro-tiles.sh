@@ -21,6 +21,13 @@ BASE="https://download.geofabrik.de/north-america/us"
 STATES="${STATES:-arizona california colorado district-of-columbia florida georgia illinois maryland massachusetts minnesota nevada new-jersey new-mexico new-york north-carolina oregon pennsylvania texas virginia washington}"
 mkdir -p "$DIR"
 
+# --- auto-clean planetiler scratch on exit: node.db/feature.db are tens of GB of
+# regenerable scratch. Keep the .mbtiles output and data/sources + tile_weights
+# (reusable downloads). This runs on THIS build's exit only, so it never races
+# another run. For leftover scratch from a crashed build, use clean-tiles-scratch.sh.
+cleanup_scratch() { rm -rf "$DIR/data/tmp" 2>/dev/null || true; }
+trap cleanup_scratch EXIT
+
 command -v java   >/dev/null || { echo "Java 21+ required (brew install temurin)."; exit 1; }
 command -v osmium >/dev/null || { echo "osmium-tool required: brew install osmium-tool"; exit 1; }
 

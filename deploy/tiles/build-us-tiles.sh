@@ -19,6 +19,13 @@ PBF_URL="${PBF_URL:-https://download.geofabrik.de/north-america/us-latest.osm.pb
 PLANETILER_JAR_URL="${PLANETILER_JAR_URL:-https://github.com/onthegomap/planetiler/releases/latest/download/planetiler.jar}"
 mkdir -p "$DIR"
 
+# --- auto-clean planetiler scratch on exit: node.db/feature.db are tens of GB of
+# regenerable scratch. Keep the .mbtiles output and data/sources + tile_weights
+# (reusable downloads). This runs on THIS build's exit only, so it never races
+# another run. For leftover scratch from a crashed build, use clean-tiles-scratch.sh.
+cleanup_scratch() { rm -rf "$DIR/data/tmp" 2>/dev/null || true; }
+trap cleanup_scratch EXIT
+
 echo "==> Downloading the US OpenStreetMap extract (~13 GB; resumes from where it left off if re-run) from Geofabrik"
 curl -fL -C - --retry 20 --retry-delay 5 --retry-all-errors --speed-limit 2000 --speed-time 60 \
        -o "$DIR/us.osm.pbf" "$PBF_URL"   # -C - resumes; --retry + --speed-* survive network switches/stalls
