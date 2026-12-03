@@ -551,87 +551,35 @@ async function viewHelp(arg) {
       </div>${translationNote()}`;
     return;
   }
-  const data = await api('/data/resources.json').catch(() => null);
   const K = KYR || await api('/data/kyr-resources.json').catch(() => null);
-  if (!data) { app.innerHTML = `<h1>${t('help.h1')}</h1>${seg}<p class="error">${t('load.fail', { msg: '' })}</p>`; return; }
+  if (!K) { app.innerHTML = `<h1>${t('help.h1')}</h1>${seg}<p class="error">${t('load.fail', { msg: '' })}</p>`; return; }
+  // Simplified Help: national hotlines + know-your-rights, the same for everyone. Per-state
+  // and local directories, driven by location, are a later feature (see docs/FUTURE_WORK.md).
   const TYPECAT = { report: 'urgent', detention: 'detained', legal: 'legal' };
-  const OTHER = ['rights', 'hate', 'support', 'community', 'organize'];
-  if (!live.watched.length) live.watched = (await kvGet('watched')) || [];
-  let point = null;
-  if (live.watched[0]) { const b = boxOf(cellsOf(live.watched[0])); point = { lat: (b[0] + b[2]) / 2, lon: (b[1] + b[3]) / 2 }; }
-  let stState = (await kvGet('help-state')) || (point ? stateAt(point.lat, point.lon) || '' : '');
-  const inBox = (pt, b) => pt.lat >= b[0] && pt.lat <= b[2] && pt.lon >= b[1] && pt.lon <= b[3];
-  const boxArea = (b) => (b[2] - b[0]) * (b[3] - b[1]);
-  const rank = (r) => { if (!point) return Infinity; const hits = r.serves.map((k) => data.regions[k]?.box).filter((b) => b && inBox(point, b)); return hits.length ? Math.min(...hits.map(boxArea)) : Infinity; };
-  const kyrShape = (r) => ({ name: r.name, category: TYPECAT[r.type], verified: r.verified !== false, note: r.note, url: r.url, phones: r.tel ? [{ number: '+' + r.tel, display: r.display || r.tel }] : [] });
+  const shape = (r) => ({ name: r.name, verified: r.verified !== false, note: r.note, url: r.url, phones: r.tel ? [{ number: '+' + r.tel, display: r.display || r.tel }] : [] });
   const entry = (r, loud) => {
     const ph = r.phones && r.phones.length ? r.phones : [];
-    const links = [r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${t('help.web')}</a>` : '', r.email ? `<a href="mailto:${esc(r.email)}">${t('help.email')}</a>` : ''].filter(Boolean).join(' · ');
-    const note = [r.note ? esc(r.note) : '', links].filter(Boolean).join(' · ');
+    const links = [r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${t('help.web')}</a>` : '', r.email ? `<a href="mailto:${esc(r.email)}">${t('help.email')}</a>` : ''].filter(Boolean).join(' \u00b7 ');
+    const note = [r.note ? esc(r.note) : '', links].filter(Boolean).join(' \u00b7 ');
     return `<div class="hentry">
       <p class="hname">${trustBadge(r.verified !== false)}${esc(r.name)}</p>
       ${ph.map((pp) => `<a class="callbtn${loud ? '' : ' alt'}" href="tel:${esc(pp.number)}">${pp.label ? `<span class="cb-lbl">${esc(pp.label)}</span>` : ''}<span class="cb-num">${esc(pp.display)}</span></a>`).join('')}
       ${note ? `<p class="hmeta small muted">${note}</p>` : ''}
     </div>`;
   };
-  const render = () => {
-    // resources.json is this node's metro-specific directory. The app may serve the whole
-    // country, so show the rich local directory only in the states its own tight sub-regions
-    // actually cover (box overlap); every other state uses the national KYR data below.
-    const stBox = stState && STATE_BOX[stState];
-    const boxOverlap = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
-    const inArea = !!stBox && Object.values(data.regions || {}).some((rg) => {
-      const b = rg.box; return b && (b[2] - b[0]) < 2 && (b[3] - b[1]) < 3 && boxOverlap(stBox, b);
-    });
-    const near = [], far = [];
-    if (inArea) {
-      if (point) {
-        for (const r of data.resources) (rank(r) === Infinity ? far : near).push({ ...r, verified: true });
-        near.sort((a, b) => rank(a) - rank(b));
-      } else {
-        for (const r of data.resources) near.push({ ...r, verified: true });
-      }
-    }
-    const kNat = K ? K.national.filter((r) => TYPECAT[r.type]).map(kyrShape) : [];
-    const kSt = (K && stState && K.states[stState]) ? K.states[stState].filter((r) => TYPECAT[r.type]).map(kyrShape) : [];
-    const forCat = (c) => [...near.filter((r) => r.category === c), ...kSt.filter((r) => r.category === c), ...kNat.filter((r) => r.category === c)];
-    const opts = K ? Object.keys(K.states).map((c) => [c, JURIS[c] || c]).sort((a, b) => a[1].localeCompare(b[1])).map(([c, v]) => `<option value="${esc(c)}" ${c === stState ? 'selected' : ''}>${esc(v)}</option>`).join('') : '';
-    const sec = (c, loud) => { const list = forCat(c); return list.length ? `<section class="htriage${loud ? ' now' : ''}"><h2>${t('help.cat.' + c)}</h2>${list.map((r) => entry(r, loud)).join('')}</section>` : ''; };
-    const other = OTHER.map((c) => { const list = near.filter((r) => r.category === c); return list.length ? `<h3>${t('help.cat.' + c)}</h3>${list.map((r) => entry(r, false)).join('')}` : ''; }).join('');
-    app.innerHTML = `<h1>${t('help.h1')}</h1>${seg}
-      <div class="wherebar">
-        <label for="help-state" class="wherelabel">${t('help.where')}</label>
-        <select id="help-state"><option value="">${t('kyr.help.pick')}</option>${opts}</select>
-        <p class="wheremeta small"><button type="button" class="linkbtn" id="help-locate">${t('help.locate')}</button> <span class="muted">· ${t('help.locate.note')}</span></p>
-      </div>
-      ${!stState && !point ? `<p class="muted pickfirst">${t('help.pickfirst')}</p>` : ''}
-      <p class="dline">${t('help.danger')}</p>
-      ${sec('urgent', true)}${sec('detained', false)}${sec('legal', false)}
-      ${sigKey('trust')}
-      <a class="morelink" href="#/kyr"><strong>${t('kyr.link')} →</strong><span>${t('kyr.lede')}</span></a>
-      ${other ? `<details class="otherblock"><summary>${t('help.other')}</summary>${other}</details>` : ''}
-      ${far.length ? `<details><summary>${t('help.more', { n: far.length })}</summary>${far.map((r) => entry(r, false)).join('')}</details>` : ''}
-      ${installNudge('install.nudge.help')}
-      <p class="small muted">${t('help.disclaimer', { _email: `<a href="mailto:${esc(META.contacts.admin)}">${esc(META.contacts.admin)}</a>` })}</p>
-      ${translationNote()}`;
-    const sel = document.getElementById('help-state');
-    if (sel) sel.onchange = () => { stState = sel.value; render(); kvSet('help-state', stState).catch(() => {}); };
-    const loc = document.getElementById('help-locate');
-    if (loc) loc.onclick = () => {
-      if (!navigator.geolocation) return toast(tt('help.locate.fail'));
-      loc.disabled = true; const orig = loc.textContent; loc.textContent = tt('help.locating');
-      let done = false;
-      const reset = () => { if (done) return; done = true; loc.disabled = false; loc.textContent = orig; };
-      const watchdog = setTimeout(() => { reset(); toast(tt('help.locate.fail')); }, 8000);
-      navigator.geolocation.getCurrentPosition(
-        (pos) => { clearTimeout(watchdog); if (done) return; done = true; loc.disabled = false; loc.textContent = orig;
-          const st = stateAt(pos.coords.latitude, pos.coords.longitude);
-          if (st && K && K.states[st]) { stState = st; render(); kvSet('help-state', st).catch(() => {}); } else { toast(tt('help.locate.fail')); } },
-        () => { clearTimeout(watchdog); reset(); toast(tt('help.locate.fail')); },
-        { enableHighAccuracy: false, timeout: 7000, maximumAge: 600000 });
-    };
-  };
-  render();
+  const sec = (c, loud) => { const list = K.national.filter((r) => TYPECAT[r.type] === c).map(shape); return list.length ? `<section class="htriage${loud ? ' now' : ''}"><h2>${t('help.cat.' + c)}</h2>${list.map((r) => entry(r, loud)).join('')}</section>` : ''; };
+  const kyrNat = K.national.filter((r) => r.type === 'kyr').map(shape);
+  app.innerHTML = `<h1>${t('help.h1')}</h1>${seg}
+    <p class="dline">${t('help.danger')}</p>
+    ${sec('urgent', true)}${sec('detained', false)}${sec('legal', false)}
+    <section class="htriage"><h2>${t('kyr.link')}</h2>
+      ${kyrNat.map((r) => entry(r, false)).join('')}
+      <a class="morelink" href="#/kyr"><strong>${t('kyr.lede')} \u2192</strong></a>
+    </section>
+    ${sigKey('trust')}
+    ${installNudge('install.nudge.help')}
+    <p class="small muted">${t('help.disclaimer', { _email: `<a href="mailto:${esc(META.contacts.admin)}">${esc(META.contacts.admin)}</a>` })}</p>
+    ${translationNote()}`;
 }
 
 // ------------------------------------------------------------------------------- Report

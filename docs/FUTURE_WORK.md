@@ -59,3 +59,13 @@ cells), which keeps the tileset small enough to widen coverage to many states, o
 small server. To expand: add regions to `TILE_REGIONS` in `setup.sh`/`build-tiles.sh` and re-run
 `build-tiles.sh`. Raising max zoom to 14–15 gives street-level detail at a steep cost in build
 time, disk and RAM; reserve that for a small area.
+
+## Help directory: national / state / local, by location (deferred)
+
+The Help page is currently **national-only, same for everyone** (national hotlines + know-your-rights), because per-state content is incomplete (7 states had no data, several single-source) and the old DMV-only `resources.json` leaked into every state.
+
+The target design is **one Help view with three tiers — national, state, local — all together**, selected by the user's location (not a state picker, and not a special "DMV" directory). Building blocks already in the code: `STATE_BOX` + `stateAt()` (on-device point→state, coordinates never leave the phone), the verified/unverified trust system, and the signifier key. What's needed:
+
+1. Reclassify `resources.json` from a "DMV directory" into **local** resources keyed to metro regions, so it's one tier among three rather than a special case.
+2. Fill per-state (`kyr-resources.json`) coverage — ideally via the **community resource-contribution pipeline** (submission → reviewer verification against ≥2 sources → publish), so it isn't one person's job.
+3. Re-introduce **"Use my location"** (no state picker) to drive which state/local tiers show, national always on top.

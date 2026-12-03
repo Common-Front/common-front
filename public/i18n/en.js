@@ -29,9 +29,9 @@ export default { "nav.report": "+ Report",
   'ago.now': 'just now', 'ago.min': '{n} min ago', 'ago.h': '{n} h ago',
 
   // home
-  "home.h1": "Common Front. No one has to face it alone.",
+  "home.h1": "Common Front. Against ICE, police abuse, and organized hate.",
   
-  "home.lede": "Against ICE, police abuse, and organized hate. Report what you see, and get alerted when your neighbors do — fast local warnings, checked by real people. No account, no tracking; your precise location never leaves your phone. <strong>If we get a court order, we can't hand over data we don't have.</strong>",
+  "home.lede": "Report what you see, and get alerted when your neighbors do — fast local warnings, checked by real people. No account, no tracking; your precise location never leaves your phone. If we get a court order, we can't hand over data we don't have.",
 
   // how it works
   "how.h1": "How Common Front works.",

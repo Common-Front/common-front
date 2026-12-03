@@ -521,8 +521,8 @@ ol.steps-list { padding-inline-start: 22px; } ol.steps-list li { margin: 8px 0; 
 .pickfirst{margin:0 0 12px}
 /* entry: org name + inline trust badge, number-forward call buttons */
 .hname{font-weight:800;margin:0 0 6px;font-size:15.5px;line-height:1.3}
-.hname .trust{vertical-align:-4px;margin-right:5px}
-.hname .trust,.sigmark .trust{width:20px;height:20px}
+.hname .trust{vertical-align:-6px;margin-right:6px}
+.hname .trust,.sigmark .trust{width:28px;height:28px}
 .callbtn{display:block;background:var(--action);color:#fff;border:2px solid var(--action);border-radius:12px;padding:10px 14px;text-decoration:none;margin:0 0 6px;text-align:left}
 .callbtn.alt{background:var(--paper);color:var(--ink);border-color:var(--line)}
 .callbtn .cb-lbl{display:block;font-weight:700;font-size:13px;opacity:.92;margin-bottom:1px}
