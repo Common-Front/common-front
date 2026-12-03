@@ -1,4 +1,8 @@
 {
+ "rec.why.h": "Vì sao một hồ sơ đã xác minh lại quan trọng",
+ "rec.why.1": "Ảnh chụp màn hình có thể bị chỉnh sửa, làm giả hoặc chối bỏ. Hồ sơ này không thể bị âm thầm thay đổi hay ghi lùi ngày — mỗi mục đều được ký mã hóa và chỉ thêm mới, và bất kỳ ai cũng có thể kiểm tra.",
+ "rec.why.2": "Hai người kiểm duyệt độc lập xác nhận mỗi bản tóm tắt trước khi công bố — ít nhất {h} giờ sau đó, không có tên, khuôn mặt, biển số hay vị trí chính xác. Chính xác mà không để lộ ai.",
+ "rec.why.3": "Một bản ghi bền vững, đáng tin cậy về những gì các cơ quan và nhóm có tổ chức đã làm — cho cộng đồng, nhà báo và trợ giúp pháp lý — bảo vệ cả người báo cáo lẫn người được mô tả.",
  "key.h": "Ý nghĩa các ký hiệu",
  "key.full.h": "Ý nghĩa của các huy hiệu",
  "key.trust.h": "Nguồn — tổ chức & đường dây nóng",

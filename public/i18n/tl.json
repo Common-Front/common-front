@@ -1,4 +1,8 @@
 {
+ "rec.why.h": "Bakit mahalaga ang na-verify na tala",
+ "rec.why.1": "Ang screenshot ay maaaring i-edit, pekein, o itanggi. Ang talaang ito ay hindi maaaring tahimik na baguhin o bawasan ang petsa — bawat entry ay cryptographically signed at append-only, at kahit sino ay makakasuri nito.",
+ "rec.why.2": "Dalawang independiyenteng tagasuri ang nagkukumpirma sa bawat buod bago ito mailathala — hindi bababa sa {h} oras pagkatapos, walang pangalan, mukha, plaka, o eksaktong lokasyon. Tumpak nang hindi inilalantad ninuman.",
+ "rec.why.3": "Isang matatag at mapagkakatiwalaang tala ng ginawa ng mga ahensya at organisadong grupo — para sa mga komunidad, mamamahayag, at tulong legal — na nagpoprotekta kapwa sa mga nag-ulat at sa mga taong inilarawan.",
  "key.h": "Ano ang ibig sabihin ng mga ito",
  "key.full.h": "Kahulugan ng mga badge",
  "key.trust.h": "Mga pinagkunan — mga organisasyon at hotline",

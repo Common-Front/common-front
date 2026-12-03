@@ -1,4 +1,8 @@
 {
+ "rec.why.h": "Por qué importa un registro verificado",
+ "rec.why.1": "Una captura de pantalla se puede editar, falsificar o negar. Este registro no se puede cambiar ni antedatar en secreto: cada entrada está firmada criptográficamente y es de solo añadir, y cualquiera puede verificarlo.",
+ "rec.why.2": "Dos revisores independientes confirman cada resumen antes de publicarlo — al menos {h} horas después, sin nombres, rostros, matrículas ni ubicaciones exactas. Preciso sin exponer a nadie.",
+ "rec.why.3": "Un registro duradero y confiable de lo que hicieron las agencias y los grupos organizados — para comunidades, periodistas y asistencia legal — que protege tanto a quienes reportaron como a las personas descritas.",
  "key.h": "Qué significan",
  "key.full.h": "Qué significan los distintivos",
  "key.trust.h": "Fuentes: organizaciones y líneas directas",

@@ -1,4 +1,8 @@
 {
+ "rec.why.h": "Pourquoi un registre vérifié compte",
+ "rec.why.1": "Une capture d'écran peut être modifiée, falsifiée ou niée. Ce registre ne peut pas être changé ni antidaté en douce — chaque entrée est signée cryptographiquement et en ajout seul, et n'importe qui peut le vérifier.",
+ "rec.why.2": "Deux vérificateurs indépendants confirment chaque résumé avant sa publication — au moins {h} heures plus tard, sans noms, visages, plaques ni lieux exacts. Exact sans exposer personne.",
+ "rec.why.3": "Un compte rendu durable et fiable de ce qu'ont fait les agences et les groupes organisés — pour les communautés, les journalistes et l'aide juridique — qui protège à la fois celles et ceux qui ont signalé et les personnes décrites.",
  "key.h": "Ce que signifient ces symboles",
  "key.full.h": "Signification des badges",
  "key.trust.h": "Sources — organisations et lignes d’assistance",
