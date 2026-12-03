@@ -345,7 +345,7 @@ details[open] > summary { border-bottom: 1px solid var(--hair); margin-bottom: 8
 .barnum { font: 400 22px/1 var(--display); color: var(--ink); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
 /* Trust signifiers: verified (print-blue shield + check) vs unverified (caution-yellow ? ) */
-.trust { display: inline-flex; width: 15px; height: 15px; vertical-align: -2px; margin-right: 4px; flex: none; }
+.trust { display: inline-flex; width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; flex: none; }
 .trust svg { width: 100%; height: 100%; display: block; }
 .trust.v, .trust.u { color: var(--ink); }
 .trust-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; }
@@ -521,8 +521,8 @@ ol.steps-list { padding-inline-start: 22px; } ol.steps-list li { margin: 8px 0; 
 .pickfirst{margin:0 0 12px}
 /* entry: org name + inline trust badge, number-forward call buttons */
 .hname{font-weight:800;margin:0 0 6px;font-size:15.5px;line-height:1.3}
-.hname .trust{vertical-align:-3px;margin-right:4px}
-.hname .trust,.sigmark .trust{width:17px;height:17px}
+.hname .trust{vertical-align:-4px;margin-right:5px}
+.hname .trust,.sigmark .trust{width:20px;height:20px}
 .callbtn{display:block;background:var(--action);color:#fff;border:2px solid var(--action);border-radius:12px;padding:10px 14px;text-decoration:none;margin:0 0 6px;text-align:left}
 .callbtn.alt{background:var(--paper);color:var(--ink);border-color:var(--line)}
 .callbtn .cb-lbl{display:block;font-weight:700;font-size:13px;opacity:.92;margin-bottom:1px}

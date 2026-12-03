@@ -374,6 +374,7 @@ function viewLive(pane) {
   pane.innerHTML = `
     <div id="map"></div>
     <div id="alerts" class="rows"></div>
+    ${sigKey('alert')}
     <label class="check small" style="margin-top:10px"><input type="checkbox" id="show-all"> ${t('live.showall')}</label>
     <p class="row small muted"><span class="dot ${live.connected ? '' : 'off'}" id="conn"></span><span id="conn-label"></span></p>
     <p id="staffing" class="small"></p>
@@ -911,6 +912,7 @@ async function viewRecord(pane) {
       <select id="fc"><option value="">${t('rec.all.cats')}</option>${META.categories.map((c) => `<option value="${c.id}">${esc(catLabel(c.id))}</option>`).join('')}</select>
     </div>
     <div id="list" class="rows"><p class="muted">${t('loading')}</p></div>
+    ${sigKey('record')}
     <h2>${t('rec.patterns')}</h2>
     <p class="muted small">${t('rec.patterns.note')}</p>
     <div id="stats"></div>`;
