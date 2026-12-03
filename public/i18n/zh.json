@@ -496,8 +496,6 @@
  "install.link": "如何安装——无需应用商店",
  "install.h1": "如何安装，无需应用商店。",
  "install.lede": "把 Common Front 添加到主屏幕，它就会像其他应用一样打开——全屏、一点即开、随用随有。无需应用商店，无需下载，无需账户。",
- "install.why.h": "为什么没有应用商店。",
- "install.why.p": "Common Front 不在 App Store 或 Google Play 上——这是有意为之。它直接从网页安装，所以没有任何东西可供苹果或谷歌下架、封禁或审查，也没有任何东西把你手机上的这个应用与你的姓名关联。像这样的应用曾被从商店下架。而这个不会。",
  "install.benefits.h": "为什么这样构建更好",
  "install.benefits.1": "<strong>没人能把它下架。</strong>中间没有商店，就没有哪家公司能在压力下移除或封锁它——不像其他曾提醒人们注意 ICE 的应用那样被下架。",
  "install.benefits.2": "<strong>没有任何东西把它与你关联。</strong>从网页安装不会在你的 App Store 或 Google 账户中留下痕迹，应用本身也不保留姓名、登录信息或追踪。",

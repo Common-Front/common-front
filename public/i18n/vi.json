@@ -496,8 +496,6 @@
  "install.link": "Cách cài đặt — không cần cửa hàng ứng dụng",
  "install.h1": "Cách cài đặt, không cần cửa hàng ứng dụng.",
  "install.lede": "Thêm Common Front vào màn hình chính và nó mở như mọi ứng dụng khác — toàn màn hình, một lần chạm, sẵn sàng khi bạn cần. Không cửa hàng ứng dụng, không tải xuống, không tài khoản.",
- "install.why.h": "Vì sao không có cửa hàng ứng dụng.",
- "install.why.p": "Common Front không có trên App Store hay Google Play — một cách có chủ đích. Nó cài thẳng từ web, nên không có gì để Apple hay Google gỡ, cấm hay xét duyệt, và không có gì gắn ứng dụng trên điện thoại bạn với tên bạn. Những ứng dụng như thế này từng bị gỡ khỏi các cửa hàng. Cái này thì không thể.",
  "install.benefits.h": "Vì sao xây theo cách này tốt hơn",
  "install.benefits.1": "<strong>Không ai gỡ được.</strong> Không có cửa hàng ở giữa, không công ty nào có thể gỡ hay chặn nó dưới áp lực — như cách các ứng dụng khác cảnh báo người ta về ICE đã bị gỡ.",
  "install.benefits.2": "<strong>Không gì gắn nó với bạn.</strong> Cài từ web không để lại dấu vết trong tài khoản App Store hay Google của bạn, và bản thân ứng dụng không giữ tên, đăng nhập hay theo dõi.",

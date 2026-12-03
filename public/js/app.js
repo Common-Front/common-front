@@ -1247,7 +1247,6 @@ function viewInstall() {
     <h1>${t('install.h1')}</h1>
     <p class="lede">${t('install.lede')}</p>
     ${isInstalled() ? `<div class="notice"><strong>${t('install.done.h')}</strong> ${t('install.done.p')}</div>` : order.join('')}
-    <div class="card"><h2 style="margin-top:0">${t('install.why.h')}</h2><p>${t('install.why.p')}</p></div>
     <h2>${t('install.benefits.h')}</h2>
     <ul class="benefits">${[1, 2, 3, 4, 5].map((i) => `<li>${t(`install.benefits.${i}`)}</li>`).join('')}</ul>
     <div class="notice">${t('install.safe.p')}</div>

@@ -496,8 +496,6 @@
  "install.link": "Comment l'installer, sans magasin d'applis",
  "install.h1": "Comment l'installer, sans magasin d'applis.",
  "install.lede": "Ajoutez Common Front à votre écran d'accueil et elle s'ouvre comme n'importe quelle appli — plein écran, en un geste, prête quand vous en avez besoin. Pas de magasin d'applis, pas de téléchargement, pas de compte.",
- "install.why.h": "Pourquoi il n'y a pas de magasin d'applis.",
- "install.why.p": "Common Front n'est ni sur l'App Store ni sur Google Play — volontairement. Elle s'installe directement depuis le web, donc il n'y a rien qu'Apple ou Google puissent retirer, bloquer ou examiner, et rien qui relie l'appli de votre téléphone à votre nom. Des applis comme celle-ci ont déjà été retirées des magasins. Celle-ci ne peut pas l'être.",
  "install.benefits.h": "Pourquoi c'est mieux de la construire ainsi",
  "install.benefits.1": "<strong>Personne ne peut la retirer.</strong> Sans magasin au milieu, aucune entreprise ne peut la supprimer ou la bloquer sous pression — comme d'autres applis qui alertaient sur l'ICE l'ont été.",
  "install.benefits.2": "<strong>Rien ne la relie à vous.</strong> L'installer depuis le web ne laisse aucune trace dans votre compte App Store ou Google, et l'appli elle-même ne garde ni nom, ni connexion, ni pistage.",
