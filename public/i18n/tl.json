@@ -338,6 +338,8 @@
  "kyr.type.legal": "Tulong legal",
  "kyr.type.kyr": "Alamin ang iyong karapatan",
  "kyr.type.detention": "Tulong sa detensyon",
+ "kyr.trust.verified": "Na-verify — kumpirmado ng dalawa o higit pang mapagkukunan",
+ "kyr.trust.unverified": "Hindi na-verify — isang mapagkukunan lang; kumpirmahin bago umasa",
  "kyr.area": "Ang mga karapatang ito ay para sa buong bansa. Nag-iiba ang mga hotline at ang mga patakaran sa pahintulot sa pagre-record kada estado — tanungin ang inyong lokal na network para sa detalye.",
  "live.watched.h": "Ang iyong mga lugar",
  "live.watched.note": "Naka-save lamang sa teleponong ito. Ang bawat lugar ay isang bilog na mga {size} ang radius sa paligid ng puntong pipiliin mo.",

@@ -49,11 +49,17 @@ we name — must clear this bar before it ships:
 - **Fact-checked, not copied on faith.** A number appearing in a directory is a starting point, not
   proof. Check it against a second source and sanity-check it (e.g., the area code matches the
   state/region). An entry's own claim about itself is not verification.
-- **Conflicts or doubt mean drop it.** If sources disagree on the digits, the prefix looks wrong, or
-  you cannot confirm it against a second current source, leave it out. A state on the national
-  fallback is honest; a wrong local number is dangerous. (This is the rule that caught a New Haven
-  line listed as both `220-` and `854-`, neither a Connecticut area code — dropped, and the
-  well-sourced ULA line `475-323-9413` used instead.)
+- **Wrong or conflicting data is dropped, not shown.** If sources disagree on the digits, a number
+  looks wrong (an area code that doesn't match the region, or a number copied from another entry), or
+  you have real reason to doubt it, leave it out entirely. (This caught a New Haven line listed as
+  both `220-` and `854-`, neither a Connecticut area code — replaced with the well-sourced ULA line
+  `475-323-9413` — and a Wyoming entry that was actually Colorado's hotline number.)
+- **Plausible single-source entries may be shown, but only marked unverified.** A real, plausible
+  contact from one current source may be included *only* with the unverified trust signifier (the
+  caution-yellow marker), so the reader sees the lower confidence at a glance. Entries confirmed by
+  two or more sources carry the verified signifier (the blue shield). Never show an unverified entry
+  without the marker, and never mark something verified on a single source. A state with no plausible
+  entry at all stays on the national fallback — that is honest, not a gap to paper over.
 - **Record provenance.** Every resource file carries a `verified` date and a `sources` list, and
   every data entry is traceable to those sources. Re-verify on a schedule — numbers change, and an
   unverified old number is treated as unconfirmed, not as fact.

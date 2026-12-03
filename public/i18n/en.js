@@ -83,6 +83,8 @@ export default { "nav.report": "+ Report",
   "kyr.type.legal": "Legal help",
   "kyr.type.kyr": "Know your rights",
   "kyr.type.detention": "Detention help",
+  "kyr.trust.verified": "Verified — confirmed by two or more sources",
+  "kyr.trust.unverified": "Unverified — one source only; confirm before you rely on it",
   "kyr.area": "These rights are nationwide. Hotlines and recording-consent rules vary by state — use your local network for specifics.",
   
   

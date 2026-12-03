@@ -1072,11 +1072,19 @@ function viewHow() {
 }
 
 // ------------------------------------------------------------------------------- Know your rights
+const TRUST_ICON = {
+  v: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.5 19.5 5.2V11c0 5.2-3.2 9.2-7.5 10.5C7.7 20.2 4.5 16.2 4.5 11V5.2Z" fill="currentColor"/><path d="M8.5 12 11 14.6 15.6 9.2" fill="none" stroke="var(--paper)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  u: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="var(--live)" stroke="currentColor" stroke-width="2"/><path d="M9.4 9.3a2.7 2.7 0 1 1 3.3 3c-.75.4-1.2 1-1.2 1.9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="11.5" cy="17.1" r="1.15" fill="currentColor"/></svg>`,
+};
+function trustBadge(verified) {
+  const k = verified ? 'v' : 'u', lbl = t(verified ? 'kyr.trust.verified' : 'kyr.trust.unverified');
+  return `<span class="trust ${k}" role="img" title="${esc(lbl)}" aria-label="${esc(lbl)}">${TRUST_ICON[k]}</span>`;
+}
 function kyrResList(list) {
   return (list || []).map((r) => {
     const link = r.tel ? `<a href="tel:+${esc(r.tel)}">${esc(r.display || r.tel)}</a>`
       : r.url ? `<a href="${esc(r.url)}" rel="noreferrer noopener">${esc(r.url.replace('https://', '').replace('http://', ''))}</a>` : '';
-    return `<p><strong>${esc(r.name)}</strong> <span class="muted small">${esc(t('kyr.type.' + r.type))}</span>${link ? `<br>${link}` : ''}${r.note ? ` <span class="muted small">${esc(r.note)}</span>` : ''}</p>`;
+    return `<p>${trustBadge(r.verified)}<strong>${esc(r.name)}</strong> <span class="muted small">${esc(t('kyr.type.' + r.type))}</span>${link ? `<br>${link}` : ''}${r.note ? ` <span class="muted small">${esc(r.note)}</span>` : ''}</p>`;
   }).join('');
 }
 
@@ -1112,6 +1120,7 @@ function viewKyr() {
       <select id="kyr-state"><option value="">${t('kyr.help.pick')}</option>${Object.keys((KYR || {}).states || {}).map((c) => [c, JURIS[c] || c]).sort((a, b) => a[1].localeCompare(b[1])).map(([c, v]) => `<option value="${esc(c)}">${esc(v)}</option>`).join('')}</select>
       <div id="kyr-state-res"></div>
       <p class="muted small">${t('kyr.help.verified', { date: (KYR || {}).verified || '' })}</p>
+      <p class="trust-legend muted small"><span>${trustBadge(true)} ${t('kyr.trust.verified')}</span><span>${trustBadge(false)} ${t('kyr.trust.unverified')}</span></p>
     </div>
     <p class="muted small">${t('kyr.area')}</p>
     ${translationNote()}`;

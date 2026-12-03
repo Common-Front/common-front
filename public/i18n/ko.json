@@ -338,6 +338,8 @@
  "kyr.type.legal": "법률 지원",
  "kyr.type.kyr": "권리 알기",
  "kyr.type.detention": "구금 지원",
+ "kyr.trust.verified": "확인됨 — 두 곳 이상의 출처로 확인",
+ "kyr.trust.unverified": "미확인 — 출처 하나뿐; 이용 전에 확인하세요",
  "kyr.area": "이 권리는 전국에 적용됩니다. 핫라인과 녹음 동의 규칙은 주마다 다르니, 자세한 것은 지역 네트워크에 확인하세요.",
  "live.watched.h": "당신의 지역",
  "live.watched.note": "이 휴대폰에만 저장됩니다. 각 지역은 당신이 고른 지점을 중심으로 반경 약 {size}의 원입니다.",

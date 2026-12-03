@@ -338,6 +338,8 @@
  "kyr.type.legal": "法律帮助",
  "kyr.type.kyr": "了解你的权利",
  "kyr.type.detention": "拘留帮助",
+ "kyr.trust.verified": "已核实 — 经两个或以上来源确认",
+ "kyr.trust.unverified": "未核实 — 仅一个来源；使用前请先确认",
  "kyr.area": "这些权利全国通用。各州的热线和录制同意规则各不相同——具体请咨询你所在地的网络。",
  "live.watched.h": "你的区域",
  "live.watched.note": "仅保存在这部手机上。每个区域是围绕你所选地点、半径约 {size} 的一个圆。",

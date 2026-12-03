@@ -77,6 +77,8 @@
  "kyr.type.legal": "Ayuda legal",
  "kyr.type.kyr": "Conozca sus derechos",
  "kyr.type.detention": "Ayuda en detención",
+ "kyr.trust.verified": "Verificado — confirmado por dos o más fuentes",
+ "kyr.trust.unverified": "Sin verificar — una sola fuente; confírmelo antes de usarlo",
  "kyr.area": "Estos derechos son nacionales. Las líneas directas y las reglas de consentimiento para grabar varían según el estado; consulte a su red local para más detalles.",
  "live.connected": "Conectado — las alertas llegan en tiempo real",
  "live.reconnecting": "Reconectando…",

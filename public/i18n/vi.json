@@ -338,6 +338,8 @@
  "kyr.type.legal": "Trợ giúp pháp lý",
  "kyr.type.kyr": "Biết quyền của bạn",
  "kyr.type.detention": "Trợ giúp khi bị giam",
+ "kyr.trust.verified": "Đã xác minh — xác nhận từ hai nguồn trở lên",
+ "kyr.trust.unverified": "Chưa xác minh — chỉ một nguồn; hãy xác nhận trước khi dùng",
  "kyr.area": "Những quyền này áp dụng trên toàn quốc. Đường dây nóng và quy định về đồng ý ghi hình khác nhau theo từng bang — hãy hỏi mạng lưới địa phương để biết chi tiết.",
  "live.watched.h": "Các khu vực của bạn",
  "live.watched.note": "Chỉ lưu trên điện thoại này. Mỗi khu vực là một vòng tròn bán kính khoảng {size} quanh điểm bạn chọn.",

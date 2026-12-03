@@ -13,29 +13,34 @@
    "tel": "18443631423",
    "display": "1-844-363-1423",
    "sms": "877877",
-   "note": "Report ICE or CBP activity and get support — nationwide."
+   "note": "Report ICE or CBP activity and get support — nationwide.",
+   "verified": true
   },
   {
    "name": "National Immigration Legal Services Directory",
    "type": "legal",
    "url": "https://www.immigrationlawhelp.org",
-   "note": "Free or low-cost nonprofit immigration lawyers in all 50 states, searchable by state, county, or detention facility."
+   "note": "Free or low-cost nonprofit immigration lawyers in all 50 states, searchable by state, county, or detention facility.",
+   "verified": true
   },
   {
    "name": "Freedom for Immigrants — National Detention Hotline",
    "type": "detention",
    "url": "https://www.freedomforimmigrants.org/hotline",
-   "note": "For people in ICE detention: dial 9233# free from inside many facilities."
+   "note": "For people in ICE detention: dial 9233# free from inside many facilities.",
+   "verified": true
   },
   {
    "name": "ACLU — Know Your Rights",
    "type": "kyr",
-   "url": "https://www.aclu.org/know-your-rights/immigrants-rights"
+   "url": "https://www.aclu.org/know-your-rights/immigrants-rights",
+   "verified": true
   },
   {
    "name": "ILRC Red Cards (Know-Your-Rights wallet cards)",
    "type": "kyr",
-   "url": "https://www.ilrc.org/red-cards-tarjetas-rojas"
+   "url": "https://www.ilrc.org/red-cards-tarjetas-rojas",
+   "verified": true
   }
  ],
  "states": {
@@ -44,19 +49,22 @@
     "name": "California TRUST Act Hotline",
     "type": "report",
     "tel": "18448787801",
-    "display": "1-844-878-7801"
+    "display": "1-844-878-7801",
+    "verified": true
    },
    {
     "name": "LA Rapid Response Network (CHIRLA)",
     "type": "report",
     "tel": "18886244752",
-    "display": "1-888-624-4752"
+    "display": "1-888-624-4752",
+    "verified": true
    },
    {
     "name": "SF Bay Area Rapid Response (SFILEN)",
     "type": "report",
     "tel": "14152001548",
-    "display": "415-200-1548"
+    "display": "415-200-1548",
+    "verified": true
    }
   ],
   "US-TX": [
@@ -64,7 +72,8 @@
     "name": "Houston Immigrant Resource Hotline",
     "type": "report",
     "tel": "18334684664",
-    "display": "1-833-468-4664"
+    "display": "1-833-468-4664",
+    "verified": true
    },
    {
     "name": "Austin / Travis County Community Defense Line",
@@ -72,7 +81,8 @@
     "tel": "15122701515",
     "display": "512-270-1515",
     "sms": "877877",
-    "note": "Text WATCHICE to 877877."
+    "note": "Text WATCHICE to 877877.",
+    "verified": true
    }
   ],
   "US-FL": [
@@ -80,7 +90,8 @@
     "name": "Florida RAISE / Immigrant Coalition Hotline",
     "type": "report",
     "tel": "18886005762",
-    "display": "1-888-600-5762"
+    "display": "1-888-600-5762",
+    "verified": true
    }
   ],
   "US-NY": [
@@ -88,19 +99,22 @@
     "name": "New Americans Hotline (NY State)",
     "type": "legal",
     "tel": "18005667636",
-    "display": "1-800-566-7636"
+    "display": "1-800-566-7636",
+    "verified": true
    },
    {
     "name": "NYC Mayor's Office of Immigrant Affairs",
     "type": "legal",
     "tel": "18003540365",
-    "display": "1-800-354-0365"
+    "display": "1-800-354-0365",
+    "verified": true
    },
    {
     "name": "Immigrant Defense Project (detention/deportation)",
     "type": "detention",
     "tel": "12127256422",
-    "display": "212-725-6422"
+    "display": "212-725-6422",
+    "verified": true
    }
   ],
   "US-IL": [
@@ -108,7 +122,8 @@
     "name": "ICIRR Family Support Hotline",
     "type": "report",
     "tel": "18554357693",
-    "display": "1-855-435-7693"
+    "display": "1-855-435-7693",
+    "verified": true
    }
   ],
   "US-MN": [
@@ -116,7 +131,8 @@
     "name": "Monarca MN Rapid Response Line",
     "type": "report",
     "tel": "16124412881",
-    "display": "612-441-2881"
+    "display": "612-441-2881",
+    "verified": true
    }
   ],
   "US-OR": [
@@ -124,7 +140,8 @@
     "name": "Portland Immigrant Rights Coalition (PIRC)",
     "type": "report",
     "tel": "18886221510",
-    "display": "1-888-622-1510"
+    "display": "1-888-622-1510",
+    "verified": true
    }
   ],
   "US-WA": [
@@ -132,7 +149,8 @@
     "name": "Washington Immigrant Solidarity Network (WAISN)",
     "type": "report",
     "tel": "18447243737",
-    "display": "1-844-724-3737"
+    "display": "1-844-724-3737",
+    "verified": true
    }
   ],
   "US-GA": [
@@ -140,13 +158,15 @@
     "name": "Georgia Latino Alliance for Human Rights (GLAHR)",
     "type": "report",
     "tel": "17704575232",
-    "display": "770-457-5232"
+    "display": "770-457-5232",
+    "verified": true
    },
    {
     "name": "Asian Americans Advancing Justice — Atlanta",
     "type": "legal",
     "tel": "14048905655",
-    "display": "404-890-5655"
+    "display": "404-890-5655",
+    "verified": true
    }
   ],
   "US-CO": [
@@ -154,7 +174,8 @@
     "name": "Colorado Rapid Response Network",
     "type": "report",
     "tel": "18448648341",
-    "display": "1-844-864-8341"
+    "display": "1-844-864-8341",
+    "verified": true
    }
   ],
   "US-AZ": [
@@ -162,7 +183,8 @@
     "name": "Puente Arizona Hotline",
     "type": "report",
     "tel": "14805067437",
-    "display": "480-506-7437"
+    "display": "480-506-7437",
+    "verified": true
    }
   ],
   "US-NM": [
@@ -170,7 +192,8 @@
     "name": "Somos Un Pueblo Unido — Know Your Rights Line",
     "type": "report",
     "tel": "15054247832",
-    "display": "505-424-7832"
+    "display": "505-424-7832",
+    "verified": true
    }
   ],
   "US-NV": [
@@ -180,7 +203,8 @@
     "tel": "17028501161",
     "display": "702-850-1161",
     "sms": "638232",
-    "note": "Text JOIN to 638232."
+    "note": "Text JOIN to 638232.",
+    "verified": true
    }
   ],
   "US-NJ": [
@@ -188,13 +212,15 @@
     "name": "NJ Consortium for Immigrant Children — Rapid Response",
     "type": "report",
     "tel": "12013059217",
-    "display": "201-305-9217"
+    "display": "201-305-9217",
+    "verified": true
    },
    {
     "name": "DIRE Support (statewide)",
     "type": "report",
     "tel": "18883473767",
-    "display": "888-347-3767"
+    "display": "888-347-3767",
+    "verified": true
    }
   ],
   "US-MA": [
@@ -202,13 +228,15 @@
     "name": "LUCE Defense Hotline",
     "type": "report",
     "tel": "16173705023",
-    "display": "617-370-5023"
+    "display": "617-370-5023",
+    "verified": true
    },
    {
     "name": "MIRA Immigration Helpline",
     "type": "legal",
     "tel": "15082931871",
-    "display": "508-293-1871"
+    "display": "508-293-1871",
+    "verified": true
    }
   ],
   "US-PA": [
@@ -216,7 +244,8 @@
     "name": "Philadelphia — New Sanctuary Movement",
     "type": "report",
     "tel": "12673339530",
-    "display": "267-333-9530"
+    "display": "267-333-9530",
+    "verified": true
    }
   ],
   "US-NC": [
@@ -224,7 +253,8 @@
     "name": "Siembra NC — La Migra Hotline",
     "type": "report",
     "tel": "13365430353",
-    "display": "336-543-0353"
+    "display": "336-543-0353",
+    "verified": true
    },
    {
     "name": "RadarSafe (Raleigh)",
@@ -232,7 +262,8 @@
     "tel": "18005598714",
     "display": "800-559-8714",
     "sms": "33222",
-    "note": "Text 33222."
+    "note": "Text 33222.",
+    "verified": true
    }
   ],
   "US-MD": [
@@ -240,13 +271,15 @@
     "name": "CASA Raid Hotline (MD, VA, PA, GA)",
     "type": "report",
     "tel": "18882146016",
-    "display": "1-888-214-6016"
+    "display": "1-888-214-6016",
+    "verified": true
    },
    {
     "name": "Migrant Solidarity Mutual Aid (DMV)",
     "type": "report",
     "tel": "12023351183",
-    "display": "202-335-1183"
+    "display": "202-335-1183",
+    "verified": true
    }
   ],
   "US-VA": [
@@ -254,13 +287,15 @@
     "name": "Virginia for Immigrant Families Rapid Response",
     "type": "report",
     "tel": "18552983271",
-    "display": "855-298-3271"
+    "display": "855-298-3271",
+    "verified": true
    },
    {
     "name": "Migrant Solidarity Mutual Aid (DMV)",
     "type": "report",
     "tel": "12023351183",
-    "display": "202-335-1183"
+    "display": "202-335-1183",
+    "verified": true
    }
   ],
   "US-DC": [
@@ -268,7 +303,8 @@
     "name": "Migrant Solidarity Mutual Aid (DMV)",
     "type": "report",
     "tel": "12023351183",
-    "display": "202-335-1183"
+    "display": "202-335-1183",
+    "verified": true
    }
   ],
   "US-AL": [
@@ -277,7 +313,8 @@
     "type": "report",
     "tel": "18886642325",
     "display": "1-888-664-2325",
-    "note": "Statewide — Birmingham, Huntsville, Mobile, Montgomery"
+    "note": "Statewide — Birmingham, Huntsville, Mobile, Montgomery",
+    "verified": true
    }
   ],
   "US-AR": [
@@ -286,7 +323,8 @@
     "type": "legal",
     "tel": "14797632822",
     "display": "479-763-2822",
-    "note": "Statewide"
+    "note": "Statewide",
+    "verified": true
    }
   ],
   "US-CT": [
@@ -295,7 +333,8 @@
     "type": "report",
     "tel": "14753239413",
     "display": "475-323-9413",
-    "note": "New Haven area, 24/7"
+    "note": "New Haven area, 24/7",
+    "verified": true
    }
   ],
   "US-IN": [
@@ -304,7 +343,8 @@
     "type": "report",
     "tel": "18555894639",
     "display": "855-589-4639",
-    "note": "Central Indiana"
+    "note": "Central Indiana",
+    "verified": true
    }
   ],
   "US-LA": [
@@ -313,7 +353,8 @@
     "type": "detention",
     "tel": "15042650416",
     "display": "504-265-0416",
-    "note": "Statewide; detained cases"
+    "note": "Statewide; detained cases",
+    "verified": true
    }
   ],
   "US-ME": [
@@ -322,7 +363,8 @@
     "type": "report",
     "tel": "12075449989",
     "display": "207-544-9989",
-    "note": "Statewide"
+    "note": "Statewide",
+    "verified": true
    }
   ],
   "US-MI": [
@@ -331,14 +373,16 @@
     "type": "legal",
     "tel": "17342396863",
     "display": "734-239-6863",
-    "note": "Statewide"
+    "note": "Statewide",
+    "verified": true
    },
    {
     "name": "GR Rapid Response to ICE",
     "type": "report",
     "tel": "16162380081",
     "display": "616-238-0081",
-    "note": "Grand Rapids area"
+    "note": "Grand Rapids area",
+    "verified": true
    }
   ],
   "US-OH": [
@@ -347,7 +391,8 @@
     "type": "report",
     "tel": "14197774357",
     "display": "419-777-4357",
-    "note": "Statewide"
+    "note": "Statewide",
+    "verified": true
    }
   ],
   "US-TN": [
@@ -356,7 +401,8 @@
     "type": "legal",
     "tel": "16154141030",
     "display": "615-414-1030",
-    "note": "Statewide"
+    "note": "Statewide",
+    "verified": true
    }
   ],
   "US-UT": [
@@ -365,14 +411,16 @@
     "type": "legal",
     "tel": "18014874143",
     "display": "801-487-4143",
-    "note": "Statewide; case screening"
+    "note": "Statewide; case screening",
+    "verified": true
    },
    {
     "name": "Utah Immigration Collaborative",
     "type": "legal",
     "tel": "18013829027",
     "display": "801-382-9027",
-    "note": "Statewide referral line"
+    "note": "Statewide referral line",
+    "verified": true
    }
   ],
   "US-WI": [
@@ -381,7 +429,146 @@
     "type": "report",
     "tel": "18004270213",
     "display": "1-800-427-0213",
-    "note": "Statewide, 24/7"
+    "note": "Statewide, 24/7",
+    "verified": true
+   }
+  ],
+  "US-AK": [
+   {
+    "name": "Anchorage Rapid Response Network",
+    "type": "report",
+    "tel": "19072063575",
+    "display": "907-206-3575",
+    "note": "Anchorage",
+    "verified": false
+   }
+  ],
+  "US-DE": [
+   {
+    "name": "Delaware Coalition for Immigrant Justice",
+    "type": "report",
+    "tel": "12673825423",
+    "display": "267-382-5423",
+    "note": "Statewide (Philadelphia metro line)",
+    "verified": false
+   }
+  ],
+  "US-HI": [
+   {
+    "name": "Roots Reborn",
+    "type": "report",
+    "tel": "18085005533",
+    "display": "808-500-5533",
+    "note": "Maui",
+    "verified": false
+   }
+  ],
+  "US-ID": [
+   {
+    "name": "ACLU of Idaho",
+    "type": "legal",
+    "tel": "12083449750",
+    "display": "208-344-9750",
+    "note": "Statewide",
+    "verified": false
+   }
+  ],
+  "US-IA": [
+   {
+    "name": "Iowa Migrant Movement for Justice",
+    "type": "legal",
+    "tel": "15155058805",
+    "display": "515-505-8805",
+    "note": "Statewide",
+    "verified": false
+   }
+  ],
+  "US-KS": [
+   {
+    "name": "KC ICE Watch Rapid Response",
+    "type": "report",
+    "tel": "19139992398",
+    "display": "913-999-2398",
+    "note": "Kansas City metro",
+    "verified": false
+   }
+  ],
+  "US-KY": [
+   {
+    "name": "Louisville Community Defense Network",
+    "type": "legal",
+    "tel": "15028309398",
+    "display": "502-830-9398",
+    "note": "Louisville area",
+    "verified": false
+   }
+  ],
+  "US-MO": [
+   {
+    "name": "St. Louis Rapid Response",
+    "type": "report",
+    "tel": "13143707080",
+    "display": "314-370-7080",
+    "note": "St. Louis area",
+    "verified": false
+   },
+   {
+    "name": "Southern Missouri Immigration Alliance",
+    "type": "report",
+    "tel": "14176358423",
+    "display": "417-635-8423",
+    "note": "Southern Missouri",
+    "verified": false
+   }
+  ],
+  "US-NE": [
+   {
+    "name": "SALT Lincoln",
+    "type": "report",
+    "tel": "14023106553",
+    "display": "402-310-6553",
+    "note": "Lincoln",
+    "verified": false
+   }
+  ],
+  "US-NH": [
+   {
+    "name": "Monadnock Immigrant Solidarity Collaborative",
+    "type": "report",
+    "tel": "19782197586",
+    "display": "978-219-7586",
+    "note": "Monadnock region (NH/MA border)",
+    "verified": false
+   }
+  ],
+  "US-OK": [
+   {
+    "name": "Tulsa Latinos Unidos",
+    "type": "report",
+    "tel": "19188886573",
+    "display": "918-888-6573",
+    "note": "Tulsa",
+    "verified": false
+   }
+  ],
+  "US-RI": [
+   {
+    "name": "Immigrant Coalition of Rhode Island",
+    "type": "legal",
+    "tel": "14016751414",
+    "display": "401-675-1414",
+    "note": "Statewide",
+    "verified": false
+   }
+  ],
+  "US-VT": [
+   {
+    "name": "Migrant Justice",
+    "type": "report",
+    "tel": "18028817229",
+    "display": "802-881-7229",
+    "note": "Statewide",
+    "verified": false
    }
   ]
  }
