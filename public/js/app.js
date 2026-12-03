@@ -516,54 +516,61 @@ async function viewHelp(arg) {
     return;
   }
   const data = await api('/data/resources.json').catch(() => null);
-  if (!data) { app.innerHTML = `<h1>${t('help.h1')}</h1><p class="error">${t('load.fail', { msg: '' })}</p>`; return; }
-  let point = null, pointName = '';
-  const w = live.watched[0];
-  if (w) { const b = boxOf(cellsOf(w)); point = { lat: (b[0] + b[2]) / 2, lon: (b[1] + b[3]) / 2 }; pointName = w.name; }
+  const K = KYR || await api('/data/kyr-resources.json').catch(() => null);
+  if (!data) { app.innerHTML = `<h1>${t('help.h1')}</h1>${seg}<p class="error">${t('load.fail', { msg: '' })}</p>`; return; }
+  const TYPECAT = { report: 'urgent', detention: 'detained', legal: 'legal' };
+  if (!live.watched.length) live.watched = (await kvGet('watched')) || [];
+  let point = null;
+  const w0 = live.watched[0];
+  if (w0) { const b = boxOf(cellsOf(w0)); point = { lat: (b[0] + b[2]) / 2, lon: (b[1] + b[3]) / 2 }; }
+  let stState = (await kvGet('help-state')) || '';
   const inBox = (pt, b) => pt.lat >= b[0] && pt.lat <= b[2] && pt.lon >= b[1] && pt.lon <= b[3];
   const boxArea = (b) => (b[2] - b[0]) * (b[3] - b[1]);
-  // A listing is "near" if any region it serves contains the point; smaller regions rank first.
-  const rank = (r) => {
-    if (!point) return 0;
-    const hits = r.serves.map((k) => data.regions[k]?.box).filter((b) => b && inBox(point, b));
-    return hits.length ? Math.min(...hits.map(boxArea)) : Infinity;
-  };
+  const rank = (r) => { if (!point) return 0; const hits = r.serves.map((k) => data.regions[k]?.box).filter((b) => b && inBox(point, b)); return hits.length ? Math.min(...hits.map(boxArea)) : Infinity; };
   const langName = (c) => LANGS.find((l) => l.code === c)?.name || c;
   const month = (m) => new Date(`${m}-15`).toLocaleDateString(lang(), { month: 'short', year: 'numeric' });
   const card = (r) => {
-    // For groups with several offices, show the line for the smallest region the person is in.
     let phones = r.phones;
-    if (point && r.phones.some((ph) => ph.region)) {
+    if (point && !r.kyr && r.phones.some((ph) => ph.region)) {
       const m = r.phones.filter((ph) => ph.region && inBox(point, data.regions[ph.region].box));
-      const best = Math.min(...m.map((ph) => boxArea(data.regions[ph.region].box)));
-      phones = m.filter((ph) => boxArea(data.regions[ph.region].box) === best);
+      if (m.length) { const best = Math.min(...m.map((ph) => boxArea(data.regions[ph.region].box))); phones = m.filter((ph) => boxArea(data.regions[ph.region].box) === best); }
     }
-    const shownPhones = phones.length ? phones : r.phones;
+    const shown = phones.length ? phones : r.phones;
+    const serves = r.servesText || r.serves.map((k) => data.regions[k]?.name || k).join(', ');
+    const meta = [r.hours && t('help.hours', { hours: r.hours }), r.languages?.length && t('help.langs', { langs: r.languages.map(langName).join(', ') }), serves && t('help.serves', { areas: serves }), r.checked && t('help.checked', { date: r.kyr ? r.checked : month(r.checked) })].filter(Boolean).join(' · ');
     return `<article class="res">
-      <h3>${esc(r.name)}</h3>
+      <h3>${trustBadge(r.verified !== false)}${esc(r.name)}</h3>
       <p>${esc(r.what)}</p>${r.note ? `<p class="small">${esc(r.note)}</p>` : ''}
-      <div class="res-actions">${shownPhones.map((ph) => `<a class="btn go" href="tel:${esc(ph.number)}">${t('help.call', { number: ph.display })}${r.phones.length > 1 ? ` <span class="small">${esc(ph.label)}</span>` : ''}</a>${ph.sms ? `<a class="btn secondary" href="sms:${esc(ph.number)}">${t('help.text')}</a>` : ''}`).join('')}
+      <div class="res-actions">${shown.map((ph) => `<a class="btn go" href="tel:${esc(ph.number)}">${t('help.call', { number: ph.display })}${shown.length > 1 && ph.label ? ` <span class="small">${esc(ph.label)}</span>` : ''}</a>${ph.sms ? `<a class="btn secondary" href="sms:${esc(ph.number)}">${t('help.text')}</a>` : ''}`).join('')}
         ${r.url ? `<a class="btn secondary" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${t('help.web')}</a>` : ''}
         ${r.email ? `<a class="btn secondary" href="mailto:${esc(r.email)}">${t('help.email')}</a>` : ''}</div>
-      <p class="small muted">${[r.hours && t('help.hours', { hours: r.hours }), r.languages?.length && t('help.langs', { langs: r.languages.map(langName).join(', ') }), t('help.serves', { areas: r.serves.map((k) => data.regions[k]?.name || k).join(', ') }), t('help.checked', { date: month(r.checked) })].filter(Boolean).join(' · ')}</p>
+      ${meta ? `<p class="small muted">${meta}</p>` : ''}
     </article>`;
   };
+  const kyrAsRes = (list, servesText) => (list || []).filter((r) => TYPECAT[r.type]).map((r) => ({ kyr: true, name: r.name, what: tt('kyr.type.' + r.type), category: TYPECAT[r.type], phones: r.tel ? [{ number: '+' + r.tel, display: r.display || r.tel, sms: r.sms }] : [], url: r.url, note: r.note, serves: [], servesText, checked: (K && K.verified) || '', verified: r.verified !== false }));
   const render = () => {
     const near = [], far = [];
-    for (const r of data.resources) (rank(r) === Infinity ? far : near).push(r);
+    for (const r of data.resources) (rank(r) === Infinity ? far : near).push({ ...r, verified: true });
     near.sort((a, b) => rank(a) - rank(b));
+    const kyrNat = K ? kyrAsRes(K.national, tt('kyr.help.national')) : [];
+    const kyrSt = (K && stState && K.states[stState]) ? kyrAsRes(K.states[stState], JURIS[stState] || stState) : [];
+    const opts = K ? Object.keys(K.states).map((c) => [c, JURIS[c] || c]).sort((a, b) => a[1].localeCompare(b[1])).map(([c, v]) => `<option value="${esc(c)}" ${c === stState ? 'selected' : ''}>${esc(v)}</option>`).join('') : '';
+    const catBlock = (c) => { const all = [...near.filter((r) => r.category === c), ...kyrSt.filter((r) => r.category === c), ...kyrNat.filter((r) => r.category === c)]; return all.length ? `<h2>${t('help.cat.' + c)}</h2>${all.map(card).join('')}` : ''; };
     app.innerHTML = `<h1>${t('help.h1')}</h1>${seg}
       <p class="lede">${t('help.lede')}</p>
       <div class="notice safety">${t('help.danger')}</div>
       <p class="reslinks"><a href="#/kyr">${t('kyr.link')}</a><a href="#/how">${t('how.link')}</a></p>
-      ${data.categories.map((c) => { const list = near.filter((r) => r.category === c); return list.length ? `<h2>${t(`help.cat.${c}`)}</h2>${list.map(card).join('')}` : ''; }).join('')}
+      <label for="help-state" class="small">${t('help.state.label')}</label>
+      <select id="help-state"><option value="">${t('kyr.help.pick')}</option>${opts}</select>
+      ${data.categories.map(catBlock).join('')}
       ${far.length ? `<details><summary>${t('help.more', { n: far.length })}</summary>${far.map(card).join('')}</details>` : ''}
       <p class="small muted">${t('help.disclaimer', { _email: `<a href="mailto:${esc(META.contacts.admin)}">${esc(META.contacts.admin)}</a>` })}</p>
+      <p class="muted small">${t('kyr.help.verified', { date: (K && K.verified) || '' })}</p>
+      <p class="trust-legend muted small"><span>${trustBadge(true)} ${t('kyr.trust.verified')}</span><span>${trustBadge(false)} ${t('kyr.trust.unverified')}</span></p>
       ${translationNote()}`;
-
+    const selEl = document.getElementById('help-state');
+    if (selEl) selEl.onchange = async () => { stState = selEl.value; await kvSet('help-state', stState); render(); };
   };
-  if (!live.watched.length) live.watched = (await kvGet('watched')) || [];
-  if (!point && live.watched[0]) { const b = boxOf(cellsOf(live.watched[0])); point = { lat: (b[0] + b[2]) / 2, lon: (b[1] + b[3]) / 2 }; pointName = live.watched[0].name; }
   render();
 }
 
@@ -1121,19 +1128,11 @@ function viewKyr() {
     </ul>
     <div class="card">
       <h2>${t('kyr.help.h')}</h2>
-      <h3>${t('kyr.help.national')}</h3>
-      ${kyrResList((KYR || {}).national)}
-      <h3>${t('kyr.help.state')}</h3>
-      <select id="kyr-state"><option value="">${t('kyr.help.pick')}</option>${Object.keys((KYR || {}).states || {}).map((c) => [c, JURIS[c] || c]).sort((a, b) => a[1].localeCompare(b[1])).map(([c, v]) => `<option value="${esc(c)}">${esc(v)}</option>`).join('')}</select>
-      <div id="kyr-state-res"></div>
-      <p class="muted small">${t('kyr.help.verified', { date: (KYR || {}).verified || '' })}</p>
-      <p class="trust-legend muted small"><span>${trustBadge(true)} ${t('kyr.trust.verified')}</span><span>${trustBadge(false)} ${t('kyr.trust.unverified')}</span></p>
+      <p>${t('kyr.help.moved')}</p>
+      <div class="cta"><a class="btn go" href="#/help">${t('help.after.btn')}</a></div>
     </div>
     <p class="muted small">${t('kyr.area')}</p>
     ${translationNote()}`;
-  const sel = document.getElementById('kyr-state');
-  const out = document.getElementById('kyr-state-res');
-  if (sel && out) sel.onchange = () => { const list = ((KYR || {}).states || {})[sel.value]; out.innerHTML = sel.value ? (list && list.length ? kyrResList(list) : `<p class="muted small">${t('kyr.help.none')}</p>`) : ''; };
 }
 
 // ------------------------------------------------------------------------------- About
@@ -1153,10 +1152,8 @@ async function viewAbout() {
     <div class="card"><h3>${t('about.values.trust.h')}</h3><p>${t('about.values.trust.p')}</p></div>
 
     <h2>${t('about.vision.h')}</h2>
-    <p>${t('about.vision.community')}</p>
-    <p>${t('about.vision.decentral')}</p>
-    <p>${t('about.vision.abolition')}</p>
-    <p>${t('about.vision.coverage')}</p>
+    <p>${t('about.vision.p')}</p>
+    <p>${t('about.vision.coverage')} <a href="#/details">${t('how.details')} →</a></p>
 
     <h2>${t('about.contact.h')}</h2>
     <p>${t('about.contact', { _admin: `<a href="mailto:${esc(META.contacts.admin)}">${esc(META.contacts.admin)}</a>`, _volunteer: `<a href="mailto:${esc(META.contacts.volunteer)}">${esc(META.contacts.volunteer)}</a>`, _donate: `<a href="mailto:${esc(META.contacts.donate)}">${esc(META.contacts.donate)}</a>`, _legal: `<a href="mailto:${esc(META.contacts.legal)}">${esc(META.contacts.legal)}</a>`, _press: `<a href="mailto:${esc(META.contacts.press)}">${esc(META.contacts.press)}</a>` })}</p>
