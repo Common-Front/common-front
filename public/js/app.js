@@ -569,10 +569,15 @@ async function viewHelp(arg) {
     if (loc) loc.onclick = () => {
       if (!navigator.geolocation) return toast(tt('help.locate.fail'));
       loc.disabled = true; const orig = loc.textContent; loc.textContent = tt('help.locating');
+      let done = false;
+      const reset = () => { if (done) return; done = true; loc.disabled = false; loc.textContent = orig; };
+      const watchdog = setTimeout(() => { reset(); toast(tt('help.locate.fail')); }, 8000);
       navigator.geolocation.getCurrentPosition(
-        (pos) => { const st = stateAt(pos.coords.latitude, pos.coords.longitude); loc.disabled = false; loc.textContent = orig; if (st && K && K.states[st]) { stState = st; render(); kvSet('help-state', st).catch(() => {}); } else { toast(tt('help.locate.fail')); } },
-        () => { loc.disabled = false; loc.textContent = orig; toast(tt('help.locate.fail')); },
-        { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 });
+        (pos) => { clearTimeout(watchdog); if (done) return; done = true; loc.disabled = false; loc.textContent = orig;
+          const st = stateAt(pos.coords.latitude, pos.coords.longitude);
+          if (st && K && K.states[st]) { stState = st; render(); kvSet('help-state', st).catch(() => {}); } else { toast(tt('help.locate.fail')); } },
+        () => { clearTimeout(watchdog); reset(); toast(tt('help.locate.fail')); },
+        { enableHighAccuracy: false, timeout: 7000, maximumAge: 600000 });
     };
   };
   render();
