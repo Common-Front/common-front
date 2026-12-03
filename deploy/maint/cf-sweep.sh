@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Common Front retention-sweep backstop. The app already sweeps on a 60-minute
 # internal interval; this is insurance in case that scheduler ever stalls.
-# Install to /usr/local/sbin/cf-sweep.sh (chmod 700, owned root).
+# Install to /usr/local/sbin/cf-sweep.sh (chmod 755, owned root).
 set -uo pipefail
 APP_DIR="${CF_APP_DIR:-/opt/common-front}"
 MAINT_DIR="${CF_MAINT_DIR:-/var/lib/common-front/maint}"

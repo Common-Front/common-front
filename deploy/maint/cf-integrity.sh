@@ -5,7 +5,7 @@
 # env (CF_RECORD_PUBKEY, CF_REGISTRY_SIGNER); without pins it still catches a
 # broken/forked chain and content drift, with the verifier's own warning.
 # No email: logs to journald and writes a status file the health check surfaces.
-# Install to /usr/local/sbin/cf-integrity.sh (chmod 700, owned root).
+# Install to /usr/local/sbin/cf-integrity.sh (chmod 755, owned root).
 set -uo pipefail
 APP_DIR="${CF_APP_DIR:-/opt/common-front}"
 MAINT_DIR="${CF_MAINT_DIR:-/var/lib/common-front/maint}"

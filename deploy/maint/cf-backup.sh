@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Common Front daily backup. Runs the app's built-in point-in-time backup
 # (self-pruning per BACKUP_RETENTION_DAYS) as the app user, records status.
-# Install to /usr/local/sbin/cf-backup.sh (chmod 700, owned root).
+# Install to /usr/local/sbin/cf-backup.sh (chmod 755, owned root).
 set -uo pipefail
 APP_DIR="${CF_APP_DIR:-/opt/common-front}"
 MAINT_DIR="${CF_MAINT_DIR:-/var/lib/common-front/maint}"
