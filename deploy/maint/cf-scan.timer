@@ -1,0 +1,12 @@
+# Install to /etc/systemd/system/ then: systemctl enable --now cf-scan.timer
+[Unit]
+Description=Common Front security + health scan (every 15 min)
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=15min
+RandomizedDelaySec=2m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

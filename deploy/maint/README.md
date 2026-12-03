@@ -48,3 +48,38 @@ Then `systemctl restart cf-integrity.service` to re-run.
 `unattended-upgrades` can, rarely, break something while you are not watching.
 It is scoped to security updates with **no auto-reboot** to minimise that. To
 pause it: `systemctl disable --now unattended-upgrades`.
+
+## cf-scan — security + health scanner and incident logbook
+
+`cf-scan.sh` runs every 15 minutes (as the `commonfront` user, sandboxed like the other
+units) and watches for abuse, errors, tampering and anything that looks off. What it checks:
+
+- **App reachable** — the `/api/transparency` endpoint responds (else `CRIT app-down`).
+- **Abuse / flood signals** — a large jump since the last scan in open reports, stored
+  evidence, or open appeals (`WARN *-spike`); any increase in active legal holds
+  (`WARN legal-hold`, since holds are rare and should be known to admins).
+- **Code tampering** — the hash of the served app code (`server/`, `public/js/`,
+  `public/shared/`) changed (`WARN code-changed`); confirm it matches a deploy.
+- **Disk** — the data partition crossing warn/crit thresholds.
+- **Backup freshness** — the newest backup older than the max age.
+- **Application errors** — a spike of service errors in the journal (best-effort; needs
+  journal read access).
+
+Thresholds are all overridable in `/etc/common-front/env` (`CF_SCAN_REPORTS_DELTA`,
+`CF_SCAN_DISK_WARN`, `CF_SCAN_BACKUP_MAX_H`, …).
+
+**Privacy:** the scanner logs only **counts, states and thresholds** — never IP addresses,
+report content, receipts or identities. It must never become the surveillance the app
+exists to prevent.
+
+**The incident logbook** is an append-only, content-free record of every finding:
+
+    /var/lib/common-front/maint/incidents.log      # one line per incident: <time> <SEV> <check> <detail>
+    /var/lib/common-front/maint/scan.status        # last run summary (OK / WARN / CRIT), read by the health check
+
+A clean run writes **nothing** to the logbook — only incidents accumulate — so the file is a
+true timeline of what went wrong and when. Validate it any time without writing anything: `cf-scan.sh --dry-run` (run as the app user: `sudo -u commonfront /usr/local/sbin/cf-scan.sh --dry-run`).
+
+Review it with `tail -n 50
+/var/lib/common-front/maint/incidents.log`. WARN/CRIT in `scan.status` is surfaced by the
+health check alongside backup/sweep/integrity.

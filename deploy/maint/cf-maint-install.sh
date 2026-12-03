@@ -10,12 +10,12 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 MAINT_DIR="/var/lib/common-front/maint"
 
 echo "[maint] scripts -> /usr/local/sbin"
-for s in cf-backup.sh cf-sweep.sh cf-integrity.sh; do
+for s in cf-backup.sh cf-sweep.sh cf-integrity.sh cf-scan.sh; do
   install -o root -g root -m 755 "$HERE/$s" "/usr/local/sbin/$s"
 done
 
 echo "[maint] units -> /etc/systemd/system"
-for u in cf-backup.service cf-backup.timer cf-sweep.service cf-sweep.timer cf-integrity.service cf-integrity.timer; do
+for u in cf-backup.service cf-backup.timer cf-sweep.service cf-sweep.timer cf-integrity.service cf-integrity.timer cf-scan.service cf-scan.timer; do
   install -o root -g root -m 644 "$HERE/$u" "/etc/systemd/system/$u"
 done
 
@@ -37,13 +37,13 @@ fi
 
 echo "[maint] enabling timers"
 systemctl daemon-reload
-systemctl enable --now cf-backup.timer cf-sweep.timer cf-integrity.timer
+systemctl enable --now cf-backup.timer cf-sweep.timer cf-integrity.timer cf-scan.timer
 
 echo "[maint] running each once now (backup, sweep, integrity):"
-for svc in cf-backup cf-sweep cf-integrity; do
+for svc in cf-backup cf-sweep cf-integrity cf-scan; do
   systemctl start "$svc.service" || { echo "[maint] $svc failed; last log:"; systemctl status "$svc.service" --no-pager -l 2>/dev/null | tail -6; journalctl -u "$svc.service" --no-pager -n 4 2>/dev/null | tail -4; }
 done
 sleep 2
-echo "[maint] status files:"; for f in backup sweep integrity; do printf '  %-10s %s\n' "$f" "$(cat "$MAINT_DIR/$f.status" 2>/dev/null || echo '(none yet)')"; done
+echo "[maint] status files:"; for f in backup sweep integrity scan; do printf '  %-10s %s\n' "$f" "$(cat "$MAINT_DIR/$f.status" 2>/dev/null || echo '(none yet)')"; done
 echo "[maint] timers:"; systemctl list-timers 'cf-*' --no-pager | sed 's/^/  /' || true
 echo "[maint] done. Integrity failures/staleness now show up in the health check too."
