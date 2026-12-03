@@ -532,9 +532,11 @@ async function viewHelp(arg) {
   const entry = (r, loud) => {
     const ph = r.phones && r.phones.length ? r.phones : [];
     const links = [r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${t('help.web')}</a>` : '', r.email ? `<a href="mailto:${esc(r.email)}">${t('help.email')}</a>` : ''].filter(Boolean).join(' · ');
+    const note = [r.note ? esc(r.note) : '', links].filter(Boolean).join(' · ');
     return `<div class="hentry">
-      ${ph.length ? ph.map((pp, i) => `<a class="callbtn${i === 0 && loud ? '' : ' alt'}" href="tel:${esc(pp.number)}"><span class="cb-name">${esc(i && pp.label ? pp.label : r.name)}</span><span class="cb-num">${esc(pp.display)}</span></a>`).join('') : `<p class="hname">${esc(r.name)}</p>`}
-      <p class="hmeta small muted">${trustBadge(r.verified !== false)}${r.note ? ' ' + esc(r.note) : ''}${links ? ` · ${links}` : ''}</p>
+      <p class="hname">${trustBadge(r.verified !== false)}${esc(r.name)}</p>
+      ${ph.map((pp) => `<a class="callbtn${loud ? '' : ' alt'}" href="tel:${esc(pp.number)}">${pp.label ? `<span class="cb-lbl">${esc(pp.label)}</span>` : ''}<span class="cb-num">${esc(pp.display)}</span></a>`).join('')}
+      ${note ? `<p class="hmeta small muted">${note}</p>` : ''}
     </div>`;
   };
   const render = () => {
@@ -557,19 +559,19 @@ async function viewHelp(arg) {
     const other = OTHER.map((c) => { const list = near.filter((r) => r.category === c); return list.length ? `<h3>${t('help.cat.' + c)}</h3>${list.map((r) => entry(r, false)).join('')}` : ''; }).join('');
     app.innerHTML = `<h1>${t('help.h1')}</h1>${seg}
       <div class="wherebar">
-        <label for="help-state">${t('help.where')}</label>
-        <div class="whererow"><select id="help-state"><option value="">${t('kyr.help.pick')}</option>${opts}</select><button type="button" class="btn secondary" id="help-locate">${t('help.locate')}</button></div>
-        <p class="muted small">${t('help.locate.note')}</p>
+        <label for="help-state" class="wherelabel">${t('help.where')}</label>
+        <select id="help-state"><option value="">${t('kyr.help.pick')}</option>${opts}</select>
+        <p class="wheremeta small"><button type="button" class="linkbtn" id="help-locate">${t('help.locate')}</button> <span class="muted">· ${t('help.locate.note')}</span></p>
       </div>
+      ${!stState && !point ? `<p class="muted pickfirst">${t('help.pickfirst')}</p>` : ''}
       <p class="dline">${t('help.danger')}</p>
-      ${installNudge('install.nudge.help')}
-      ${!stState && !point ? `<p class="muted">${t('help.pickfirst')}</p>` : ''}
       ${sec('urgent', true)}${sec('detained', false)}${sec('legal', false)}
+      ${sigKey('trust')}
       <a class="morelink" href="#/kyr"><strong>${t('kyr.link')} →</strong><span>${t('kyr.lede')}</span></a>
       ${other ? `<details class="otherblock"><summary>${t('help.other')}</summary>${other}</details>` : ''}
       ${far.length ? `<details><summary>${t('help.more', { n: far.length })}</summary>${far.map((r) => entry(r, false)).join('')}</details>` : ''}
+      ${installNudge('install.nudge.help')}
       <p class="small muted">${t('help.disclaimer', { _email: `<a href="mailto:${esc(META.contacts.admin)}">${esc(META.contacts.admin)}</a>` })}</p>
-      <p class="trust-legend muted small"><span>${trustBadge(true)} ${t('kyr.trust.verified')}</span><span>${trustBadge(false)} ${t('kyr.trust.unverified')}</span></p>
       ${translationNote()}`;
     const sel = document.getElementById('help-state');
     if (sel) sel.onchange = () => { stState = sel.value; render(); kvSet('help-state', stState).catch(() => {}); };
@@ -1054,6 +1056,7 @@ function viewDetails() {
     </div>
     <div id="priv" aria-live="polite"></div>
     ${lang() === 'en' ? '' : translationNote()}
+    ${sigKeyFull()}
     <div lang="en" dir="ltr">
     <h2>Two channels, on purpose</h2>
     <p><strong>Live alerts</strong> tell people something is reported in a broad area right now, so they can stay away. An alert names the agency or group, the kind of activity, roughly how many people, and an area about ${esc(dist(5))} across — never direction of travel, vehicles, descriptions, photos or anyone's identity. It goes out when enough independent firsthand reports agree, or when an on-duty reviewer screens one. Every alert reads <span class="status unconfirmed">Unconfirmed</span> until a reviewer verifies it; reviewers can retract, and retractions are pushed too. Alerts vanish after ${META.alerts.ttlMinutes / 60} hours and are deleted a day later.</p>
@@ -1111,6 +1114,36 @@ const TRUST_ICON = {
 function trustBadge(verified) {
   const k = verified ? 'v' : 'u', lbl = t(verified ? 'kyr.trust.verified' : 'kyr.trust.unverified');
   return `<span class="trust ${k}" role="img" title="${esc(lbl)}" aria-label="${esc(lbl)}">${TRUST_ICON[k]}</span>`;
+}
+
+// --- Unified trust/status key: one source of truth for every signifier --------
+// Each mark reuses the exact component rendered elsewhere, so the key can never
+// drift from what people actually see on the page.
+function sigMark(kind) {
+  return ({
+    'trust-v': trustBadge(true),
+    'trust-u': trustBadge(false),
+    'alert-unconfirmed': `<span class="status unconfirmed">${t('st.unconfirmed')}</span>`,
+    'alert-verified': `<span class="status verified">\u2713 ${t('st.verified')}</span>`,
+    'alert-retracted': `<span class="status retracted">${t('st.retracted')}</span>`,
+    'rec-verified': verifiedIcon(true),
+    'rec-reported': verifiedIcon(false),
+    'rec-disputed': `<span class="status disputed">${t('st.disputed')}</span>`,
+  })[kind] || '';
+}
+const SIG_FAMILIES = {
+  trust: { h: 'key.trust.h', rows: [['trust-v', 'kyr.trust.verified'], ['trust-u', 'kyr.trust.unverified']] },
+  alert: { h: 'key.alert.h', rows: [['alert-unconfirmed', 'key.alert.unconfirmed'], ['alert-verified', 'key.alert.verified'], ['alert-retracted', 'key.alert.retracted']] },
+  record: { h: 'key.record.h', rows: [['rec-verified', 'key.record.verified'], ['rec-reported', 'key.record.reported'], ['rec-disputed', 'key.record.disputed']] },
+};
+function sigRows(fam) {
+  return SIG_FAMILIES[fam].rows.map(([m, lbl]) => `<div class="sigrow"><span class="sigmark">${sigMark(m)}</span><span class="sigdef">${t(lbl)}</span></div>`).join('');
+}
+function sigKey(fam) {
+  return `<details class="sigkey"><summary>${t('key.h')}</summary><div class="sigbody">${sigRows(fam)}</div></details>`;
+}
+function sigKeyFull() {
+  return `<section class="sigkeyfull"><h2>${t('key.full.h')}</h2>${Object.keys(SIG_FAMILIES).map((fam) => `<div class="sigfam"><h3>${t(SIG_FAMILIES[fam].h)}</h3><div class="sigbody">${sigRows(fam)}</div></div>`).join('')}</section>`;
 }
 function kyrResList(list) {
   return (list || []).map((r) => {
