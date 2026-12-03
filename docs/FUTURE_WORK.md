@@ -69,3 +69,28 @@ The target design is **one Help view with three tiers — national, state, local
 1. Reclassify `resources.json` from a "DMV directory" into **local** resources keyed to metro regions, so it's one tier among three rather than a special case.
 2. Fill per-state (`kyr-resources.json`) coverage — ideally via the **community resource-contribution pipeline** (submission → reviewer verification against ≥2 sources → publish), so it isn't one person's job.
 3. Re-introduce **"Use my location"** (no state picker) to drive which state/local tiers show, national always on top.
+
+## Solidarity themes ("Pride mode" + variants) — deferred
+
+An opt-in theme toggle offering solidarity/identity variants for the communities Common
+Front defends and that face the threats it stands against (ICE, police abuse, organized hate):
+
+- **Rainbow** — LGBTQ+ Pride (6-color flag)
+- **Trans** — trans pride flag (light blue #5BCEFA / pink #F5A9B8 / white)
+- **National origin pride** — immigrant heritage (needs a visual-design decision: one shared
+  motif, or let the user pick their origin's colors)
+- **Black Power** — Pan-African red / black / green (#CE1126 / #000000 / #007A3D)
+
+Build as theme variants over the existing CSS-variable color system (like the current
+light/dark themes). Must be **opt-in** and must never compromise the safety-critical UI —
+keep full contrast/legibility on the live banner, the call buttons, the alert-status badges,
+and the trust badges. Consider naming it **"Solidarity themes"** since it spans more than Pride.
+
+## Help: resources beyond immigration — deferred
+
+The national Help resources are all immigration-focused today (MigraWatch, Freedom for
+Immigrants, National Immigration Legal Services Directory, ACLU immigrants' rights, ILRC red
+cards). The app covers **three** threats — ICE, police abuse, and organized hate — so Help
+needs vetted national resources for **police-misconduct/abuse** and **hate-incident response**
+too. Each must be vetted against two or more current sources (the accuracy rule) before it is
+listed.

@@ -188,6 +188,10 @@ export default { "nav.report": "+ Report",
   'rc.n3': 'A second reviewer approves any public summary. It is published at least {h} hours after the incident, with no names, plates, faces or exact locations.',
 
   // record
+  "rec.why.h": "Why a verified record matters",
+  "rec.why.1": "A screenshot can be edited, faked, or denied. This record can't be quietly changed or back-dated — every entry is cryptographically signed and append-only, and anyone can check it.",
+  "rec.why.2": "Two independent reviewers confirm each summary before it's published — at least {h} hours later, with no names, faces, plates or exact locations. Accurate without exposing anyone.",
+  "rec.why.3": "A durable, trustworthy account of what agencies and organized groups did — for communities, journalists and legal aid — that protects both the people who reported and the people described.",
   "rec.lede": "Checked by two reviewers. Published at least {h} hours later. Areas are about {size} wide.",
   "rec.all.subjects": "Everyone", "rec.agencies": "Agencies", "rec.groups": "Organized groups", "rec.all.cats": "Every kind",
   'rec.filtered': 'Filtered to one area. Tap it again to clear.', 'rec.none': 'No published summaries match.',

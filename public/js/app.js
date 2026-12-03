@@ -854,6 +854,14 @@ function showReceipt(res, failed) {
 async function viewRecord(pane) {
   pane.innerHTML = `
     <p>${t('rec.lede', { h: META.policy.publishDelayHours, size: dist(5) })}</p>
+    <section class="card recwhy">
+      <h2>${t('rec.why.h')}</h2>
+      <ul>
+        <li>${t('rec.why.1')}</li>
+        <li>${t('rec.why.2', { h: META.policy.publishDelayHours })}</li>
+        <li>${t('rec.why.3')}</li>
+      </ul>
+    </section>
     <div id="map"></div>
     <div class="filters">
       <select id="fk"><option value="">${t('rec.all.subjects')}</option><option value="agency">${t('rec.agencies')}</option><option value="group">${t('rec.groups')}</option></select>
