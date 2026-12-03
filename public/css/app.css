@@ -472,3 +472,9 @@ ol.steps-list { padding-inline-start: 22px; } ol.steps-list li { margin: 8px 0; 
 /* Header mark is monochrome ink on the default bar (light and dark). */
 .top .brand-mark path, .top .brand-mark rect { fill: var(--ink); }
 
+
+/* How-page link to the full reference page */
+.detail-link{display:block;margin:20px 0 6px;padding:14px 16px;border:2px solid var(--line);border-radius:14px;text-decoration:none;color:var(--ink);}
+.detail-link strong{display:block;font-weight:700;}
+.detail-link span{display:block;font-weight:400;color:var(--muted);font-size:14px;margin-top:3px;}
+.detail-link:hover{background:var(--wash);}

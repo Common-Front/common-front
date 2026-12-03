@@ -82,7 +82,7 @@ function setupQuickExit() {
 const ROUTES = {
   '': viewHome, alerts: quickAlerts, help: viewHelp, map: viewMap, live: () => viewMap('now'), record: () => viewMap('record'), summary: viewSummary,
   report: viewReport, status: viewStatus, join: viewJoin, volunteer: () => viewJoin('volunteer'), support: () => viewJoin('donate'),
-  about: viewAbout, terms: viewTerms, press: viewPress, install: viewInstall, how: viewHow, kyr: viewKyr,
+  about: viewAbout, terms: viewTerms, press: viewPress, install: viewInstall, how: viewHow, details: viewDetails, kyr: viewKyr,
 };
 // Which of the four main places each screen belongs to.
 const SECTION = { help: 'help', kyr: 'help', how: 'help', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', press: '-', install: 'join' };
@@ -981,6 +981,26 @@ async function viewStatus() {
 
 // ------------------------------------------------------------------------------- How it works
 function viewHow() {
+  app.innerHTML = `<div class="page-mark">${brandMark()}</div><h1>${t('how.h1')}</h1>
+    <p class="lede">${t('how.lede')}</p>
+    <ol class="how">
+      <li><strong>${t('how.s1.h')}</strong> ${t('how.s1.p')}</li>
+      <li><strong>${t('how.s2.h')}</strong> ${t('how.s2.p')}</li>
+      <li><strong>${t('how.s3.h')}</strong> ${t('how.s3.p')}</li>
+      <li><strong>${t('how.s4.h')}</strong> ${t('how.s4.p')}</li>
+      <li><strong>${t('how.s5.h')}</strong> ${t('how.s5.p', { h: META.policy.publishDelayHours })}</li>
+    </ol>
+    <div class="card"><h2>${t('how.trust.h')}</h2><p>${t('how.trust.p')}</p></div>
+    <div class="card"><h2>${t('how.fed.h')}</h2><p>${t('how.fed.p')}</p></div>
+    <a class="detail-link" href="#/details"><strong>${t('how.details')} →</strong><span>${t('how.details.p')}</span></a>
+    <div class="cta">
+      <a class="btn go" href="#/alerts">${t('home.cta.alerts')}</a>
+      <a class="btn secondary" href="#/report">${t('home.cta.report')}</a>
+    </div>
+    ${lang() === 'en' ? '' : translationNote()}`;
+}
+
+function viewDetails() {
   const R = META.policy.retention;
   const area = esc(dist(5));
   let level = 'plain';
@@ -999,18 +1019,9 @@ function viewHow() {
       <li><strong>Public transparency endpoint and append-only audit log.</strong> Counters and open legal holds are public; every reviewer action and every opening of raw evidence is logged, without its content.</li>
       <li><strong>Cryptographically verifiable public record.</strong> Every publish, correction and retraction is written to an append-only, hash-chained, Ed25519-signed log of public-summary data only. Anyone can recompute the chain and check the signatures with a <a href="${esc(META.sourceUrl)}/blob/main/scripts/verify-record.mjs" rel="noreferrer noopener">standalone verifier</a>, so a compromised operator can't silently rewrite or back-date the record. Head and signature are in <code>/api/transparency</code>; keys at <code>/api/record/key</code>.</li>
     </ul>`;
-  app.innerHTML = `<div class="page-mark">${brandMark()}</div><h1>${t('how.h1')}</h1>
-    <p class="lede">${t('how.lede')}</p>
-    <ol class="how">
-      <li><strong>${t('how.s1.h')}</strong> ${t('how.s1.p')}</li>
-      <li><strong>${t('how.s2.h')}</strong> ${t('how.s2.p')}</li>
-      <li><strong>${t('how.s3.h')}</strong> ${t('how.s3.p')}</li>
-      <li><strong>${t('how.s4.h')}</strong> ${t('how.s4.p')}</li>
-      <li><strong>${t('how.s5.h')}</strong> ${t('how.s5.p', { h: META.policy.publishDelayHours })}</li>
-    </ol>
-    <div class="card"><h2>${t('how.trust.h')}</h2><p>${t('how.trust.p')}</p></div>
-    <div class="card"><h2>${t('how.fakes.h')}</h2><p>${t('how.fakes.p')}</p></div>
-    <div class="card"><h2>${t('how.fed.h')}</h2><p>${t('how.fed.p')}</p></div>
+  app.innerHTML = `<p><a href="#/how">${t('how.link')}</a></p>
+    <h1>${t('details.h1')}</h1>
+    <p class="lede">${t('details.lede')}</p>
     <h2>${t('how.priv.h')}</h2>
     <div class="seg" role="group" aria-label="${tt('how.priv.h')}">
       <button data-level="plain">${t('about.priv.plain')}</button>
@@ -1018,22 +1029,21 @@ function viewHow() {
     </div>
     <div id="priv" aria-live="polite"></div>
     ${lang() === 'en' ? '' : translationNote()}
-    <details><summary>${t('about.full')}</summary>
     <div lang="en" dir="ltr">
-    <h3>Two channels, on purpose</h3>
+    <h2>Two channels, on purpose</h2>
     <p><strong>Live alerts</strong> tell people something is reported in a broad area right now, so they can stay away. An alert names the agency or group, the kind of activity, roughly how many people, and an area about ${esc(dist(5))} across — never direction of travel, vehicles, descriptions, photos or anyone's identity. It goes out when enough independent firsthand reports agree, or when an on-duty reviewer screens one. Every alert reads <span class="status unconfirmed">Unconfirmed</span> until a reviewer verifies it; reviewers can retract, and retractions are pushed too. Alerts vanish after ${META.alerts.ttlMinutes / 60} hours and are deleted a day later.</p>
     <p><strong>The public record</strong> is slower: verified summaries written by one reviewer, approved by a second, published at least ${META.policy.publishDelayHours} hours after the incident.</p>
-    <h3>The ${verifiedIcon(true)} mark</h3>
+    <h2>The ${verifiedIcon(true)} mark</h2>
     <p>Sits next to each fact a reviewer could confirm from evidence or independent firsthand reports. Facts without it are marked ${verifiedIcon(false)}.</p>
-    <h3>Review, corrections and appeals</h3>
+    <h2>Review, corrections and appeals</h2>
     <ul><li>Reviewers declare no personal connection before taking a report.</li>
       <li>The reviewer who approves a public summary can't be the one who wrote it or verified its sources.</li>
       <li>With your receipt you can correct, appeal or delete your report any time.</li>
       <li>A reported photo or video is treated as a claim to check, never proof on its own: reviewers weigh it against independent firsthand reports, and anyone can flag a report as fabricated or AI-generated. Convergence from unconnected people is the test a fake can't fake.</li>
       <li>Anyone — including people or groups described — can dispute a summary; an uninvolved reviewer decides, and corrections are logged publicly.</li></ul>
-    <h3>Guarding against false reports</h3>
+    <h2>Guarding against false reports</h2>
     <p>Firsthand attestation, a per-device anti-spam check, daily limits per connection, the agencies-or-organized-groups-only rule, independent-source checks before alerts, human review before publication, and a public dispute process. None is perfect — if you think a report is false, dispute it.</p>
-    <h3>Retention</h3>
+    <h2>Retention</h2>
     <table><tbody>
       <tr><td>Raw photos, video, audio</td><td>Deleted after ${R.rawEvidenceDays} days, or ${R.evidenceAfterCloseDays} days after review closes, whichever is first — by destroying the file's key.</td></tr>
       <tr><td>Reports not published</td><td>${R.unpublishedReportDays} days after closing</td></tr>
@@ -1044,22 +1054,18 @@ function viewHow() {
       <tr><td>Legal holds</td><td>Two admins, a documented reason, expire within ${R.legalHoldMaxDays} days</td></tr>
       <tr><td>Your connection address</td><td>Never stored. A daily-rotating scrambled form sits in memory for spam limits.</td></tr>
     </tbody></table>
-    <h3>Recording rules</h3>
+    <h2>Recording rules</h2>
     <p>One rule everywhere. Photos and silent video of agencies or groups in public are fine. Recordings with sound are accepted only if made <strong>openly in a public place</strong> or <strong>everyone recorded knew</strong>. Hidden recordings of conversations are never accepted — stricter than most local law, so the app needn't track every rule. For the law where you live, see this <a href="${esc(META.recordingGuideUrl)}" rel="noreferrer noopener">recording law guide</a>.</p>
-    <h3>Limits</h3>
+    <h2>Limits</h2>
     <ul><li>Not an emergency service — it can't send help.</li>
       <li>Alerts can be wrong, late, or deliberately false. Don't act on one by going there.</li>
       <li>Redaction misses things and sometimes removes too much; reviewers check, but mistakes happen.</li>
       <li>Video and audio are cleaned on the server, so the original travels (encrypted in transit) before cleaning. Only reviewers see them, and they're deleted on schedule.</li>
       <li>Whoever runs a copy controls their server. Look for an operator who publishes their configuration and transparency numbers.</li></ul>
-    <h3>Independent, and able to federate</h3>
+    <h2>Independent, and able to federate</h2>
     <p>Common Front is AGPL-licensed, so anyone can run it. Separate nodes connect through a signed, verifiable registry: each keeps its own reports, and mirrors and checks its peers' signed records, while your app routes each report and alert to the node covering that place — all computed on your device. Today a single node covers the United States; as other communities stand up their own, the map and alerts extend across them with no central server.</p>
-    <h3>On this device</h3>
+    <h2>On this device</h2>
     <p>Watched areas and any receipts you choose to remember live only here. <strong>Exit</strong> (or Esc three times) erases them, turns off notifications, and leaves.</p>
-    </div></details>
-    <div class="cta">
-      <a class="btn go" href="#/report">${t('home.cta.report')}</a>
-      <a class="btn secondary" href="#/alerts">${t('home.cta.alerts')}</a>
     </div>`;
   const draw = () => {
     const el = document.getElementById('priv');
@@ -1070,6 +1076,7 @@ function viewHow() {
   app.querySelectorAll('[data-level]').forEach((b) => b.onclick = () => { level = b.dataset.level; try { localStorage.setItem('cf-priv', level); } catch {} draw(); });
   draw();
 }
+
 
 // ------------------------------------------------------------------------------- Know your rights
 const TRUST_ICON = {
