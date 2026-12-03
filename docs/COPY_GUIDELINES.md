@@ -32,6 +32,34 @@ claim is the most dangerous thing we can ship. So:
   feature not yet built — is a dishonest, misleading claim even when the drift is unintentional.
   If you can't verify it in the code, don't ship it.
 
+## Every cited source must be real, referenceable, and fact-checked (highest priority)
+
+People will call these numbers and trust these organizations in an emergency. A fabricated,
+wrong, or stale contact is a direct safety failure. So every external source we put in the app
+or its docs — an organization, phone number, hotline, SMS line, URL, directory, or any resource
+we name — must clear this bar before it ships:
+
+- **Real and independently verifiable.** The organization and the exact contact must exist and be
+  possible for anyone to look up. Never invent, guess, approximate, or "reconstruct" a number,
+  name, or URL. If you cannot point someone else to where it came from, it does not go in.
+- **At least two current, citable sources.** Confirm every number against two or more independent,
+  recent sources — the organization's own site plus a second (reputable news, an official `.gov`
+  page, or a maintained national directory). One source is not enough. Prefer official and
+  first-party sources over aggregators; prefer recent over old.
+- **Fact-checked, not copied on faith.** A number appearing in a directory is a starting point, not
+  proof. Check it against a second source and sanity-check it (e.g., the area code matches the
+  state/region). An entry's own claim about itself is not verification.
+- **Conflicts or doubt mean drop it.** If sources disagree on the digits, the prefix looks wrong, or
+  you cannot confirm it against a second current source, leave it out. A state on the national
+  fallback is honest; a wrong local number is dangerous. (This is the rule that caught a New Haven
+  line listed as both `220-` and `854-`, neither a Connecticut area code — dropped, and the
+  well-sourced ULA line `475-323-9413` used instead.)
+- **Record provenance.** Every resource file carries a `verified` date and a `sources` list, and
+  every data entry is traceable to those sources. Re-verify on a schedule — numbers change, and an
+  unverified old number is treated as unconfirmed, not as fact.
+- **No lower bar for being helpful.** Wanting fuller coverage never justifies a shakier source.
+  Fewer, verified contacts beat more, uncertain ones.
+
 ## Plain speech by default; technical detail is opt-in (highest priority)
 
 The default reader is a frightened person with no technical or legal background. Write for them.
