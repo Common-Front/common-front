@@ -8,7 +8,7 @@ import { scrub } from '/shared/scrub.js';
 import { encode, coarsen, center, areaAround, WATCH_RADIUS_KM, bounds as geoBounds } from '/shared/geohash.js';
 
 const app = document.getElementById('app');
-let META, JURIS;
+let META, JURIS, KYR;
 const catLabel = (id) => tt(`cat.${id}`);
 const eqLabel = (id) => tt(`eq.${id}`);
 const dirLabel = (id) => tt(`dir.${id}`);
@@ -32,6 +32,8 @@ async function boot() {
   try { META = await api('/api/meta'); kvSet('meta-cache', META); }
   catch (e) { META = await kvGet('meta-cache'); if (!META) throw e; }
   JURIS = await api('/data/jurisdictions.json');
+  try { KYR = await api('/data/kyr-resources.json'); kvSet('kyr-cache', KYR); }
+  catch (e) { KYR = await kvGet('kyr-cache') || { national: [], states: {} }; }
   await loadRegistry().catch(() => {});   // federation: cache the node registry for on-device routing
   await setLang(lang());
   document.querySelectorAll('[data-lang]').forEach((sel) => {
@@ -1070,6 +1072,14 @@ function viewHow() {
 }
 
 // ------------------------------------------------------------------------------- Know your rights
+function kyrResList(list) {
+  return (list || []).map((r) => {
+    const link = r.tel ? `<a href="tel:+${esc(r.tel)}">${esc(r.display || r.tel)}</a>`
+      : r.url ? `<a href="${esc(r.url)}" rel="noreferrer noopener">${esc(r.url.replace('https://', '').replace('http://', ''))}</a>` : '';
+    return `<p><strong>${esc(r.name)}</strong> <span class="muted small">${esc(t('kyr.type.' + r.type))}</span>${link ? `<br>${link}` : ''}${r.note ? ` <span class="muted small">${esc(r.note)}</span>` : ''}</p>`;
+  }).join('');
+}
+
 function viewKyr() {
   app.innerHTML = `<h1>${t('kyr.h1')}</h1>
     <p class="lede">${t('kyr.lede')}</p>
@@ -1096,13 +1106,18 @@ function viewKyr() {
     </ul>
     <div class="card">
       <h2>${t('kyr.help.h')}</h2>
-      <p><strong>${t('kyr.help.casa')}:</strong> <a href="tel:+18882146016">1-888-214-6016</a></p>
-      <p><strong>${t('kyr.help.amica')}:</strong> <a href="tel:+12023313320">(202) 331-3320</a></p>
-      <p><strong>${t('kyr.help.aclu')}:</strong> <a href="https://www.aclu-md.org" rel="noreferrer noopener">aclu-md.org</a></p>
-      <p><strong>${t('kyr.help.211')}:</strong> <a href="tel:211">2-1-1</a></p>
+      <h3>${t('kyr.help.national')}</h3>
+      ${kyrResList((KYR || {}).national)}
+      <h3>${t('kyr.help.state')}</h3>
+      <select id="kyr-state"><option value="">${t('kyr.help.pick')}</option>${Object.keys((KYR || {}).states || {}).map((c) => [c, JURIS[c] || c]).sort((a, b) => a[1].localeCompare(b[1])).map(([c, v]) => `<option value="${esc(c)}">${esc(v)}</option>`).join('')}</select>
+      <div id="kyr-state-res"></div>
+      <p class="muted small">${t('kyr.help.verified', { date: (KYR || {}).verified || '' })}</p>
     </div>
     <p class="muted small">${t('kyr.area')}</p>
     ${translationNote()}`;
+  const sel = document.getElementById('kyr-state');
+  const out = document.getElementById('kyr-state-res');
+  if (sel && out) sel.onchange = () => { const list = ((KYR || {}).states || {})[sel.value]; out.innerHTML = sel.value ? (list && list.length ? kyrResList(list) : `<p class="muted small">${t('kyr.help.none')}</p>`) : ''; };
 }
 
 // ------------------------------------------------------------------------------- About
