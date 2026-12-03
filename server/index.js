@@ -509,17 +509,29 @@ export function createServer(store = openStore()) {
     const file = path.normalize(path.join(base, urlPath.slice(prefix.length)));
     if (!file.startsWith(base) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
       // SPA fallback for client routes
-      if (!path.extname(urlPath)) return serveFile(res, path.join(STATIC['/'], 'index.html'));
+      if (!path.extname(urlPath)) return serveFile(res, path.join(STATIC['/'], 'index.html'), req);
       return send(res, 404, { error: 'Not found' });
     }
-    serveFile(res, file);
+    serveFile(res, file, req);
   }
-  function serveFile(res, file) {
+  function serveFile(res, file, req) {
     const ext = path.extname(file);
+    const st = fs.statSync(file);
+    // Validator from size+mtime: an unchanged file 304s (cheap), and a redeploy
+    // (mtime changes) is fetched fresh. 'no-cache' means cache-but-revalidate every
+    // load, so deploys and asset swaps appear immediately; the service worker still
+    // provides the offline fallback.
+    const etag = `"${st.size.toString(16)}-${Math.round(st.mtimeMs).toString(16)}"`;
+    if (req && req.headers['if-none-match'] === etag) {
+      res.writeHead(304, { ...securityHeaders, ETag: etag, 'Cache-Control': 'no-cache' });
+      return res.end();
+    }
     res.writeHead(200, {
       ...securityHeaders,
       'Content-Type': TYPES[ext] || 'application/octet-stream',
-      'Cache-Control': ext === '.html' || file.endsWith('sw.js') ? 'no-cache' : 'public, max-age=300',
+      'Cache-Control': 'no-cache',
+      ETag: etag,
+      'Last-Modified': new Date(st.mtimeMs).toUTCString(),
     });
     fs.createReadStream(file).pipe(res);
   }

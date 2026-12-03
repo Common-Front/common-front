@@ -241,9 +241,9 @@ textarea { min-height: 110px; resize: vertical; }
 .alert h3 { margin: 0 0 4px; font-size: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .alert p { margin: 2px 0; font-size: 14px; color: var(--muted); }
 .alert.retracted h3 { text-decoration: line-through; color: var(--muted); }
-.dot { width: 10px; height: 10px; border-radius: 50%; background: #1fa36b; display: inline-block; box-shadow: 0 0 0 0 #1fa36b; animation: pulse 2s infinite; vertical-align: 0; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: #46c23a; display: inline-block; box-shadow: 0 0 0 0 #46c23a; animation: pulse 2s infinite; vertical-align: 0; }
 .dot.off { background: var(--muted); animation: none; }
-@keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, #1fa36b 60%, transparent); } 70% { box-shadow: 0 0 0 8px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, #46c23a 60%, transparent); } 70% { box-shadow: 0 0 0 8px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
 @media (prefers-reduced-motion: reduce) { .dot { animation: none; } .btn:active { transform: none; } }
 
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -508,5 +508,5 @@ ol.steps-list { padding-inline-start: 22px; } ol.steps-list li { margin: 8px 0; 
 .install-nudge a{color:var(--ink);font-weight:700;text-decoration:none}
 .install-nudge a:hover{text-decoration:underline}
 .live-banner .dot{vertical-align:-1px;margin-right:4px;width:9px;height:9px}
-.live-banner .dot:not(.off){background:#17c46a;filter:drop-shadow(0 0 3px rgba(23,196,106,.9))}
+.live-banner .dot:not(.off){background:#46c23a;filter:drop-shadow(0 0 4px rgba(70,194,58,.95))}
 .live-banner .dot.off{background:var(--live-ink);box-shadow:none;animation:none;filter:none}

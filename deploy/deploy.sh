@@ -26,6 +26,12 @@ echo "[deploy] $before -> $after"
 echo "[deploy] syncing code into $APP_DIR (data and .git preserved)"
 rsync -a --delete --exclude /data --exclude /.git "$SRC_DIR"/ "$APP_DIR"/
 
+# Stamp the service-worker cache version with this commit so every deploy invalidates
+# the old precache for all clients. (ETag + no-cache headers keep assets fresh online;
+# this guarantees a clean app shell on the next launch, even for a client that was
+# holding a stale precache.) Only the live copy is stamped; the committed sw.js is untouched.
+sed -i "s/const VERSION = '[^']*'/const VERSION = 'cf-$after'/" "$APP_DIR/public/sw.js"
+
 echo "[deploy] restarting $SERVICE"
 systemctl restart "$SERVICE"
 sleep 1
@@ -38,5 +44,5 @@ else
   exit 1
 fi
 
-echo "[deploy] live version: $(grep -o 'cf-v[0-9]*' "$APP_DIR/public/sw.js" | head -1)"
+echo "[deploy] live version: $(grep -oE "cf-[0-9A-Za-z]+" "$APP_DIR/public/sw.js" | head -1)"
 echo "[deploy] done"
