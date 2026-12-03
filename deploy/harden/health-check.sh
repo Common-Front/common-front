@@ -35,6 +35,24 @@ if [ -n "$end" ]; then
   [ "$end_s" != "0" ] && [ "$days" -lt "$CERT_DAYS_MIN" ] && problems+=("TLS cert for $DOMAIN expires in ${days}d (< ${CERT_DAYS_MIN}d)")
 fi
 
+# 6. Maintenance tasks (backup / integrity / sweep): report FAIL or staleness.
+#    Only alarms when a status file exists, so uninstalled tasks never trip this.
+MAINT_DIR="${CF_MAINT_DIR:-/var/lib/common-front/maint}"
+MAINT_MAX_AGE_H="${CF_MAINT_MAX_AGE_H:-30}"
+for task in backup integrity sweep; do
+  f="$MAINT_DIR/$task.status"
+  [ -f "$f" ] || continue
+  state=$(awk '{print $1; exit}' "$f" 2>/dev/null)
+  if [ "$state" = "FAIL" ]; then
+    problems+=("maintenance '$task' FAIL: $(head -c 200 "$f")")
+  else
+    mtime=$(stat -c %Y "$f" 2>/dev/null || echo 0)
+    age_h=$(( ( $(date +%s) - mtime ) / 3600 ))
+    [ "$mtime" != "0" ] && [ "$age_h" -gt "$MAINT_MAX_AGE_H" ] \
+      && problems+=("maintenance '$task' stale: last ran ${age_h}h ago (> ${MAINT_MAX_AGE_H}h)")
+  fi
+done
+
 if [ "${#problems[@]}" -eq 0 ]; then exit 0; fi
 
 BODY=$(printf '%s\n' "Common Front health check on $(hostname) at $(date -Is):" "" "${problems[@]}")

@@ -1,0 +1,11 @@
+# Install to /etc/systemd/system/ then: systemctl enable --now <name>.timer
+[Unit]
+Description=Daily Common Front integrity check
+
+[Timer]
+OnCalendar=*-*-* 03:50:00
+RandomizedDelaySec=20m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

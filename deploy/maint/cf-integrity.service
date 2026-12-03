@@ -1,0 +1,18 @@
+# Install to /etc/systemd/system/ then: systemctl daemon-reload
+[Unit]
+Description=Common Front public-record + registry integrity check
+After=network-online.target common-front.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=commonfront
+Group=commonfront
+WorkingDirectory=/opt/common-front
+EnvironmentFile=/etc/common-front/env
+ExecStart=/usr/local/sbin/cf-integrity.sh
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/common-front
