@@ -300,8 +300,8 @@ function renderHome() {
       <h1>${lines.map((l) => `<span>${esc(l)}</span>`).join('')}</h1>
       <p class="lede">${t('home.lede')}</p>
       <div class="cta">
-        <a class="btn go" href="#/report">${t('home.cta.report')}</a>
-        <a class="btn secondary" href="#/alerts">${t('home.cta.alerts')}</a>
+        <a class="btn go" href="#/alerts">${t('home.cta.alerts')}</a>
+        <a class="btn secondary" href="#/report">${t('home.cta.report')}</a>
       </div>
       <a class="hero-how" href="#/how"><strong>${t('how.link')}</strong><span>${t('how.lede')}</span></a>
       ${nums.length ? `<p class="pulse">${nums.join(' · ')}</p>` : ''}
