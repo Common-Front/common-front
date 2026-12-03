@@ -26,6 +26,11 @@ claim is the most dangerous thing we can ship. So:
   publish delay 24 h, alerts expire after 2 h, raw evidence 14 days). Prefer the `{days}` / `{h}`
   placeholders over hard-coded numbers so copy can't drift from config.
 - **When in doubt, under-claim.** A modest true statement beats an impressive false one.
+- **Cross-check every copy change against the code — always, not just privacy claims.** Before
+  shipping any string (coverage, features, how it works, numbers, who runs it), confirm the code
+  actually does what it says. Stale or aspirational copy — a coverage area that has changed, a
+  feature not yet built — is a dishonest, misleading claim even when the drift is unintentional.
+  If you can't verify it in the code, don't ship it.
 
 ## Plain speech by default; technical detail is opt-in (highest priority)
 
