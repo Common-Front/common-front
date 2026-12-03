@@ -482,9 +482,10 @@ ol.steps-list { padding-inline-start: 22px; } ol.steps-list li { margin: 8px 0; 
 /* Get help: location-first, triage-by-situation */
 .wherebar{background:var(--wash);border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin:6px 0 16px}
 .wherebar label{display:block;font-weight:700;margin-bottom:8px}
-.whererow{display:flex;gap:8px;flex-wrap:wrap}
-.whererow select{flex:1 1 55%;min-width:0;font:inherit;font-size:16px;padding:10px;border:2px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
-.whererow .btn{white-space:nowrap}
+.whererow{display:flex;flex-direction:column;gap:8px}
+.whererow select{width:100%;font:inherit;font-size:16px;padding:10px;border:2px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
+.whererow .btn{width:100%;white-space:nowrap}
+@media(min-width:560px){.whererow{flex-direction:row;align-items:stretch}.whererow select{flex:1 1 auto}.whererow .btn{width:auto;flex:0 0 auto}}
 .dline{margin:0 0 16px}
 .htriage{border:2px solid var(--line);border-radius:16px;padding:14px 16px 8px;margin:0 0 14px}
 .htriage.now{border-color:var(--action);border-width:3px}
@@ -501,3 +502,11 @@ ol.steps-list { padding-inline-start: 22px; } ol.steps-list li { margin: 8px 0; 
 .morelink{display:block;margin:4px 0 14px;padding:14px 16px;border:2px solid var(--line);border-radius:14px;text-decoration:none;color:var(--ink);font-weight:700}
 .morelink span{display:block;font-weight:400;color:var(--muted);font-size:13.5px;margin-top:2px}
 .otherblock h3{margin:14px 0 6px}
+
+/* "Save as a web app" nudge + live-banner glowing dot */
+.install-nudge{margin:14px 0;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;font-size:14px;background:var(--wash)}
+.install-nudge a{color:var(--ink);font-weight:700;text-decoration:none}
+.install-nudge a:hover{text-decoration:underline}
+.live-banner .dot{vertical-align:-1px;margin-right:4px;width:9px;height:9px}
+.live-banner .dot:not(.off){background:#17c46a;filter:drop-shadow(0 0 3px rgba(23,196,106,.9))}
+.live-banner .dot.off{background:var(--live-ink);box-shadow:none;animation:none;filter:none}

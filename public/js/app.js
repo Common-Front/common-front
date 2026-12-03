@@ -182,7 +182,7 @@ const live = {
     const mine = this.active().filter((a) => a.status !== 'retracted' && this.matchWatched(a));
     const b = document.getElementById('live-banner');
     b.hidden = !this.connected || /^#\/(map|live)/.test(location.hash);
-    b.innerHTML = `● ${t(this.pulse.staffed ? 'tape.staffed' : 'tape.unstaffed')}${mine.length ? ` · ${t('tape.alerts', { n: mine.length })}` : ''}`;
+    b.innerHTML = `<span class="dot${this.pulse.staffed ? '' : ' off'}"></span> ${t(this.pulse.staffed ? 'tape.staffed' : 'tape.unstaffed')}${mine.length ? ` · ${t('tape.alerts', { n: mine.length })}` : ''}`;
     this.onView?.();
   },
   async saveWatched() {
@@ -312,6 +312,7 @@ function renderHome() {
       <li><strong>${t('how.s3.h')}</strong> ${t('how.s3.p')}</li>
     </ol>
     <p class="how-more"><a href="#/how">${t('learn.more')}</a></p>
+    ${installNudge('install.nudge')}
     ${translationNote()}`;
   fitHeadline(app.querySelector('.hero h1'));
 }
@@ -553,6 +554,7 @@ async function viewHelp(arg) {
         <p class="muted small">${t('help.locate.note')}</p>
       </div>
       <p class="dline">${t('help.danger')}</p>
+      ${installNudge('install.nudge.help')}
       ${!stState && !point ? `<p class="muted">${t('help.pickfirst')}</p>` : ''}
       ${sec('urgent', true)}${sec('detained', false)}${sec('legal', false)}
       <a class="morelink" href="#/kyr"><strong>${t('kyr.link')} →</strong><span>${t('kyr.lede')}</span></a>
@@ -562,13 +564,13 @@ async function viewHelp(arg) {
       <p class="trust-legend muted small"><span>${trustBadge(true)} ${t('kyr.trust.verified')}</span><span>${trustBadge(false)} ${t('kyr.trust.unverified')}</span></p>
       ${translationNote()}`;
     const sel = document.getElementById('help-state');
-    if (sel) sel.onchange = async () => { stState = sel.value; await kvSet('help-state', stState); render(); };
+    if (sel) sel.onchange = () => { stState = sel.value; render(); kvSet('help-state', stState).catch(() => {}); };
     const loc = document.getElementById('help-locate');
     if (loc) loc.onclick = () => {
       if (!navigator.geolocation) return toast(tt('help.locate.fail'));
       loc.disabled = true; const orig = loc.textContent; loc.textContent = tt('help.locating');
       navigator.geolocation.getCurrentPosition(
-        (pos) => { const st = stateAt(pos.coords.latitude, pos.coords.longitude); loc.disabled = false; loc.textContent = orig; if (st && K && K.states[st]) { stState = st; kvSet('help-state', st); render(); } else { toast(tt('help.locate.fail')); } },
+        (pos) => { const st = stateAt(pos.coords.latitude, pos.coords.longitude); loc.disabled = false; loc.textContent = orig; if (st && K && K.states[st]) { stState = st; render(); kvSet('help-state', st).catch(() => {}); } else { toast(tt('help.locate.fail')); } },
         () => { loc.disabled = false; loc.textContent = orig; toast(tt('help.locate.fail')); },
         { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 });
     };
@@ -834,7 +836,8 @@ function showReceipt(res, failed) {
     <ol><li>${t('rc.n1')}</li><li>${t('rc.n2', { _icon: verifiedIcon(true) })}</li><li>${t('rc.n3', { h: META.policy.publishDelayHours })}</li></ol>
     <div class="card"><strong>${t('help.after')}</strong><p>${t('help.after.p')}</p><a class="btn secondary" href="#/help">${t('help.after.btn')}</a></div>
     <div class="card"><strong>${t('rc.share.h')}</strong><p>${t('rc.share.p')}</p>
-      <div class="row"><button class="btn go" id="share">${t('share.btn')}</button><a class="btn secondary" href="#/map">${t('home.cta.alerts')}</a></div></div>`;
+      <div class="row"><button class="btn go" id="share">${t('share.btn')}</button><a class="btn secondary" href="#/map">${t('home.cta.alerts')}</a></div></div>
+    ${installNudge('install.nudge')}`;
   document.getElementById('share').onclick = share;
   document.getElementById('copy').onclick = () => navigator.clipboard.writeText(res.receipt).then(() => toast(tt('rc.copied')));
   document.getElementById('keep').onchange = async (e) => {
@@ -1089,8 +1092,8 @@ function viewDetails() {
 
 // ------------------------------------------------------------------------------- Know your rights
 const TRUST_ICON = {
-  v: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.5 19.5 5.2V11c0 5.2-3.2 9.2-7.5 10.5C7.7 20.2 4.5 16.2 4.5 11V5.2Z" fill="currentColor"/><path d="M8.5 12 11 14.6 15.6 9.2" fill="none" stroke="var(--paper)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-  u: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="var(--live)" stroke="currentColor" stroke-width="2"/><path d="M9.4 9.3a2.7 2.7 0 1 1 3.3 3c-.75.4-1.2 1-1.2 1.9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="11.5" cy="17.1" r="1.15" fill="currentColor"/></svg>`,
+  v: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.3 20.5 6.6V12c0 5-3.4 8.3-8.5 8.9C6.9 20.3 3.5 17 3.5 12V6.6Z" fill="currentColor"/><path d="M8.2 12 11 14.7 15.8 9.3" fill="none" stroke="var(--paper)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  u: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" fill="var(--live)" stroke="currentColor" stroke-width="2"/><path d="M9.4 9.5a2.7 2.7 0 1 1 3.3 3c-.75.4-1.2 1-1.2 1.9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="11.5" cy="17" r="1.1" fill="currentColor"/></svg>`,
 };
 function trustBadge(verified) {
   const k = verified ? 'v' : 'u', lbl = t(verified ? 'kyr.trust.verified' : 'kyr.trust.unverified');
@@ -1108,6 +1111,7 @@ function viewKyr() {
   app.innerHTML = `<h1>${t('kyr.h1')}</h1>
     <p class="lede">${t('kyr.lede')}</p>
     <div class="notice safety">${t('kyr.legal')}</div>
+    ${installNudge('install.nudge.help')}
     <h2>${t('kyr.s1.h')}</h2>
     <ol class="how">
       <li><strong>${t('kyr.s1.a.h')}</strong> ${t('kyr.s1.a.p')}</li>
@@ -1228,6 +1232,7 @@ let deferredInstall = null;
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; });
 window.addEventListener('appinstalled', () => { deferredInstall = null; if (location.hash.replace(/^#\/?/, '') === 'install') viewInstall(); });
 const isInstalled = () => matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+function installNudge(key) { return isInstalled() ? '' : `<p class="install-nudge"><a href="#/install">${t(key || 'install.nudge')}</a></p>`; }
 function devicePlatform() {
   const ua = navigator.userAgent || '';
   if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
