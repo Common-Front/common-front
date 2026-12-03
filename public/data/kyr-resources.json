@@ -34,13 +34,15 @@
    "name": "ACLU — Know Your Rights",
    "type": "kyr",
    "url": "https://www.aclu.org/know-your-rights/immigrants-rights",
-   "verified": true
+   "verified": true,
+   "note": "Your rights if ICE or police stop you — at home, in a car, or in public — in plain language."
   },
   {
    "name": "ILRC Red Cards (Know-Your-Rights wallet cards)",
    "type": "kyr",
    "url": "https://www.ilrc.org/red-cards-tarjetas-rojas",
-   "verified": true
+   "verified": true,
+   "note": "Free printable cards, in many languages, that assert your rights — hand one over instead of answering questions or opening the door."
   }
  ],
  "states": {

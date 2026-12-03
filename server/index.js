@@ -213,7 +213,10 @@ export function createServer(store = openStore()) {
     D.preflightEvidence(r, { mime, buf, consentBasis: req.headers['x-consent-basis'], hasAudio }); // reject early, before running ffmpeg
     if (/^(video|audio)\//.test(mime)) {
       const clean = await stripAV(buf, mime, { dropAudio: mime.startsWith('video/') && !hasAudio });
-      if (clean) { buf = clean; metadataStripped = true; }
+      // Fail closed: reporters are told video/audio metadata is removed before anything is stored.
+      // If stripping can't run (e.g. ffmpeg unavailable), refuse the file rather than store it raw.
+      if (!clean) throw new D.RuleError("Can't safely strip hidden data from video or audio right now. Upload a photo or describe what you saw instead.", 503);
+      buf = clean; metadataStripped = true;
     }
     const ev = D.addEvidence(store, r, { mime, buf, consentBasis: req.headers['x-consent-basis'], hasAudio, metadataStripped });
     store.save();

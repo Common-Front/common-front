@@ -1049,15 +1049,13 @@ function viewDetails() {
     ${sigKeyFull()}
     <div lang="en" dir="ltr">
     <h2>Two channels, on purpose</h2>
-    <p><strong>Live alerts</strong> tell people something is reported in a broad area right now, so they can stay away. An alert names the agency or group, the kind of activity, roughly how many people, and an area about ${esc(dist(5))} across — never direction of travel, vehicles, descriptions, photos or anyone's identity. It goes out when enough independent firsthand reports agree, or when an on-duty reviewer screens one. Every alert reads <span class="status unconfirmed">Unconfirmed</span> until a reviewer verifies it; reviewers can retract, and retractions are pushed too. Alerts vanish after ${META.alerts.ttlMinutes / 60} hours and are deleted a day later.</p>
+    <p><strong>Live alerts</strong> tell people something is reported in a broad area right now, so they can stay away. An alert names the agency or group, the kind of activity, roughly how many people, and an area about ${esc(dist(5))} across — never direction of travel, vehicles, descriptions, photos or anyone's identity. It goes out when enough independent firsthand reports agree, or when an on-duty reviewer screens one; a reviewer can then verify or retract it, and both are pushed. Alerts vanish after ${META.alerts.ttlMinutes / 60} hours and are deleted a day later.</p>
     <p><strong>The public record</strong> is slower: verified summaries written by one reviewer, approved by a second, published at least ${META.policy.publishDelayHours} hours after the incident.</p>
-    <h2>The ${verifiedIcon(true)} mark</h2>
-    <p>Sits next to each fact a reviewer could confirm from evidence or independent firsthand reports. Facts without it are marked ${verifiedIcon(false)}.</p>
     <h2>Review, corrections and appeals</h2>
     <ul><li>Reviewers declare no personal connection before taking a report.</li>
       <li>The reviewer who approves a public summary can't be the one who wrote it or verified its sources.</li>
       <li>With your receipt you can correct, appeal or delete your report any time.</li>
-      <li>A reported photo or video is treated as a claim to check, never proof on its own: reviewers weigh it against independent firsthand reports, and anyone can flag a report as fabricated or AI-generated. Convergence from unconnected people is the test a fake can't fake.</li>
+      <li>A reported photo or video is treated as a claim to check, never proof on its own: reviewers weigh it against independent firsthand reports, and anyone can flag a report as fabricated or AI-generated.</li>
       <li>Anyone — including people or groups described — can dispute a summary; an uninvolved reviewer decides, and corrections are logged publicly.</li></ul>
     <h2>Guarding against false reports</h2>
     <p>Firsthand attestation, a per-device anti-spam check, daily limits per connection, the agencies-or-organized-groups-only rule, independent-source checks before alerts, human review before publication, and a public dispute process. None is perfect — if you think a report is false, dispute it.</p>
@@ -1171,7 +1169,6 @@ function viewKyr() {
     <div class="card">
       <h2>${t('kyr.help.h')}</h2>
       <p>${t('kyr.help.moved')}</p>
-      <div class="cta"><a class="btn go" href="#/help">${t('help.after.btn')}</a></div>
     </div>
     <p class="muted small">${t('kyr.area')}</p>
     ${translationNote()}`;
