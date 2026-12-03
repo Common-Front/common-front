@@ -519,57 +519,59 @@ async function viewHelp(arg) {
   const K = KYR || await api('/data/kyr-resources.json').catch(() => null);
   if (!data) { app.innerHTML = `<h1>${t('help.h1')}</h1>${seg}<p class="error">${t('load.fail', { msg: '' })}</p>`; return; }
   const TYPECAT = { report: 'urgent', detention: 'detained', legal: 'legal' };
+  const OTHER = ['rights', 'hate', 'support', 'community', 'organize'];
   if (!live.watched.length) live.watched = (await kvGet('watched')) || [];
   let point = null;
-  const w0 = live.watched[0];
-  if (w0) { const b = boxOf(cellsOf(w0)); point = { lat: (b[0] + b[2]) / 2, lon: (b[1] + b[3]) / 2 }; }
-  let stState = (await kvGet('help-state')) || '';
+  if (live.watched[0]) { const b = boxOf(cellsOf(live.watched[0])); point = { lat: (b[0] + b[2]) / 2, lon: (b[1] + b[3]) / 2 }; }
+  let stState = (await kvGet('help-state')) || (point ? stateAt(point.lat, point.lon) || '' : '');
   const inBox = (pt, b) => pt.lat >= b[0] && pt.lat <= b[2] && pt.lon >= b[1] && pt.lon <= b[3];
   const boxArea = (b) => (b[2] - b[0]) * (b[3] - b[1]);
-  const rank = (r) => { if (!point) return 0; const hits = r.serves.map((k) => data.regions[k]?.box).filter((b) => b && inBox(point, b)); return hits.length ? Math.min(...hits.map(boxArea)) : Infinity; };
-  const langName = (c) => LANGS.find((l) => l.code === c)?.name || c;
-  const month = (m) => new Date(`${m}-15`).toLocaleDateString(lang(), { month: 'short', year: 'numeric' });
-  const card = (r) => {
-    let phones = r.phones;
-    if (point && !r.kyr && r.phones.some((ph) => ph.region)) {
-      const m = r.phones.filter((ph) => ph.region && inBox(point, data.regions[ph.region].box));
-      if (m.length) { const best = Math.min(...m.map((ph) => boxArea(data.regions[ph.region].box))); phones = m.filter((ph) => boxArea(data.regions[ph.region].box) === best); }
-    }
-    const shown = phones.length ? phones : r.phones;
-    const serves = r.servesText || r.serves.map((k) => data.regions[k]?.name || k).join(', ');
-    const meta = [r.hours && t('help.hours', { hours: r.hours }), r.languages?.length && t('help.langs', { langs: r.languages.map(langName).join(', ') }), serves && t('help.serves', { areas: serves }), r.checked && t('help.checked', { date: r.kyr ? r.checked : month(r.checked) })].filter(Boolean).join(' · ');
-    return `<article class="res">
-      <h3>${trustBadge(r.verified !== false)}${esc(r.name)}</h3>
-      <p>${esc(r.what)}</p>${r.note ? `<p class="small">${esc(r.note)}</p>` : ''}
-      <div class="res-actions">${shown.map((ph) => `<a class="btn go" href="tel:${esc(ph.number)}">${t('help.call', { number: ph.display })}${shown.length > 1 && ph.label ? ` <span class="small">${esc(ph.label)}</span>` : ''}</a>${ph.sms ? `<a class="btn secondary" href="sms:${esc(ph.number)}">${t('help.text')}</a>` : ''}`).join('')}
-        ${r.url ? `<a class="btn secondary" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${t('help.web')}</a>` : ''}
-        ${r.email ? `<a class="btn secondary" href="mailto:${esc(r.email)}">${t('help.email')}</a>` : ''}</div>
-      ${meta ? `<p class="small muted">${meta}</p>` : ''}
-    </article>`;
+  const rank = (r) => { if (!point) return Infinity; const hits = r.serves.map((k) => data.regions[k]?.box).filter((b) => b && inBox(point, b)); return hits.length ? Math.min(...hits.map(boxArea)) : Infinity; };
+  const kyrShape = (r) => ({ name: r.name, category: TYPECAT[r.type], verified: r.verified !== false, note: r.note, url: r.url, phones: r.tel ? [{ number: '+' + r.tel, display: r.display || r.tel }] : [] });
+  const entry = (r, loud) => {
+    const ph = r.phones && r.phones.length ? r.phones : [];
+    const links = [r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${t('help.web')}</a>` : '', r.email ? `<a href="mailto:${esc(r.email)}">${t('help.email')}</a>` : ''].filter(Boolean).join(' · ');
+    return `<div class="hentry">
+      ${ph.length ? ph.map((pp, i) => `<a class="callbtn${i === 0 && loud ? '' : ' alt'}" href="tel:${esc(pp.number)}"><span class="cb-name">${esc(i && pp.label ? pp.label : r.name)}</span><span class="cb-num">${esc(pp.display)}</span></a>`).join('') : `<p class="hname">${esc(r.name)}</p>`}
+      <p class="hmeta small muted">${trustBadge(r.verified !== false)}${r.note ? ' ' + esc(r.note) : ''}${links ? ` · ${links}` : ''}</p>
+    </div>`;
   };
-  const kyrAsRes = (list, servesText) => (list || []).filter((r) => TYPECAT[r.type]).map((r) => ({ kyr: true, name: r.name, what: tt('kyr.type.' + r.type), category: TYPECAT[r.type], phones: r.tel ? [{ number: '+' + r.tel, display: r.display || r.tel, sms: r.sms }] : [], url: r.url, note: r.note, serves: [], servesText, checked: (K && K.verified) || '', verified: r.verified !== false }));
   const render = () => {
     const near = [], far = [];
     for (const r of data.resources) (rank(r) === Infinity ? far : near).push({ ...r, verified: true });
     near.sort((a, b) => rank(a) - rank(b));
-    const kyrNat = K ? kyrAsRes(K.national, tt('kyr.help.national')) : [];
-    const kyrSt = (K && stState && K.states[stState]) ? kyrAsRes(K.states[stState], JURIS[stState] || stState) : [];
+    const kNat = K ? K.national.filter((r) => TYPECAT[r.type]).map(kyrShape) : [];
+    const kSt = (K && stState && K.states[stState]) ? K.states[stState].filter((r) => TYPECAT[r.type]).map(kyrShape) : [];
+    const forCat = (c) => [...near.filter((r) => r.category === c), ...kSt.filter((r) => r.category === c), ...kNat.filter((r) => r.category === c)];
     const opts = K ? Object.keys(K.states).map((c) => [c, JURIS[c] || c]).sort((a, b) => a[1].localeCompare(b[1])).map(([c, v]) => `<option value="${esc(c)}" ${c === stState ? 'selected' : ''}>${esc(v)}</option>`).join('') : '';
-    const catBlock = (c) => { const all = [...near.filter((r) => r.category === c), ...kyrSt.filter((r) => r.category === c), ...kyrNat.filter((r) => r.category === c)]; return all.length ? `<h2>${t('help.cat.' + c)}</h2>${all.map(card).join('')}` : ''; };
+    const sec = (c, loud) => { const list = forCat(c); return list.length ? `<section class="htriage${loud ? ' now' : ''}"><h2>${t('help.cat.' + c)}</h2>${list.map((r) => entry(r, loud)).join('')}</section>` : ''; };
+    const other = OTHER.map((c) => { const list = near.filter((r) => r.category === c); return list.length ? `<h3>${t('help.cat.' + c)}</h3>${list.map((r) => entry(r, false)).join('')}` : ''; }).join('');
     app.innerHTML = `<h1>${t('help.h1')}</h1>${seg}
-      <p class="lede">${t('help.lede')}</p>
-      <div class="notice safety">${t('help.danger')}</div>
-      <p class="reslinks"><a href="#/kyr">${t('kyr.link')}</a><a href="#/how">${t('how.link')}</a></p>
-      <label for="help-state" class="small">${t('help.state.label')}</label>
-      <select id="help-state"><option value="">${t('kyr.help.pick')}</option>${opts}</select>
-      ${data.categories.map(catBlock).join('')}
-      ${far.length ? `<details><summary>${t('help.more', { n: far.length })}</summary>${far.map(card).join('')}</details>` : ''}
+      <div class="wherebar">
+        <label for="help-state">${t('help.where')}</label>
+        <div class="whererow"><select id="help-state"><option value="">${t('kyr.help.pick')}</option>${opts}</select><button type="button" class="btn secondary" id="help-locate">${t('help.locate')}</button></div>
+        <p class="muted small">${t('help.locate.note')}</p>
+      </div>
+      <p class="dline">${t('help.danger')}</p>
+      ${!stState && !point ? `<p class="muted">${t('help.pickfirst')}</p>` : ''}
+      ${sec('urgent', true)}${sec('detained', false)}${sec('legal', false)}
+      <a class="morelink" href="#/kyr"><strong>${t('kyr.link')} →</strong><span>${t('kyr.lede')}</span></a>
+      ${other ? `<details class="otherblock"><summary>${t('help.other')}</summary>${other}</details>` : ''}
+      ${far.length ? `<details><summary>${t('help.more', { n: far.length })}</summary>${far.map((r) => entry(r, false)).join('')}</details>` : ''}
       <p class="small muted">${t('help.disclaimer', { _email: `<a href="mailto:${esc(META.contacts.admin)}">${esc(META.contacts.admin)}</a>` })}</p>
-      <p class="muted small">${t('kyr.help.verified', { date: (K && K.verified) || '' })}</p>
       <p class="trust-legend muted small"><span>${trustBadge(true)} ${t('kyr.trust.verified')}</span><span>${trustBadge(false)} ${t('kyr.trust.unverified')}</span></p>
       ${translationNote()}`;
-    const selEl = document.getElementById('help-state');
-    if (selEl) selEl.onchange = async () => { stState = selEl.value; await kvSet('help-state', stState); render(); };
+    const sel = document.getElementById('help-state');
+    if (sel) sel.onchange = async () => { stState = sel.value; await kvSet('help-state', stState); render(); };
+    const loc = document.getElementById('help-locate');
+    if (loc) loc.onclick = () => {
+      if (!navigator.geolocation) return toast(tt('help.locate.fail'));
+      loc.disabled = true; const orig = loc.textContent; loc.textContent = tt('help.locating');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => { const st = stateAt(pos.coords.latitude, pos.coords.longitude); loc.disabled = false; loc.textContent = orig; if (st && K && K.states[st]) { stState = st; kvSet('help-state', st); render(); } else { toast(tt('help.locate.fail')); } },
+        () => { loc.disabled = false; loc.textContent = orig; toast(tt('help.locate.fail')); },
+        { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 });
+    };
   };
   render();
 }

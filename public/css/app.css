@@ -478,3 +478,26 @@ ol.steps-list { padding-inline-start: 22px; } ol.steps-list li { margin: 8px 0; 
 .detail-link strong{display:block;font-weight:700;}
 .detail-link span{display:block;font-weight:400;color:var(--muted);font-size:14px;margin-top:3px;}
 .detail-link:hover{background:var(--wash);}
+
+/* Get help: location-first, triage-by-situation */
+.wherebar{background:var(--wash);border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin:6px 0 16px}
+.wherebar label{display:block;font-weight:700;margin-bottom:8px}
+.whererow{display:flex;gap:8px;flex-wrap:wrap}
+.whererow select{flex:1 1 55%;min-width:0;font:inherit;font-size:16px;padding:10px;border:2px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
+.whererow .btn{white-space:nowrap}
+.dline{margin:0 0 16px}
+.htriage{border:2px solid var(--line);border-radius:16px;padding:14px 16px 8px;margin:0 0 14px}
+.htriage.now{border-color:var(--action);border-width:3px}
+.htriage h2{margin:0 0 10px;font:800 20px/1.15 var(--font);color:var(--ink);letter-spacing:0}
+.htriage.now h2{color:var(--action)}
+.hentry{margin-bottom:10px}
+.callbtn{display:block;background:var(--action);color:#fff;border:2px solid var(--action);border-radius:12px;padding:11px 14px;text-decoration:none;margin-bottom:6px}
+.callbtn.alt{background:var(--paper);color:var(--ink);border-color:var(--line)}
+.callbtn .cb-name{display:block;font-weight:700;font-size:15px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+.callbtn .cb-num{display:block;font-weight:800;font-size:18px;margin-top:2px;letter-spacing:.01em}
+.callbtn.alt .cb-num{color:var(--ink)}
+.hname{font-weight:700;margin:4px 0}
+.hmeta{margin:2px 0 0}.hmeta a{margin-left:4px}
+.morelink{display:block;margin:4px 0 14px;padding:14px 16px;border:2px solid var(--line);border-radius:14px;text-decoration:none;color:var(--ink);font-weight:700}
+.morelink span{display:block;font-weight:400;color:var(--muted);font-size:13.5px;margin-top:2px}
+.otherblock h3{margin:14px 0 6px}
