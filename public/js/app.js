@@ -643,7 +643,7 @@ async function viewHelp(arg) {
     <section class="suggest-cta">
       <h2>${t('help.suggest.h')}</h2>
       <p class="small muted">${t('sug.lede')}</p>
-      <a class="btn go block" href="#/suggest">${t('sug.h1')}</a>
+      <a class="btn block" href="#/suggest">${t('sug.h1')}</a>
     </section>
     ${localHtml}
     ${THREATS.map(natSection).join('')}
