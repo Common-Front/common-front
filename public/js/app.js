@@ -647,9 +647,10 @@ async function viewHelp(arg) {
     </section>
     ${localHtml}
     ${THREATS.map(natSection).join('')}
-    <section class="htriage"><h2>${t('kyr.link')}</h2>
-      <a class="morelink" href="#/kyr"><strong>${t('kyr.lede')} \u2192</strong></a>
-    </section>
+    <a class="kyr-cta" href="#/kyr">
+      <h2>${t('kyr.link')} \u2192</h2>
+      <p>${t('kyr.lede')}</p>
+    </a>
     ${sigKey('trust')}
     ${installNudge('install.nudge.help')}
     <p class="small muted">${t('help.disclaimer', { _email: `<a href="mailto:${esc(META.contacts.admin)}">${esc(META.contacts.admin)}</a>` })}</p>
