@@ -118,7 +118,9 @@ Everything above works anywhere OpenStreetMap does. A few more things to change:
 
 ## Get listed on the communities map
 
-The app has a page listing every Common Front community. To add yours, open a pull request on `public/data/communities.json` in the main repository with your name, area, country, the box from `SERVICE_AREA`, your languages, the month you launched, and the federation fields: a stable short `id`, the `jurisdictions` you serve (ISO-3166-2 codes, matching `SERVICE_JURISDICTIONS`), and `status` (`active`). That file is the curated source; a maintainer then runs `node scripts/sign-registry.mjs` to rebuild the signed, verifiable registry (`public/data/registry.json`), which pins each node's published record key.
+The app has a page listing every Common Front community, with a gold star on the map at each node's home. To add yours, open a pull request on `public/data/communities.json` in the main repository with your name, area, country, `at` (your `[lat, lon]` home base, where your star appears), the box from `SERVICE_AREA`, your languages, the month you launched, and the federation fields: a stable short `id`, the `jurisdictions` you serve (ISO-3166-2 codes, matching `SERVICE_JURISDICTIONS`), and `status` (`active`). That file is the curated source; a maintainer then runs `node scripts/sign-registry.mjs` to rebuild the signed, verifiable registry (`public/data/registry.json`), which pins each node's published record key.
+
+**Keep the name "Common Front."** The shared name is what makes the network one network. Your `name` must be exactly `Common Front`, or `Common Front` followed by your place — for example `Common Front Richmond` or `Common Front Chicago`. The signer rejects any other name, so a node can't rebrand itself out of the mesh. Every new server strengthens the network and makes it harder to silence; as communities join across regions and, in time, other countries, the map and the alerts extend with them — with no central server to seize.
 
 ## Languages
 

@@ -499,12 +499,15 @@ async function viewCommunities() {
     <h1>${t('com.h1')}</h1>
     <p class="lede">${t('com.lede')}</p>
     <div id="map"></div>
-    <div class="rows">${communities.map((c) => {
+    <div class="communities">${communities.map((c) => {
       const mine = c.url && new URL(c.url).origin === here;
-      return `<article class="alert">
-        <h3>${esc(c.name)} ${mine ? `<span class="status verified">${t('com.here')}</span>` : ''}</h3>
-        <p>${esc(c.area)} · ${esc(c.country)}${c.since ? ` · ${t('com.since', { date: new Date(c.since + '-15').toLocaleDateString(lang(), { month: 'short', year: 'numeric' }) })}` : ''}</p>
-        ${!mine && /^https:\/\//.test(c.url || '') ? `<p><a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${t('com.visit')} ${esc(new URL(c.url).host)}</a></p>` : ''}
+      const since = c.since ? t('com.since', { date: new Date(c.since + '-15').toLocaleDateString(lang(), { month: 'short', year: 'numeric' }) }) : '';
+      const meta = [esc(c.area), esc(c.country), since].filter(Boolean).join(' · ');
+      return `<article class="community${mine ? ' mine' : ''}">
+        <div class="community-head"><span class="community-swatch" aria-hidden="true"></span>
+          <h3>${esc(c.name)}</h3>${mine ? `<span class="status verified">${t('com.here')}</span>` : ''}</div>
+        <p class="community-meta">${meta}</p>
+        ${!mine && /^https:\/\//.test(c.url || '') ? `<p class="community-visit"><a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${t('com.visit')} ${esc(new URL(c.url).host)} →</a></p>` : ''}
       </article>`;
     }).join('')}</div>
     <h2>${t('com.add.h')}</h2>
@@ -512,9 +515,20 @@ async function viewCommunities() {
     <p><a class="btn secondary" href="#/join/host">${t('com.add.btn')}</a></p>
     ${translationNote()}`;
   const map = createMap(document.getElementById('map'), { tileUrl: META.tileUrl, home: META.serviceArea.bounds });
-  const valid = communities.filter((c) => Array.isArray(c.bounds) && c.bounds.length === 4 && c.bounds.every(Number.isFinite));
-  map.setLayers([{ color: '--live', stroke: '--ink', fill: 0.55, items: valid.map((c) => ({ box: c.bounds, label: c.name })) }]);
-  map.fitBoxes(valid.map((c) => c.bounds));
+  // One gold star per running Common Front server, placed at its home base. The mesh grows —
+  // and goes international — as more communities stand up their own node.
+  const homeOf = (c) => (Array.isArray(c.at) && c.at.length === 2 && c.at.every(Number.isFinite)) ? c.at
+    : (Array.isArray(c.bounds) && c.bounds.length === 4 && c.bounds.every(Number.isFinite)
+      ? [(c.bounds[0] + c.bounds[2]) / 2, (c.bounds[1] + c.bounds[3]) / 2] : null);
+  const stars = communities.map((c) => { const at = homeOf(c); return at ? { star: { lat: at[0], lon: at[1] }, label: c.name } : null; }).filter(Boolean);
+  map.setLayers([{ color: '--live', stroke: '--ink', items: stars }]);
+  // Frame the stars with padding (and a sensible minimum span) so a lone node isn't over-zoomed.
+  const lats = stars.map((s) => s.star.lat), lons = stars.map((s) => s.star.lon);
+  if (lats.length) {
+    const s = Math.min(...lats), n = Math.max(...lats), w = Math.min(...lons), e = Math.max(...lons);
+    const padLat = Math.max(2.5, (n - s) * 0.6), padLon = Math.max(3.5, (e - w) * 0.6);
+    map.fitBoxes([[s - padLat, w - padLon, n + padLat, e + padLon]]);
+  }
 }
 
 // ------------------------------------------------------------------------------- Get help
@@ -573,10 +587,14 @@ async function viewHelp(arg) {
   // local (driven by on-device location). We never pretend to coverage we can't staff \u2014
   // where a region has no vetted local resources, we say so plainly. See docs/FUTURE_WORK.md.
   const DEEP = ['US-DC', 'US-MD', 'US-VA']; // the region with deep, staffed coverage today
-  const shape = (r) => ({ id: r.id, community: !!r.community, name: r.name, verified: r.verified !== false, note: r.note, url: r.url, email: r.email, phones: r.tel ? [{ number: '+' + r.tel, display: r.display || r.tel }] : [] });
+  const shape = (r) => ({ id: r.id, community: !!r.community, name: r.name, verified: r.verified !== false, note: r.note, url: r.url, social: r.social, email: r.email, phones: r.tel ? [{ number: '+' + r.tel, display: r.display || r.tel }] : [] });
   const entry = (r, loud) => {
     const ph = r.phones && r.phones.length ? r.phones : [];
-    const links = [r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${t('help.web')}</a>` : '', r.email ? `<a href="mailto:${esc(r.email)}">${t('help.email')}</a>` : ''].filter(Boolean).join(' \u00b7 ');
+    const links = [
+      r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${t('help.web')}</a>` : '',
+      r.social ? `<a href="${esc(r.social)}" target="_blank" rel="noopener noreferrer">${t('help.social')}</a>` : '',
+      r.email ? `<a href="mailto:${esc(r.email)}">${t('help.email')}</a>` : '',
+    ].filter(Boolean).join(' \u00b7 ');
     const note = [r.note ? esc(r.note) : '', links].filter(Boolean).join(' \u00b7 ');
     return `<div class="hentry">
       <p class="hname">${trustBadge(r.verified !== false)}${esc(r.name)}</p>
@@ -602,7 +620,8 @@ async function viewHelp(arg) {
     localHtml = `<section class="htriage local"><h2>${t('help.local.find')}</h2>
       <p class="small muted">${t('help.local.find.p')}</p>
       <button class="btn secondary" id="locbtn">${t('help.local.btn')}</button>
-      <p class="error" id="locerr"></p></section>`;
+      <p class="error" id="locerr"></p>
+      <p class="small"><a href="#/suggest">${t('help.cov.suggest')}</a></p></section>`;
   } else {
     const seedLocal = K.states && K.states[helpState] ? K.states[helpState] : [];
     const commLocal = (COMM.states && COMM.states[helpState]) || [];
@@ -1469,8 +1488,12 @@ function viewSuggest(arg) {
       <div id="sgthreatwrap" hidden><label for="sgthreat">${t('sug.threat')}</label>
         <select id="sgthreat">${THREATS.map((c) => `<option value="${c}">${t('help.threat.' + c)}</option>`).join('')}</select></div>
       <label for="sgname">${t('sug.name')} <span class="hint">${t('sug.name.hint')}</span></label><input type="text" id="sgname" maxlength="120" autocomplete="off">
-      <label for="sgphone">${t('sug.phone')} <span class="hint">${t('sug.phone.hint')}</span></label><input type="tel" id="sgphone" maxlength="40" autocomplete="off">
-      <label for="sgurl">${t('sug.url')} <span class="hint">${t('sug.url.hint')}</span></label><input type="url" id="sgurl" maxlength="300" autocomplete="off">
+      <fieldset><legend>${t('sug.web')}</legend>
+        <label for="sgurl">${t('sug.url')} <span class="hint">${t('sug.url.hint')}</span></label><input type="url" id="sgurl" maxlength="300" autocomplete="off">
+        <label for="sgsocial">${t('sug.social')} <span class="hint">${t('sug.social.hint')}</span></label><input type="url" id="sgsocial" maxlength="300" autocomplete="off"></fieldset>
+      <fieldset><legend>${t('sug.contactm')}</legend>
+        <label for="sgphone">${t('sug.phone')} <span class="hint">${t('sug.phone.hint')}</span></label><input type="tel" id="sgphone" maxlength="40" autocomplete="off">
+        <label for="sgemail">${t('sug.email')} <span class="hint">${t('sug.email.hint')}</span></label><input type="email" id="sgemail" maxlength="254" autocomplete="off"></fieldset>
       <label for="sgnote">${t('sug.note')} <span class="hint">${t('sug.note.hint')}</span></label><textarea id="sgnote" rows="2" maxlength="600"></textarea>
       <fieldset><legend>${t('sug.sources')}</legend><p class="hint">${t('sug.sources.hint')}</p>
         <input type="text" id="sgs0" maxlength="300" placeholder="${t('sug.src')}" autocomplete="off">
@@ -1490,10 +1513,11 @@ function viewSuggest(arg) {
     const sources = ['sgs0', 'sgs1', 'sgs2'].map((id) => val(id).trim()).filter(Boolean);
     const body = {
       category: val('sgcat'), scope: scope.value, threat: scope.value === 'national' ? val('sgthreat') : undefined,
-      name: val('sgname').trim(), phone: val('sgphone').trim(), url: val('sgurl').trim(),
+      name: val('sgname').trim(), phone: val('sgphone').trim(), email: val('sgemail').trim(),
+      url: val('sgurl').trim(), social: val('sgsocial').trim(),
       note: val('sgnote').trim(), sources, contact: val('sgcontact').trim() || undefined,
     };
-    if (!body.category || !body.scope || !body.name || (!body.phone && !body.url) || sources.length < 2) { err.textContent = tt('sug.err.required'); return; }
+    if (!body.category || !body.scope || !body.name || (!body.url && !body.social) || (!body.phone && !body.email) || sources.length < 2) { err.textContent = tt('sug.err.required'); return; }
     const btn = document.getElementById('sgsub'); btn.disabled = true; btn.textContent = tt('sug.sending'); err.textContent = '';
     try {
       const pow = await solvePow();

@@ -1,7 +1,14 @@
 # Community resource contributions — design spec
 
-**Status:** proposal. The Help directory is national-only today (see `FUTURE_WORK.md`).
-This spec describes how community members — not just the operator and not just node
+**Status:** implemented. The pipeline is live: a public "Suggest a resource" form
+(`#/suggest`), the anti-abuse pre-screen, the two-person reviewer review in the console's
+**Resources** tab, the denylist, community dispute and retraction, and a DB-backed directory
+merged with the seed `kyr-resources.json` at serve time. Code: `server/resources.js`,
+`server/index.js` (`/api/resources/*`, `/api/review/resources/*`), `public/js/app.js`
+(`viewSuggest`), `server/console-app.js` (`viewResources`); tests in `tests/resources.test.js`.
+This document is the design spec it was built to; the one deferred piece is provenance in the
+Ed25519 record (see below) — today provenance lives in each entry's `reviewLog` and the audit log.
+It describes how community members — not just the operator and not just node
 hosts — can add local/state resources, so content scales as a community effort.
 
 ## The non-negotiable principle

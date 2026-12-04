@@ -234,7 +234,7 @@ function viewSummaries() {
 const RES_CAT = { report: 'Report / rapid response', legal: 'Legal help', kyr: 'Know your rights', detention: 'Detention support' };
 const RES_THREAT = { immigration: 'Immigration & ICE', police: 'Police misconduct', hate: 'Organized hate' };
 const scopeLabel = (s) => (s === 'national' ? 'Nationwide' : s.replace('US-', ''));
-const contactLine = (r) => [r.phoneDisplay || r.display, r.url].filter(Boolean).join(' · ') || '—';
+const contactLine = (r) => [r.phoneDisplay || r.display, r.email, r.url, r.social].filter(Boolean).join(' · ') || '—';
 
 async function viewResources() {
   const { submissions, community, denylist } = await api('/api/review/resources');

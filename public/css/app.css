@@ -241,6 +241,18 @@ textarea { min-height: 110px; resize: vertical; }
 .alert h3 { margin: 0 0 4px; font-size: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .alert p { margin: 2px 0; font-size: 14px; color: var(--muted); }
 .alert.retracted h3 { text-decoration: line-through; color: var(--muted); }
+
+/* Community nodes: bordered cards in the ink-rule house style; the swatch matches the map region. */
+.communities { display: grid; gap: 10px; margin-top: 8px; }
+.community { border: 2px solid var(--line); border-radius: var(--radius); padding: 12px 14px; background: var(--card); }
+.community.mine { background: var(--verified-bg); }
+.community-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.community-head h3 { margin: 0; font-size: 16px; color: var(--ink); flex: 1; }
+.community-swatch { width: 12px; height: 12px; border-radius: 3px; border: 2px solid var(--ink); background: color-mix(in srgb, var(--ink) 12%, transparent); flex: none; }
+.community-meta { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+.community-visit { margin: 8px 0 0; font-size: 14px; }
+.community-visit a { color: var(--ink); font-weight: 600; text-decoration: none; }
+.community-visit a:hover { text-decoration: underline; }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: #46c23a; display: inline-block; box-shadow: 0 0 0 0 #46c23a; animation: pulse 2s infinite; vertical-align: 0; }
 .dot.off { background: var(--muted); animation: none; }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, #46c23a 60%, transparent); } 70% { box-shadow: 0 0 0 8px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }

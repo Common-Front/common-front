@@ -2,7 +2,7 @@
 
 **See it. Report it. Stay safe.**
 
-Common Front is a free, open-source web app for documenting and verifying firsthand reports of alleged official misconduct, intimidation, and organized hate activity in the Washington–Baltimore region. Coverage runs from Hagerstown and Frederick to Baltimore, DC and Northern Virginia.
+Common Front is a free, open-source web app for documenting and verifying firsthand reports of alleged official misconduct, intimidation, and organized hate activity. Firsthand reporting and live alerts currently cover the Washington–Baltimore region — from Hagerstown and Frederick to Baltimore, DC and Northern Virginia. The know-your-rights directory goes wider: nationwide hotlines and legal resources show for everyone, with the deepest reviewer-vetted local coverage in the DMV, honest per-region coverage signals, and a path for other communities to contribute resources or run their own node.
 
 People report what they saw. Volunteer reviewers check it. The community gets area-level safety alerts in real time and a careful, verified public record later. Nobody gets tracked.
 

@@ -21,7 +21,7 @@ const threeSrc = ['https://example.org/a', 'https://directory.example/b', 'news 
 function suggestHotline(s, over = {}) {
   return RS.createResourceSubmission(s, {
     category: 'report', scope: 'US-VA', name: 'Example Rapid Response',
-    phone: '844-555-0100', sources: threeSrc, note: 'Report raids here.', ...over,
+    phone: '844-555-0100', url: 'https://example.org', sources: threeSrc, note: 'Report raids here.', ...over,
   });
 }
 
@@ -35,6 +35,32 @@ test('phone normalisation and URL sanity', () => {
   assert.equal(RS.urlHost('https://10.0.0.1/x'), null);        // raw IP
   assert.equal(RS.urlHost('ftp://aclu.org'), null);            // non-web scheme
   assert.equal(RS.urlHost('not a url'), null);
+});
+
+test('social host allow-list and email sanity', () => {
+  assert.equal(RS.socialHost('https://www.instagram.com/someorg'), 'instagram.com');
+  assert.equal(RS.socialHost('https://x.com/someorg'), 'x.com');
+  assert.equal(RS.socialHost('https://sfba.mastodon.social/@org'), 'sfba.mastodon.social');
+  assert.equal(RS.socialHost('https://example.org/someorg'), null); // not a platform
+  assert.equal(RS.socialHost('https://bit.ly/abc'), null);          // shortener
+  assert.equal(RS.validEmail('Help@Org.Example'), 'help@org.example');
+  assert.equal(RS.validEmail('not-an-email'), null);
+  assert.equal(RS.validEmail('a@b'), null);
+});
+
+test('a resource needs a web presence and a contact', () => {
+  const s = freshStore();
+  // no web presence (phone only) → rejected
+  assert.throws(() => RS.createResourceSubmission(s, { category: 'report', scope: 'US-VA', name: 'Phone Only Org', phone: '844-555-0199', sources: threeSrc }), /web presence/);
+  // web presence but no contact → rejected
+  assert.throws(() => RS.createResourceSubmission(s, { category: 'legal', scope: 'US-VA', name: 'Site Only Org', url: 'https://siteonly.example', sources: ['https://a.example', 'https://b.example'] }), /way to reach it/);
+  // social presence + email is enough (no website, no phone)
+  const sub = RS.createResourceSubmission(s, { category: 'legal', scope: 'US-VA', name: 'Social Org', social: 'https://instagram.com/socialorg', email: 'info@socialorg.example', sources: ['https://a.example', 'https://b.example'] });
+  assert.equal(sub.status, 'pending');
+  assert.equal(sub.socialHost, 'instagram.com');
+  assert.equal(sub.email, 'info@socialorg.example');
+  // a bad social link is refused
+  assert.throws(() => RS.createResourceSubmission(s, { category: 'legal', scope: 'US-MD', name: 'Bad Social Org', social: 'https://example.org/x', email: 'x@y.example', sources: ['https://a.example', 'https://b.example'] }), /recognised platform/);
 });
 
 test('private-individual heuristic flags people, not orgs', () => {
@@ -53,24 +79,24 @@ test('a hotline needs three sources; two is rejected', () => {
   assert.equal(sub.phone, '18445550100');
 });
 
-test('a URL-only (non-hotline) resource needs only two sources', () => {
+test('a non-hotline resource (web + email, no phone) needs only two sources', () => {
   const s = freshStore();
-  const sub = RS.createResourceSubmission(s, { category: 'kyr', scope: 'US-MD', name: 'Rights Guide Org', url: 'https://rightsguide.example', sources: ['https://a.example', 'https://b.example'] });
+  const sub = RS.createResourceSubmission(s, { category: 'kyr', scope: 'US-MD', name: 'Rights Guide Org', url: 'https://rightsguide.example', email: 'info@rightsguide.example', sources: ['https://a.example', 'https://b.example'] });
   assert.equal(sub.status, 'pending');
   assert.equal(sub.phone, null);
+  assert.equal(sub.email, 'info@rightsguide.example');
 });
 
-test('must give a phone or a URL, a valid category and a place', () => {
+test('category and place are validated', () => {
   const s = freshStore();
-  assert.throws(() => RS.createResourceSubmission(s, { category: 'report', scope: 'US-VA', name: 'No Contact Org', sources: threeSrc }), /phone number or a website/);
-  assert.throws(() => RS.createResourceSubmission(s, { category: 'nonsense', scope: 'US-VA', name: 'X Org', url: 'https://x.example', sources: threeSrc }), /kind of help/);
-  assert.throws(() => RS.createResourceSubmission(s, { category: 'legal', scope: 'US-ZZ', name: 'X Org', url: 'https://x.example', sources: threeSrc }), /where this applies/i);
+  assert.throws(() => RS.createResourceSubmission(s, { category: 'nonsense', scope: 'US-VA', name: 'X Org', url: 'https://x.example', phone: '844-555-0111', sources: threeSrc }), /kind of help/);
+  assert.throws(() => RS.createResourceSubmission(s, { category: 'legal', scope: 'US-ZZ', name: 'X Org', url: 'https://x.example', email: 'x@y.example', sources: ['https://a.example', 'https://b.example'] }), /where this applies/i);
 });
 
 test('national scope requires a threat', () => {
   const s = freshStore();
-  assert.throws(() => RS.createResourceSubmission(s, { category: 'legal', scope: 'national', name: 'Nationwide Legal Org', url: 'https://nat.example', sources: ['https://a.example', 'https://b.example'] }), /threat/);
-  const sub = RS.createResourceSubmission(s, { category: 'legal', scope: 'national', threat: 'immigration', name: 'Nationwide Legal Org', url: 'https://nat.example', sources: ['https://a.example', 'https://b.example'] });
+  assert.throws(() => RS.createResourceSubmission(s, { category: 'legal', scope: 'national', name: 'Nationwide Legal Org', url: 'https://nat.example', email: 'info@nat.example', sources: ['https://a.example', 'https://b.example'] }), /threat/);
+  const sub = RS.createResourceSubmission(s, { category: 'legal', scope: 'national', threat: 'immigration', name: 'Nationwide Legal Org', url: 'https://nat.example', email: 'info@nat.example', sources: ['https://a.example', 'https://b.example'] });
   assert.equal(sub.threat, 'immigration');
 });
 
@@ -148,7 +174,7 @@ test('reject closes a suggestion and keeps it out of the directory', () => {
 test('retention sweep drops closed submissions after the window, keeps pending', () => {
   const s = freshStore();
   const keep = suggestHotline(s);
-  const drop = RS.createResourceSubmission(s, { category: 'legal', scope: 'US-DC', name: 'Old Rejected Org', url: 'https://old.example', sources: ['https://a.example', 'https://b.example'] });
+  const drop = RS.createResourceSubmission(s, { category: 'legal', scope: 'US-DC', name: 'Old Rejected Org', url: 'https://old.example', email: 'info@old.example', sources: ['https://a.example', 'https://b.example'] });
   RS.rejectResourceSubmission(s, alice, drop, 'not confirmable');
   // backdate the rejected one past the retention window
   drop.createdAt = new Date(Date.now() - 400 * 86400e3).toISOString(); // past RETAIN_RESOURCE_SUBMISSION_DAYS

@@ -82,6 +82,14 @@ async function main() {
   const comm = JSON.parse(fs.readFileSync(COMM, 'utf8'));
   const list = comm.communities || [];
   if (!list.every((c) => c.id)) { console.error('Every community entry needs a stable "id" before it can be registered.'); process.exit(2); }
+  // The shared name is the network. A node keeps "Common Front" and may add its place
+  // ("Common Front Richmond"); it may not rename itself to something else.
+  const NAME_OK = /^Common Front( .+)?$/;
+  const badName = list.find((c) => (c.status || 'active') !== 'retired' && !NAME_OK.test(String(c.name || '').trim()));
+  if (badName) {
+    console.error(`Node "${badName.id}" name must be "Common Front" or start with "Common Front " and a place (e.g. "Common Front Richmond"). Got: ${JSON.stringify(badName.name)}`);
+    process.exit(2);
+  }
 
   const prev = fs.existsSync(REG) ? JSON.parse(fs.readFileSync(REG, 'utf8')) : { version: 1, threshold: 1, signers: [], entries: [] };
   const key = loadOrMakeKey();

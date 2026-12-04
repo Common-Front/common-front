@@ -1,5 +1,5 @@
 {
-  "_about": "Every running copy of Common Front that asked to be listed (the federation registry). To add yours, open a pull request on this file (see docs/HOST_YOUR_OWN.md). bounds = [south, west, north, east]. id = stable short unique slug. jurisdictions = ISO-3166-2 codes the node serves. status = active | distrusted | retired. The signed, verifiable registry (public/data/registry.json) is built from this file by scripts/sign-registry.mjs.",
+  "_about": "Every running copy of Common Front that asked to be listed (the federation registry). To add yours, open a pull request on this file (see docs/HOST_YOUR_OWN.md). name MUST be \"Common Front\" or start with \"Common Front \" plus your place, e.g. \"Common Front Richmond\" — the shared name is the network; the signer rejects anything else. at = [lat, lon] home base, shown as a star on the communities map. bounds = [south, west, north, east]. id = stable short unique slug. jurisdictions = ISO-3166-2 codes the node serves. status = active | distrusted | retired. The signed, verifiable registry (public/data/registry.json) is built from this file by scripts/sign-registry.mjs.",
   "communities": [
     {
       "id": "dmv",
@@ -7,6 +7,10 @@
       "area": "United States",
       "country": "US",
       "url": "https://commonfront.app",
+      "at": [
+        38.9,
+        -77.04
+      ],
       "bounds": [
         18.9,
         -168.0,

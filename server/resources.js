@@ -77,6 +77,29 @@ export function urlHost(raw) {
   return host;
 }
 
+// A confirmed social-media presence can stand in for (or sit alongside) a website. Major
+// platforms only, by host allow-list; Mastodon is federated, so any mastodon.* instance counts.
+// The reviewer still confirms it's the organization's real, current account during review.
+const SOCIAL_HOSTS = new Set([
+  'facebook.com', 'fb.com', 'instagram.com', 'twitter.com', 'x.com', 'tiktok.com',
+  'youtube.com', 'youtu.be', 'bsky.app', 'threads.net', 'linkedin.com', 'mastodon.social',
+]);
+/** Return the bare host of a submitted social URL if it's on a recognised platform, else null. */
+export function socialHost(raw) {
+  const h = urlHost(raw);
+  if (!h) return null;
+  const bare = h.replace(/^www\./, '');
+  if (SOCIAL_HOSTS.has(bare) || /(^|\.)mastodon\./.test(bare)) return bare;
+  return null;
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Return a normalised email if it's a plausible single address, else null. */
+export function validEmail(raw) {
+  const s = String(raw ?? '').trim().toLowerCase();
+  return EMAIL_RE.test(s) && s.length <= 254 ? s : null;
+}
+
 // --- the seed directory (public/data/kyr-resources.json), read once, for dedupe against the
 //     resources already shipped. We only need its phone digits and URL hosts. -----------------
 let _seedIndex = null;
@@ -128,12 +151,22 @@ export function createResourceSubmission(store, body, { sourceHmac = '' } = {}) 
   const note = scrub(text(body.note, 600, 'Note')).text; // free text: strip any stray identifiers
   const rawPhone = text(body.phone, 40, 'Phone');
   const rawUrl = text(body.url, 300, 'Link');
+  const rawSocial = text(body.social, 300, 'Social link');
+  const rawEmail = text(body.email, 254, 'Email');
 
+  // Web presence: a current website OR a confirmed social-media presence (either or both).
+  const host = rawUrl ? urlHost(rawUrl) : null;
+  if (rawUrl && !host) throw new RuleError('That website link can’t be used — give the organization’s own https:// site, not a shortened or redirect link.');
+  const social = rawSocial ? socialHost(rawSocial) : null;
+  if (rawSocial && !social) throw new RuleError('That social link isn’t a recognised platform — use a Facebook, Instagram, X, TikTok, YouTube, Bluesky, Threads, LinkedIn or Mastodon profile URL.');
+  must(host || social, 'A resource needs a web presence: a current website or a confirmed social-media profile (or both).');
+
+  // Contact: a phone number OR an email (either or both).
   const phone = rawPhone ? normalizePhone(rawPhone) : null;
   if (rawPhone && !phone) throw new RuleError('That phone number doesn’t look like a 10-digit US number. Leave it blank if there isn’t one.');
-  const host = rawUrl ? urlHost(rawUrl) : null;
-  if (rawUrl && !host) throw new RuleError('That link can’t be used — give the organization’s own https:// website, not a shortened or redirect link.');
-  must(phone || host, 'Give at least a phone number or a website for the resource');
+  const email = rawEmail ? validEmail(rawEmail) : null;
+  if (rawEmail && !email) throw new RuleError('That email address doesn’t look right. Leave it blank if there isn’t one.');
+  must(phone || email, 'A resource needs a way to reach it: a phone number or an email (or both).');
 
   // Two or more authoritative sources are required (three for a phone hotline — the highest-harm case).
   const sources = (Array.isArray(body.sources) ? body.sources : [])
@@ -146,7 +179,7 @@ export function createResourceSubmission(store, body, { sourceHmac = '' } = {}) 
   // --- Pre-screen -------------------------------------------------------------------
   const dl = store.data.denylist || { blockedNumbers: [], blockedDomains: [] };
   // Denylist: a known-bad or reviewer-flagged number/domain. Refuse without revealing why.
-  if ((phone && dl.blockedNumbers.includes(phone)) || (host && dl.blockedDomains.includes(bareHost(host)))) {
+  if ((phone && dl.blockedNumbers.includes(phone)) || (host && dl.blockedDomains.includes(bareHost(host))) || (social && dl.blockedDomains.includes(social))) {
     store.bump('resources.rejected_prescreen');
     throw new RuleError('This suggestion can’t be accepted.', 422);
   }
@@ -155,18 +188,19 @@ export function createResourceSubmission(store, body, { sourceHmac = '' } = {}) 
   const pub = Object.values(store.data.communityResources);
   const seed = seedIndex();
   const samePhone = (p) => phone && p === phone;
-  const sameHost = (h) => host && bareHost(h) === bareHost(host);
+  const sameHost = (h) => host && bareHost(h || '') === bareHost(host);
+  const sameSocial = (sh) => social && sh && sh === social;   // `social` is this submission's bare social host
+  const sameEmail = (e) => email && e && String(e).toLowerCase() === email;
+  const matches = (o) => samePhone(o.phone ?? o.tel) || sameHost(o.host ?? urlHost(o.url || '')) || sameSocial(o.socialHost) || sameEmail(o.email);
   // Already live (seed or community)? Tell the submitter plainly — that's not sensitive.
-  const inDirectory = (phone && (seed.phones.has(phone) || pub.some((r) => r.status === 'published' && samePhone(r.tel))))
-    || (host && (seed.hosts.has(bareHost(host)) || pub.some((r) => r.status === 'published' && sameHost(urlHost(r.url || '')))));
+  const inDirectory = (phone && seed.phones.has(phone)) || (host && seed.hosts.has(bareHost(host)))
+    || pub.some((r) => r.status === 'published' && matches(r));
   must(!inDirectory, 'That resource is already in the directory. Thanks — nothing to add.');
   // Already waiting in the queue?
   const pending = subs.filter((s) => s.status === 'pending' || s.status === 'verified');
-  const alreadyPending = pending.some((s) => samePhone(s.phone) || (host && sameHost(s.host)));
-  must(!alreadyPending, 'That resource has already been suggested and is waiting for review. Thanks.');
+  must(!pending.some(matches), 'That resource has already been suggested and is waiting for review. Thanks.');
   // Resubmission of something a reviewer already rejected or flagged: refuse, don't re-queue it.
-  const wasRejected = subs.some((s) => (s.status === 'rejected' || s.status === 'flagged') && (samePhone(s.phone) || (host && sameHost(s.host))));
-  must(!wasRejected, 'This suggestion can’t be accepted.', 422);
+  must(!subs.some((s) => (s.status === 'rejected' || s.status === 'flagged') && matches(s)), 'This suggestion can’t be accepted.', 422);
 
   const flags = [];
   if (looksLikePerson(name, note)) flags.push('private-individual');
@@ -181,8 +215,11 @@ export function createResourceSubmission(store, body, { sourceHmac = '' } = {}) 
     sourceHmac: sourceHmac || null,        // daily-salted HMAC (never a raw IP); for anomaly detection, dropped on publish
     scope, threat, category, name, note,
     phone, phoneDisplay: phone ? displayPhone(phone) : null,
+    email,
     url: host ? String(rawUrl).trim() : null,
     host,
+    social: social ? String(rawSocial).trim() : null,
+    socialHost: social,
     sources,
     submitterContact: body.contact ? encryptSmall(text(body.contact, 200, 'Contact')) : null,
     flags,
@@ -206,7 +243,7 @@ export function listSubmissions(store) {
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
     .map((s) => ({
       id: s.id, status: s.status, createdAt: s.createdAt, scope: s.scope, threat: s.threat,
-      category: s.category, name: s.name, note: s.note, phoneDisplay: s.phoneDisplay, url: s.url,
+      category: s.category, name: s.name, note: s.note, phoneDisplay: s.phoneDisplay, email: s.email, url: s.url, social: s.social,
       sources: s.sources, flags: s.flags, hasContact: !!s.submitterContact,
       verifiedBy: s.verifiedBy, verifiedAt: s.verifiedAt, reviewLog: s.reviewLog,
     }));
@@ -263,7 +300,10 @@ export function publishResourceSubmission(store, reviewer, sub) {
     name: sub.name,
     tel: sub.phone,
     display: sub.phoneDisplay,
+    email: sub.email,
     url: sub.url,
+    social: sub.social,
+    socialHost: sub.socialHost,
     note: sub.note,
     verified: true,
     submissionId: sub.id,
@@ -301,16 +341,15 @@ export function flagResourceSubmission(store, reviewer, sub, reason) {
   sub.status = 'flagged';
   sub.sourceHmac = null;
   sub.reviewLog.push(logEntry(reviewer.username, 'flagged-malicious', text(reason, 300, 'Reason')));
-  addToDenylist(store, { number: sub.phone, host: sub.host });
+  addToDenylist(store, { number: sub.phone, host: sub.host, social: sub.socialHost });
   store.bump('resources.flagged');
   store.audit(reviewer.username, 'resource.flag', sub.id);
 }
 
-function addToDenylist(store, { number, host }) {
+function addToDenylist(store, { number, host, social }) {
   const dl = store.data.denylist || (store.data.denylist = { blockedNumbers: [], blockedDomains: [] });
   if (number && !dl.blockedNumbers.includes(number)) dl.blockedNumbers.push(number);
-  const h = bareHost(host);
-  if (h && !dl.blockedDomains.includes(h)) dl.blockedDomains.push(h);
+  for (const d of [bareHost(host), social]) if (d && !dl.blockedDomains.includes(d)) dl.blockedDomains.push(d);
 }
 
 export function removeFromDenylist(store, admin, { number, host }) {
@@ -358,7 +397,7 @@ export function retractResource(store, reviewer, r, reason, { malicious = false 
   r.retractedAt = iso();
   r.retractionReason = why;
   r.reviewLog.push(logEntry(reviewer.username, malicious ? 'retracted-malicious' : 'retracted', why));
-  if (malicious) addToDenylist(store, { number: r.tel, host: r.host || urlHost(r.url || '') });
+  if (malicious) addToDenylist(store, { number: r.tel, host: r.host || urlHost(r.url || ''), social: r.socialHost });
   store.bump('resources.retracted');
   store.audit(reviewer.username, 'resource.retract', r.id);
 }
@@ -374,8 +413,8 @@ export function communityDirectory(store) {
     if (r.status !== 'published') continue;
     const e = {
       id: r.id, community: true, name: r.name, type: r.type, verified: true,
-      note: r.note || undefined, url: r.url || undefined,
-      tel: r.tel || undefined, display: r.display || undefined,
+      note: r.note || undefined, url: r.url || undefined, social: r.social || undefined,
+      tel: r.tel || undefined, display: r.display || undefined, email: r.email || undefined,
     };
     if (r.scope === 'national') { e.threat = r.threat || 'immigration'; national.push(e); }
     else (states[r.scope] || (states[r.scope] = [])).push(e);

@@ -80,6 +80,22 @@ export function createMap(container, { tileUrl = '', home = null } = {}) {
           if (item.label) { ctx.font = '600 12px system-ui'; ctx.fillStyle = css('--ink'); ctx.fillText(item.label, px - rpx + 6, py - rpx + 16, Math.max(30, rpx * 2 - 10)); }
           continue;
         }
+        // A node's home base is a gold star at a point — one per running Common Front server.
+        if (item.star) {
+          const px = lon2x(item.star.lon, st.z) - cx, py = lat2y(item.star.lat, st.z) - cy;
+          const rO = 11, rI = rO * 0.42;
+          ctx.beginPath();
+          for (let i = 0; i < 10; i++) {
+            const ang = -Math.PI / 2 + (i * Math.PI) / 5, rad = i % 2 === 0 ? rO : rI;
+            const X = px + Math.cos(ang) * rad, Y = py + Math.sin(ang) * rad;
+            i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y);
+          }
+          ctx.closePath();
+          ctx.globalAlpha = 1; ctx.fillStyle = css(item.color || layer.color || '--live'); ctx.fill();
+          ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.strokeStyle = css(layer.stroke || '--ink'); ctx.stroke();
+          if (item.label) { ctx.font = '600 12px system-ui'; ctx.fillStyle = css('--ink'); ctx.fillText(item.label, px + rO + 5, py + 4, 140); }
+          continue;
+        }
         // An item is a geohash cell, or a box [south, west, north, east] for whole service areas.
         const b = item.box ? { south: item.box[0], west: item.box[1], north: item.box[2], east: item.box[3] } : bounds(item.cell);
         const x1 = lon2x(b.west, st.z) - cx, x2 = lon2x(b.east, st.z) - cx;
