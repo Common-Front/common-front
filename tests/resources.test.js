@@ -274,3 +274,13 @@ test('a duplicate of an auto-staged entry is refused', () => {
     url: 'https://www.amigoscenter.com/rapidresponsenetwork', sources: threeSrc,
   }), /already/i);
 });
+
+test('social-only trusted orgs match by phone, never by a shared social host', () => {
+  // Boyle Heights IRN (323-805-1049) is social-only (instagram.com/...) in the dataset.
+  V._resetTrustedIndex();
+  const byPhone = V.autoVerify({ phone: '323-805-1049', scope: 'US-CA' });
+  assert.ok(byPhone && /Boyle Heights/.test(byPhone.name), 'matches its unique phone');
+  // A bare shared social host must never match an org (the handle, not the host, is the identifier).
+  assert.equal(V.autoVerify({ host: 'instagram.com', scope: 'US-CA' }), null);
+  assert.equal(V.autoVerify({ social: 'instagram.com', scope: 'US-CA' }), null);
+});

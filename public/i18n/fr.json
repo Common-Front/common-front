@@ -456,7 +456,7 @@
  "about.values.safety.h": "Sécurité",
  "about.values.safety.p": "Nous assurons mutuellement notre sécurité. L'app aide à éviter le danger et à tenir un compte rendu honnête de ce qui se passe, jamais à surveiller, pister ou punir qui que ce soit.",
  "about.values.trust.h": "Confiance",
- "about.values.trust.p": "Chaque alerte est vérifiée par une personne avant d'être tenue pour fiable, et nous disons clairement ce qui n'est pas confirmé. Notre code est public : chacun peut vérifier ce que nous promettons.",
+ "about.values.trust.p": "Chaque alerte est vérifiée par une personne avant d'être considérée comme fiable, et nous disons clairement ce qui n'est pas confirmé. Le registre public est inviolable — signé et en ajout seul — de sorte que chacun peut vérifier qu'il n'a pas été discrètement modifié ou effacé. Notre code est public, donc chacun peut vérifier ce que nous promettons.",
  "about.name": "Personne ne devrait avoir à surveiller la rue seul. Un front commun, c'est la vieille réponse à cette peur : assez de gens qui veillent les uns sur les autres pour que personne ne soit exposé. Cette appli est une façon d'en faire partie.",
  "about.invite": "C'est vous qui décidez comment. Recevez les alertes. Faites passer le mot dans votre quartier. Aidez à vérifier les signalements, ou traduisez-les pour que la famille suivante comprenne. Contribuez à faire tourner les serveurs, ou montez-en un pour votre propre ville. Avec ce que vous avez, choisissez votre rôle dans Rejoindre.",
  "about.defn.pos": "nom",

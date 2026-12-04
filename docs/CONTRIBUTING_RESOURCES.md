@@ -81,6 +81,10 @@ is catastrophic, so when in doubt, don't publish.
 - A reviewer **Confirm**s it (→ a normal verified, published entry) or **Retract**s it from the
   console's **Auto-staged — needs confirmation** section. Kill switch: `RESOURCE_AUTOVERIFY=0`
   routes everything to the full queue below.
+- **Coverage grows breadth-first, by patch.** The dataset holds organizations confirmed against
+  two or more authoritative sources and not already in the seed. An org whose only web presence is
+  a shared social platform (instagram.com, facebook.com, …) is matched by **phone only** — a bare
+  social host is not a unique identifier (the handle is in the path), so it is never a match key.
 
 ### 3. Human review — two-person, reusing the existing machinery
 - Submissions land in the **reviewer queue** (same console as report and volunteer applications).

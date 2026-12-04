@@ -21,6 +21,15 @@ const bareHostOf = (url) => {
     return h.includes('.') ? h : null;
   } catch { return null; }
 };
+// A shared social-platform host (instagram.com, facebook.com, …) is NOT a unique identifier —
+// the account is in the path, which we drop. So an org whose only web presence is a social
+// profile is indexed and matched by PHONE ONLY; the bare social host is never a match key
+// (otherwise every instagram.com profile would collide onto one org). Mastodon instances and
+// real org domains have unique hostnames and are fine to match on.
+const GENERIC_SOCIAL = new Set([
+  'facebook.com', 'fb.com', 'instagram.com', 'twitter.com', 'x.com', 'tiktok.com',
+  'youtube.com', 'youtu.be', 'bsky.app', 'threads.net', 'linkedin.com',
+]);
 
 let _idx = null;
 export function trustedIndex() {
@@ -33,7 +42,7 @@ export function trustedIndex() {
       const p = last10(o.tel);
       if (p.length === 10) byPhone.set(p, o);
       const h = o.url ? bareHostOf(o.url) : (o.social ? bareHostOf(o.social) : null);
-      if (h) byHost.set(h, o);
+      if (h && !GENERIC_SOCIAL.has(h)) byHost.set(h, o);   // social-only orgs: phone match only
     }
   } catch { /* dataset absent in a bare env — auto-verify simply never fires */ }
   _idx = { byPhone, byHost, orgs };
@@ -52,7 +61,8 @@ export function _resetTrustedIndex() { _idx = null; }
  */
 export function autoVerify({ phone, host, social, scope } = {}, idx = trustedIndex()) {
   const pMatch = phone ? idx.byPhone.get(last10(phone)) : null;
-  const hKey = host ? String(host).replace(/^www\./, '') : (social || null);
+  let hKey = host ? String(host).replace(/^www\./, '') : (social || null);
+  if (hKey && GENERIC_SOCIAL.has(hKey)) hKey = null;       // a bare social host is not a unique signal
   const hMatch = hKey ? idx.byHost.get(hKey) : null;
   if (!pMatch && !hMatch) return null;                      // no authoritative signal at all
   if (pMatch && hMatch && pMatch !== hMatch) return null;   // signals disagree → reject
