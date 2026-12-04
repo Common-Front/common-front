@@ -183,3 +183,94 @@ test('retention sweep drops closed submissions after the window, keeps pending',
   assert.ok(s.data.resourceSubmissions[keep.id], 'pending suggestion is kept');
   assert.ok(!s.data.resourceSubmissions[drop.id], 'old rejected suggestion is swept');
 });
+
+// ------------------------------------------------------------------ automated pre-verification (B)
+const V = await import('../server/verify.js');
+
+test('autoVerify: unique+consistent match, injection guard, scope guard', () => {
+  const orgP = { name: 'ByPhone', scope: 'US-CA' };
+  const orgH = { name: 'ByHost', scope: 'US-CA' };
+  const idx = { byPhone: new Map([['4082901144', orgP]]), byHost: new Map([['evil.example', orgH]]) };
+  assert.equal(V.autoVerify({ phone: '408-290-1144', scope: 'US-CA' }, idx), orgP, 'phone-only match');
+  assert.equal(V.autoVerify({ host: 'evil.example', scope: 'US-CA' }, idx), orgH, 'host-only match');
+  // trusted phone paired with a URL that resolves to a DIFFERENT trusted org → reject (injection guard)
+  assert.equal(V.autoVerify({ phone: '408-290-1144', host: 'evil.example', scope: 'US-CA' }, idx), null);
+  assert.equal(V.autoVerify({ phone: '408-290-1144', scope: 'US-VA' }, idx), null, 'scope mismatch');
+  assert.equal(V.autoVerify({ phone: '999-999-9999', scope: 'US-CA' }, idx), null, 'no signal');
+  assert.equal(V.autoVerify({}, idx), null, 'nothing to match');
+});
+
+test('submission matching the trusted dataset auto-stages the trusted record, unverified', () => {
+  const s = freshStore();
+  // Santa Clara County RRN is in server/data/trusted-orgs.json (408-290-1144, US-CA).
+  const sub = RS.createResourceSubmission(s, {
+    category: 'report', scope: 'US-CA', name: 'submitter typed name',
+    phone: '408-290-1144', url: 'https://www.amigoscenter.com/rapidresponsenetwork',
+    sources: threeSrc, note: 'please add',
+  });
+  assert.equal(sub.status, 'autostaged');
+  const recs = Object.values(s.data.communityResources);
+  assert.equal(recs.length, 1);
+  const r = recs[0];
+  assert.equal(r.status, 'autostaged');
+  assert.equal(r.verified, false);
+  assert.equal(r.name, 'Santa Clara County Rapid Response Network', 'stages the TRUSTED name, not the submitter string');
+  assert.ok(r.autoExpireAt);
+  const dir = RS.communityDirectory(s);
+  const e = (dir.states['US-CA'] || []).find((x) => x.id === r.id);
+  assert.ok(e, 'auto-staged entry is served in the directory');
+  assert.equal(e.verified, false, 'served with the unverified badge');
+});
+
+test('non-matching and scope-mismatched submissions go to the normal queue, not public', () => {
+  const s = freshStore();
+  const miss = RS.createResourceSubmission(s, {
+    category: 'report', scope: 'US-TX', name: 'Unknown Org',
+    phone: '844-555-0199', url: 'https://nowhere.example', sources: threeSrc,
+  });
+  assert.equal(miss.status, 'pending');
+  // trusted phone but wrong scope → not auto-staged
+  const scoped = RS.createResourceSubmission(s, {
+    category: 'report', scope: 'US-VA', name: 'Santa Clara in wrong state',
+    phone: '408-290-1144', url: 'https://x.example', sources: threeSrc,
+  });
+  assert.equal(scoped.status, 'pending');
+  assert.equal(Object.values(s.data.communityResources).length, 0, 'nothing public');
+});
+
+test('confirmAutostage publishes + verifies; sweep expires an unconfirmed entry', () => {
+  const s = freshStore();
+  RS.createResourceSubmission(s, {
+    category: 'report', scope: 'US-CA', name: 'add santa clara', phone: '408-290-1144',
+    url: 'https://www.amigoscenter.com/rapidresponsenetwork', sources: threeSrc,
+  });
+  const r = Object.values(s.data.communityResources)[0];
+  RS.confirmAutostage(s, alice, r);
+  assert.equal(r.status, 'published');
+  assert.equal(r.verified, true);
+  assert.equal(RS.communityDirectory(s).states['US-CA'].find((x) => x.id === r.id).verified, true);
+
+  // a second, separate auto-staged entry that is never confirmed should expire out of the directory
+  const s2 = freshStore();
+  RS.createResourceSubmission(s2, {
+    category: 'report', scope: 'US-CA', name: 'add kern', phone: '661-432-2230',
+    url: 'http://www.rapidresponsekern.com', sources: threeSrc,
+  });
+  const r2 = Object.values(s2.data.communityResources)[0];
+  assert.equal(r2.status, 'autostaged');
+  RS.sweepResources(s2, Date.parse(r2.autoExpireAt) + 1000);
+  assert.equal(r2.status, 'expired');
+  assert.ok(!(RS.communityDirectory(s2).states['US-CA'] || []).some((x) => x.id === r2.id), 'expired entry is no longer served');
+});
+
+test('a duplicate of an auto-staged entry is refused', () => {
+  const s = freshStore();
+  RS.createResourceSubmission(s, {
+    category: 'report', scope: 'US-CA', name: 'add santa clara', phone: '408-290-1144',
+    url: 'https://www.amigoscenter.com/rapidresponsenetwork', sources: threeSrc,
+  });
+  assert.throws(() => RS.createResourceSubmission(s, {
+    category: 'report', scope: 'US-CA', name: 'dupe', phone: '408-290-1144',
+    url: 'https://www.amigoscenter.com/rapidresponsenetwork', sources: threeSrc,
+  }), /already/i);
+});

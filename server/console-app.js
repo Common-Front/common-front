@@ -243,6 +243,7 @@ async function viewResources() {
   const closed = submissions.filter((s) => s.status === 'rejected' || s.status === 'flagged' || s.status === 'published');
   const published = community.filter((r) => r.status === 'published');
   const disputed = published.filter((r) => r.disputed);
+  const autostaged = community.filter((r) => r.status === 'autostaged');
 
   const flagPill = (f) => `<span class="status ${f.startsWith('volume') ? 'unconfirmed' : 'disputed'}">${esc(f)}</span>`;
   const subCard = (s) => {
@@ -286,9 +287,22 @@ async function viewResources() {
       <label class="check small" style="margin:0"><input type="checkbox" data-pmal="${r.id}"> malicious</label>
       <button class="btn danger" data-retract="${r.id}">Retract</button></div></div>`;
 
+  const autoCard = (r) => `<div class="card" style="border-style:dashed">
+    <div class="row" style="justify-content:space-between"><strong>${esc(r.name)}</strong><span class="status unconfirmed">auto-staged · unverified</span></div>
+    <p class="small muted">${esc(RES_CAT[r.type] || r.type)} · ${esc(scopeLabel(r.scope))}${r.threat ? ` · ${esc(RES_THREAT[r.threat] || r.threat)}` : ''} · ${esc(contactLine(r))}</p>
+    <p class="muted small">Machine-matched to the trusted-orgs dataset and live now with the unverified badge. Spot-check it against its sources, then confirm to publish — or retract. It auto-expires if left${r.autoExpireAt ? ` (by ${esc(r.autoExpireAt.slice(0, 10))})` : ''}.</p>
+    ${r.sources && r.sources.length ? `<dl class="facts"><dt>Trusted sources</dt><dd>${r.sources.map((x) => `<div>${esc(x)}</div>`).join('')}</dd></dl>` : ''}
+    <div class="row" style="margin-top:8px"><button class="btn" data-confirm="${r.id}">Confirm (publish)</button>
+      <input type="text" placeholder="Reason for retraction" data-pr="${r.id}" style="max-width:240px">
+      <label class="check small" style="margin:0"><input type="checkbox" data-pmal="${r.id}"> malicious</label>
+      <button class="btn danger" data-retract="${r.id}">Retract</button></div></div>`;
+
   app.innerHTML = `<h1>Community resources</h1>
     <p class="muted">Default-deny: a suggestion is a claim to verify, never trusted on arrival. Nothing is public until a second reviewer approves it. A wrong hotline during a raid is catastrophic — when in doubt, don’t publish.</p>
     ${disputed.length ? `<h2>Needs attention — reported problems</h2>${disputed.map(pubCard).join('')}` : ''}
+    ${autostaged.length ? `<h2>Auto-staged — needs confirmation</h2>
+      <p class="muted small">Matched automatically to the trusted-orgs dataset and live now with the unverified badge. Confirm to publish, or retract. Unconfirmed entries auto-expire.</p>
+      ${autostaged.map(autoCard).join('')}` : ''}
     <h2>Suggestions in the queue</h2>
     ${open.length ? open.map(subCard).join('') : '<p class="muted">Nothing waiting.</p>'}
     <h2>Published community resources</h2>
@@ -313,7 +327,8 @@ async function viewResources() {
   app.querySelectorAll('[data-publish]').forEach((b) => b.onclick = () => { if (confirm('Publish this resource? It becomes publicly visible to everyone.')) act(`/api/review/resources/${b.dataset.publish}/publish`, {}, 'Published'); });
   app.querySelectorAll('[data-reject]').forEach((b) => b.onclick = () => act(`/api/review/resources/${b.dataset.reject}/reject`, { reason: app.querySelector(`[data-rr="${b.dataset.reject}"]`).value }, 'Rejected'));
   app.querySelectorAll('[data-flag]').forEach((b) => b.onclick = () => { if (confirm('Flag as malicious? Its number/domain goes on the denylist.')) act(`/api/review/resources/${b.dataset.flag}/flag`, { reason: app.querySelector(`[data-rr="${b.dataset.flag}"]`).value }, 'Flagged'); });
-  app.querySelectorAll('[data-retract]').forEach((b) => b.onclick = () => { if (confirm('Retract this published resource?')) act(`/api/review/community/${b.dataset.retract}/retract`, { reason: app.querySelector(`[data-pr="${b.dataset.retract}"]`).value, malicious: app.querySelector(`[data-pmal="${b.dataset.retract}"]`)?.checked }, 'Retracted'); });
+  app.querySelectorAll('[data-confirm]').forEach((b) => b.onclick = () => { if (confirm('Confirm this auto-staged resource? It becomes a verified, published resource.')) act(`/api/review/community/${b.dataset.confirm}/confirm`, {}, 'Confirmed'); });
+  app.querySelectorAll('[data-retract]').forEach((b) => b.onclick = () => { if (confirm('Retract this resource?')) act(`/api/review/community/${b.dataset.retract}/retract`, { reason: app.querySelector(`[data-pr="${b.dataset.retract}"]`).value, malicious: app.querySelector(`[data-pmal="${b.dataset.retract}"]`)?.checked }, 'Retracted'); });
   app.querySelectorAll('[data-resolvef]').forEach((f) => f.onsubmit = (e) => {
     e.preventDefault();
     const id = f.dataset.resolvef;

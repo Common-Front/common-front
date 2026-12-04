@@ -582,6 +582,10 @@ export function createServer(store = openStore()) {
     const me = reviewer(req); const b = await json(req);
     RS.flagResourceSubmission(store, me, resSub(p), b.reason); store.save(); return { ok: true };
   });
+  on('POST', '/api/review/community/:id/confirm', (req, p) => {
+    const me = reviewer(req);
+    RS.confirmAutostage(store, me, resPub(p)); store.save(); return { ok: true };
+  });
   on('POST', '/api/review/community/:id/retract', async (req, p) => {
     const me = reviewer(req); const b = await json(req);
     RS.retractResource(store, me, resPub(p), b.reason, { malicious: b.malicious === true }); store.save(); return { ok: true };

@@ -127,6 +127,12 @@ export const config = {
   // (or naming one region) flags the queue for a poisoning attempt and holds the extras.
   RESOURCE_ANOMALY_PENDING_PER_SOURCE: num('RESOURCE_ANOMALY_PENDING_PER_SOURCE', 3),
   RESOURCE_ANOMALY_PENDING_PER_REGION: num('RESOURCE_ANOMALY_PENDING_PER_REGION', 12),
+  // Automated pre-verification (server/verify.js): a clean, non-duplicate, unflagged suggestion that
+  // uniquely matches the authoritative trusted-orgs dataset is auto-staged with the UNVERIFIED badge,
+  // pending a human spot-check. Kill switch (set to '0' to route everything to the full queue) and the
+  // window after which an unconfirmed auto-staged entry auto-expires out of the public directory.
+  RESOURCE_AUTOVERIFY: process.env.RESOURCE_AUTOVERIFY !== '0',
+  RESOURCE_AUTOSTAGE_EXPIRE_DAYS: num('RESOURCE_AUTOSTAGE_EXPIRE_DAYS', 7),
   // Rejected/flagged suggestions are kept this long (so a reviewer can see history and
   // dedupe resubmissions), then swept. Published community resources are kept until retracted.
   RETAIN_RESOURCE_SUBMISSION_DAYS: num('RETAIN_RESOURCE_SUBMISSION_DAYS', 120),

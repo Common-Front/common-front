@@ -21,6 +21,7 @@ import { config } from './config.js';
 import { scrub } from '../shared/scrub.js';
 import { encryptSmall, randomId } from './crypto.js';
 import { RuleError, JURISDICTIONS } from './domain.js';
+import { autoVerify } from './verify.js';
 
 const DAY = 86400e3;
 const iso = (t = Date.now()) => new Date(t).toISOString();
@@ -29,7 +30,10 @@ const must = (cond, msg, status) => { if (!cond) throw new RuleError(msg, status
 export const RESOURCE_CATEGORIES = ['report', 'legal', 'kyr', 'detention'];
 export const RESOURCE_THREATS = ['immigration', 'police', 'hate'];
 const DISPUTE_REASONS = ['wrong-number', 'not-reachable', 'hostile', 'outdated', 'other'];
-const STATUSES = ['pending', 'verified', 'published', 'rejected', 'flagged'];
+// Submission lifecycle: pending → verified → published (two-person), or rejected/flagged. An
+// 'autostaged' submission was machine-matched to the trusted-orgs dataset and staged provisionally
+// (its community record carries the unverified badge until a human confirms or it expires).
+const STATUSES = ['pending', 'verified', 'published', 'rejected', 'flagged', 'autostaged'];
 
 // URL shorteners and redirectors hide the real destination — a classic way to smuggle a
 // hostile link past a quick glance. We can't safely resolve arbitrary URLs from the server
@@ -194,7 +198,7 @@ export function createResourceSubmission(store, body, { sourceHmac = '' } = {}) 
   const matches = (o) => samePhone(o.phone ?? o.tel) || sameHost(o.host ?? urlHost(o.url || '')) || sameSocial(o.socialHost) || sameEmail(o.email);
   // Already live (seed or community)? Tell the submitter plainly — that's not sensitive.
   const inDirectory = (phone && seed.phones.has(phone)) || (host && seed.hosts.has(bareHost(host)))
-    || pub.some((r) => r.status === 'published' && matches(r));
+    || pub.some((r) => (r.status === 'published' || r.status === 'autostaged') && matches(r));
   must(!inDirectory, 'That resource is already in the directory. Thanks — nothing to add.');
   // Already waiting in the queue?
   const pending = subs.filter((s) => s.status === 'pending' || s.status === 'verified');
@@ -230,6 +234,21 @@ export function createResourceSubmission(store, body, { sourceHmac = '' } = {}) 
   store.data.resourceSubmissions[sub.id] = sub;
   store.bump('resources.suggested');
   store.audit('public', 'resource.suggest', sub.id);
+
+  // Automated pre-verification: a clean (unflagged, non-duplicate) suggestion that uniquely and
+  // consistently matches the authoritative trusted-orgs dataset is auto-staged with the unverified
+  // badge for a human spot-check, instead of waiting on the full two-person research pass. Nothing
+  // the submitter typed goes public — stageTrusted publishes the trusted record's own canonical data.
+  if (config.RESOURCE_AUTOVERIFY && flags.length === 0) {
+    const org = autoVerify({ phone, host, social, scope });
+    if (org) {
+      const r = stageTrusted(store, org, sub.id);
+      sub.status = 'autostaged';
+      sub.publishedId = r.id;
+      sub.reviewLog.push(logEntry('auto', 'autostaged', `matched trusted-orgs dataset; staged ${r.id} unverified, pending human confirm`));
+      store.audit('auto', 'resource.autostage', `${sub.id}:${r.id}`);
+    }
+  }
   return sub;
 }
 
@@ -325,6 +344,59 @@ export function publishResourceSubmission(store, reviewer, sub) {
   return r;
 }
 
+/**
+ * Auto-stage a trusted-orgs record provisionally (option B). It enters the public directory
+ * immediately with the UNVERIFIED badge and auto-expires if no reviewer confirms it within the
+ * window (see sweepResources). Only the authoritative record's own fields are staged — never the
+ * submitter's — so a submission can surface WHICH trusted org to add but cannot inject content.
+ */
+function stageTrusted(store, org, submissionId) {
+  const tel = org.tel ? normalizePhone(org.tel) : null;
+  const r = {
+    id: randomId(9),
+    status: 'autostaged',
+    community: true,
+    autostaged: true,
+    scope: org.scope,
+    threat: org.scope === 'national' ? (org.threat || 'immigration') : null,
+    type: org.type,
+    name: org.name,
+    tel,
+    display: org.display || (tel ? displayPhone(tel) : null),
+    email: org.email || null,
+    url: org.url || null,
+    social: org.social || null,
+    socialHost: org.social ? socialHost(org.social) : null,
+    note: org.note || null,
+    verified: false,                       // → unverified badge in the public directory
+    autoExpireAt: iso(Date.now() + config.RESOURCE_AUTOSTAGE_EXPIRE_DAYS * DAY),
+    submissionId,
+    verifiedBy: 'auto',
+    sources: org.srcs || [],
+    disputed: false,
+    disputes: [],
+    reviewLog: [logEntry('auto', 'autostaged', 'matched trusted-orgs dataset; unverified until a reviewer confirms')],
+  };
+  store.data.communityResources[r.id] = r;
+  store.bump('resources.autostaged');
+  return r;
+}
+
+/** Human spot-check confirms an auto-staged entry → it becomes a normal verified, published resource. */
+export function confirmAutostage(store, reviewer, r) {
+  must(r.status === 'autostaged', 'Only an auto-staged resource can be confirmed');
+  r.status = 'published';
+  r.verified = true;
+  r.autostaged = false;
+  r.autoExpireAt = null;
+  r.publishedBy = reviewer.username;
+  r.publishedAt = iso();
+  r.reviewLog.push(logEntry(reviewer.username, 'confirmed', 'human spot-check confirmed the auto-staged entry'));
+  store.bump('resources.published');
+  store.audit(reviewer.username, 'resource.autostage.confirm', r.id);
+  return r;
+}
+
 export function rejectResourceSubmission(store, reviewer, sub, reason) {
   must(['pending', 'verified'].includes(sub.status), 'Only an open suggestion can be rejected');
   const why = text(reason, 300, 'Reason', true);
@@ -389,7 +461,7 @@ export function resolveResourceDispute(store, reviewer, r, { note, retract, reas
 
 /** Pull a published resource. Fast retraction is the backstop for anything that slips through. */
 export function retractResource(store, reviewer, r, reason, { malicious = false } = {}) {
-  must(r.status === 'published', 'Only a published resource can be retracted');
+  must(r.status === 'published' || r.status === 'autostaged', 'Only a published or auto-staged resource can be retracted');
   const why = text(reason, 300, 'Reason', true);
   r.status = 'retracted';
   r.disputed = false;
@@ -410,9 +482,12 @@ export function retractResource(store, reviewer, r, reason, { malicious = false 
 export function communityDirectory(store) {
   const national = [], states = {};
   for (const r of Object.values(store.data.communityResources)) {
-    if (r.status !== 'published') continue;
+    // Published (human-confirmed) → verified badge. Auto-staged (machine-matched, pending a human
+    // spot-check) → unverified badge. Everything else (retracted, expired) is not served.
+    if (r.status !== 'published' && r.status !== 'autostaged') continue;
     const e = {
-      id: r.id, community: true, name: r.name, type: r.type, verified: true,
+      id: r.id, community: true, name: r.name, type: r.type,
+      verified: r.status === 'published' && r.verified !== false,
       note: r.note || undefined, url: r.url || undefined, social: r.social || undefined,
       tel: r.tel || undefined, display: r.display || undefined, email: r.email || undefined,
     };
@@ -432,8 +507,20 @@ export function sweepResources(store, at = Date.now()) {
   let n = 0;
   const cutoff = config.RETAIN_RESOURCE_SUBMISSION_DAYS * DAY;
   for (const s of Object.values(store.data.resourceSubmissions)) {
-    if (['rejected', 'flagged', 'published'].includes(s.status) && at - Date.parse(s.createdAt) > cutoff) {
+    if (['rejected', 'flagged', 'published', 'autostaged'].includes(s.status) && at - Date.parse(s.createdAt) > cutoff) {
       delete store.data.resourceSubmissions[s.id]; n++;
+    }
+  }
+  // Fail-safe: an auto-staged entry no reviewer has confirmed within the window drops out of the
+  // public directory. Provisional, machine-only trust is never allowed to linger indefinitely.
+  for (const r of Object.values(store.data.communityResources)) {
+    if (r.status === 'autostaged' && r.autoExpireAt && at > Date.parse(r.autoExpireAt)) {
+      r.status = 'expired';
+      r.expiredAt = iso(at);
+      r.reviewLog.push(logEntry('auto', 'expired', 'auto-staged entry expired unconfirmed; removed from the public directory'));
+      store.bump('resources.autostage_expired');
+      store.audit('auto', 'resource.autostage.expire', r.id);
+      n++;
     }
   }
   return n;
