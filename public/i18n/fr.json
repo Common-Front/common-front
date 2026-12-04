@@ -685,5 +685,6 @@
  "sug.email": "E-mail",
  "sug.email.hint": "Un e-mail de contact de l'organisation.",
  "help.social": "Réseaux",
- "help.suggest.h": "Une ressource manque ?"
+ "help.suggest.h": "Une ressource manque ?",
+ "help.more": "Afficher {n} de plus"
 }

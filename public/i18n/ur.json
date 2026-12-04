@@ -685,5 +685,6 @@
  "sug.email": "ای میل",
  "sug.email.hint": "تنظیم کا رابطہ ای میل۔",
  "help.social": "سوشل",
- "help.suggest.h": "کوئی وسیلہ کم ہے؟"
+ "help.suggest.h": "کوئی وسیلہ کم ہے؟",
+ "help.more": "{n} مزید دکھائیں"
 }

@@ -260,6 +260,13 @@ textarea { min-height: 110px; resize: vertical; }
 .suggest-cta h2 { margin: 0 0 6px; }
 .suggest-cta p { margin: 0 0 12px; }
 .btn.block { display: block; width: 100%; box-sizing: border-box; }
+
+/* "Show N more" expander inside a help section: light text toggle, not the heavy bordered details. */
+.morehelp { border: 0; border-radius: 0; padding: 0; margin: 2px 0 0; }
+.morehelp > summary { list-style: none; cursor: pointer; font-weight: 600; font-size: 14px; color: var(--ink); padding: 8px 0; }
+.morehelp > summary::-webkit-details-marker { display: none; }
+.morehelp > summary::after { content: " ↓"; }
+.morehelp[open] > summary::after { content: " ↑"; }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: #46c23a; display: inline-block; box-shadow: 0 0 0 0 #46c23a; animation: pulse 2s infinite; vertical-align: 0; }
 .dot.off { background: var(--muted); animation: none; }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, #46c23a 60%, transparent); } 70% { box-shadow: 0 0 0 8px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }

@@ -685,5 +685,6 @@
  "sug.email": "ኢሜይል",
  "sug.email.hint": "የድርጅቱ የመገኛ ኢሜይል።",
  "help.social": "ማኅበራዊ",
- "help.suggest.h": "መርጃ ይጎድላል?"
+ "help.suggest.h": "መርጃ ይጎድላል?",
+ "help.more": "ተጨማሪ {n} አሳይ"
 }

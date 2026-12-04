@@ -685,5 +685,6 @@
  "sug.email": "Email",
  "sug.email.hint": "Một email liên hệ của tổ chức.",
  "help.social": "Mạng xã hội",
- "help.suggest.h": "Thiếu một tài nguyên?"
+ "help.suggest.h": "Thiếu một tài nguyên?",
+ "help.more": "Hiện thêm {n}"
 }

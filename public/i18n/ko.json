@@ -685,5 +685,6 @@
  "sug.email": "이메일",
  "sug.email.hint": "단체의 연락용 이메일.",
  "help.social": "소셜",
- "help.suggest.h": "빠진 자료가 있나요?"
+ "help.suggest.h": "빠진 자료가 있나요?",
+ "help.more": "{n}개 더 보기"
 }

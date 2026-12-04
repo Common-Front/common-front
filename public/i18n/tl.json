@@ -685,5 +685,6 @@
  "sug.email": "Email",
  "sug.email.hint": "Isang email na pangkontak ng organisasyon.",
  "help.social": "Social",
- "help.suggest.h": "May kulang na mapagkukunan?"
+ "help.suggest.h": "May kulang na mapagkukunan?",
+ "help.more": "Magpakita ng {n} pa"
 }

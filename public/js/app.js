@@ -607,11 +607,19 @@ async function viewHelp(arg) {
   // They're an enhancement: if the API is unreachable (e.g. offline), the seed still renders.
   const COMM = await api('/api/resources/community').catch(() => ({ national: [], states: {} }));
   const nat = [...(K.national || []), ...(COMM.national || [])];
+  // Show the first few in each section; the rest fold into an "expand" so a long list
+  // doesn't overwhelm someone who needs one number fast. Nothing is hidden — just collapsed.
+  const CAP = 3;
+  const capList = (list, loud) => {
+    const head = list.slice(0, CAP).map((r) => entry(r, loud)).join('');
+    const rest = list.slice(CAP);
+    return head + (rest.length ? `<details class="morehelp"><summary>${t('help.more', { n: rest.length })}</summary>${rest.map((r) => entry(r, loud)).join('')}</details>` : '');
+  };
   // National tier, grouped by threat. Immigration shown first (loud), then police, then hate.
   const THREATS = [['immigration', true], ['police', false], ['hate', false]];
   const natSection = ([key, loud]) => {
     const list = nat.filter((r) => (r.threat || 'immigration') === key).map(shape);
-    return list.length ? `<section class="htriage${loud ? ' now' : ''}"><h2>${t('help.threat.' + key)}</h2>${list.map((r) => entry(r, loud)).join('')}</section>` : '';
+    return list.length ? `<section class="htriage${loud ? ' now' : ''}"><h2>${t('help.threat.' + key)}</h2>${capList(list, loud)}</section>` : '';
   };
   // Local tier. Location is resolved on the device (locateState); only the coarse state is kept.
   const code = helpState ? helpState.replace('US-', '') : '';
@@ -628,17 +636,17 @@ async function viewHelp(arg) {
     const cov = local.length ? (DEEP.includes(helpState) ? 'deep' : 'early') : 'none';
     localHtml = `<section class="htriage local"><h2>${t('help.local.h', { state: code })}</h2>
       <p class="small muted">${t('help.cov.' + cov, { state: code })}</p>
-      ${local.map((r) => entry(r, cov === 'deep')).join('')}</section>`;
+      ${capList(local, cov === 'deep')}</section>`;
   }
   app.innerHTML = `<h1>${t('help.h1')}</h1>${seg}
     <p class="dline">${t('help.danger')}</p>
-    ${localHtml}
-    ${THREATS.map(natSection).join('')}
     <section class="suggest-cta">
       <h2>${t('help.suggest.h')}</h2>
       <p class="small muted">${t('sug.lede')}</p>
       <a class="btn go block" href="#/suggest">${t('sug.h1')}</a>
     </section>
+    ${localHtml}
+    ${THREATS.map(natSection).join('')}
     <section class="htriage"><h2>${t('kyr.link')}</h2>
       <a class="morelink" href="#/kyr"><strong>${t('kyr.lede')} \u2192</strong></a>
     </section>
