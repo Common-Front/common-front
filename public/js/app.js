@@ -1480,8 +1480,9 @@ function viewVolunteer() {
 }
 
 // ------------------------------------------------------------------------- Suggest a resource
-// Community contributions. Default-deny: this only enters the reviewer queue. Nothing here is
-// shown publicly until two reviewers confirm it against sources (see docs/CONTRIBUTING_RESOURCES.md).
+// Community contributions. Default-deny for new orgs: this enters the reviewer queue and nothing is
+// published until two reviewers confirm it against sources — except a unique trusted-orgs match,
+// which auto-stages with the unverified badge (see docs/CONTRIBUTING_RESOURCES.md).
 function viewSuggest(arg) {
   if (arg && arg.startsWith('report-')) return viewResourceReport(arg.slice('report-'.length));
   const val = (id) => document.getElementById(id)?.value || '';

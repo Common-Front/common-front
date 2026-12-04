@@ -298,7 +298,7 @@ async function viewResources() {
       <button class="btn danger" data-retract="${r.id}">Retract</button></div></div>`;
 
   app.innerHTML = `<h1>Community resources</h1>
-    <p class="muted">Default-deny: a suggestion is a claim to verify, never trusted on arrival. Nothing is public until a second reviewer approves it. A wrong hotline during a raid is catastrophic — when in doubt, don’t publish.</p>
+    <p class="muted">Default-deny for new organizations: a suggestion is a claim to verify, never trusted on arrival, and nothing new is published until a second reviewer approves it. The exception is the auto-staged matches below — already live with the unverified badge, awaiting your spot-check. A wrong hotline during a raid is catastrophic — when in doubt, don’t publish.</p>
     ${disputed.length ? `<h2>Needs attention — reported problems</h2>${disputed.map(pubCard).join('')}` : ''}
     ${autostaged.length ? `<h2>Auto-staged — needs confirmation</h2>
       <p class="muted small">Matched automatically to the trusted-orgs dataset and live now with the unverified badge. Confirm to publish, or retract. Unconfirmed entries auto-expire.</p>

@@ -118,8 +118,9 @@ export const config = {
 
   // ---- Abuse controls -------------------------------------------------------
   MAX_REPORTS_PER_SOURCE_PER_DAY: num('MAX_REPORTS_PER_SOURCE_PER_DAY', 5),
-  // Community resource suggestions (see docs/CONTRIBUTING_RESOURCES.md). Default-deny:
-  // nothing a submitter sends is public until two reviewers confirm it against sources.
+  // Community resource suggestions (see docs/CONTRIBUTING_RESOURCES.md). Default-deny for new orgs:
+  // nothing a submitter sends is published until two reviewers confirm it against sources — except a
+  // unique trusted-orgs match, which auto-stages with the unverified badge (RESOURCE_AUTOVERIFY).
   MAX_RESOURCE_SUGGESTIONS_PER_SOURCE_PER_DAY: num('MAX_RESOURCE_SUGGESTIONS_PER_SOURCE_PER_DAY', 3),
   RESOURCE_MIN_SOURCES: num('RESOURCE_MIN_SOURCES', 2),          // authoritative sources a submission must cite
   RESOURCE_MIN_SOURCES_HOTLINE: num('RESOURCE_MIN_SOURCES_HOTLINE', 3), // a phone hotline is the highest-harm case

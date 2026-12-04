@@ -297,8 +297,10 @@ export function createServer(store = openStore()) {
   // ------------------------------------------------------------------ community resources
   // Published, reviewer-verified community resources, merged with the seed JSON on the client.
   on('GET', '/api/resources/community', () => RS.communityDirectory(store));
-  // Suggest a resource. Default-deny: this only enters the reviewer queue — nothing is public
-  // until two reviewers confirm it. PoW + per-connection daily cap throttle bots and floods.
+  // Suggest a resource. Default-deny for new orgs: this enters the reviewer queue and nothing is
+  // published until two reviewers confirm it. The exception is automated pre-verification: a unique
+  // match to the vetted trusted-orgs dataset auto-stages with the unverified badge (server/verify.js).
+  // PoW + per-connection daily cap throttle bots and floods.
   on('POST', '/api/resources/suggest', async (req) => {
     limit(req, 'resource');
     const b = await json(req);

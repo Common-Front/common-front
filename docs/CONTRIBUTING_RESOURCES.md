@@ -1,8 +1,9 @@
 # Community resource contributions — design spec
 
 **Status:** implemented. The pipeline is live: a public "Suggest a resource" form
-(`#/suggest`), the anti-abuse pre-screen, the two-person reviewer review in the console's
-**Resources** tab, the denylist, community dispute and retraction, and a DB-backed directory
+(`#/suggest`), the anti-abuse pre-screen, automated pre-verification against a trusted-orgs
+dataset (`server/verify.js`), the two-person reviewer review in the console's **Resources**
+tab, the denylist, community dispute and retraction, and a DB-backed directory
 merged with the seed `kyr-resources.json` at serve time. Code: `server/resources.js`,
 `server/index.js` (`/api/resources/*`, `/api/review/resources/*`), `public/js/app.js`
 (`viewSuggest`), `server/console-app.js` (`viewResources`); tests in `tests/resources.test.js`.
@@ -15,9 +16,18 @@ hosts — can add local/state resources, so content scales as a community effort
 
 **A submission is a claim to verify, never trusted on arrival.** The verified badge is
 earned only by independent reviewer confirmation against **two or more authoritative
-sources**. Default-deny: nothing an unknown submitter sends is shown to the public until a
-reviewer confirms it. Fail safe: a missing resource is better than a malicious one — a
-wrong hotline during a raid is catastrophic, so when in doubt, don't publish.
+sources**. Default-deny for new organizations: nothing an unknown submitter sends is shown
+to the public as *verified* until a reviewer confirms it.
+
+**One narrow exception — automated pre-verification (`server/verify.js`):** a submission that
+*uniquely and consistently* matches a bundled, already-vetted trusted-orgs dataset is
+auto-staged with the **unverified** badge — carrying only the vetted record's own data, never
+the submitter's — pending a human spot-check, and it auto-expires if no reviewer confirms it
+within the window. Even then the public sees "unverified", not a trusted entry. There is no
+network I/O in this match, so no SSRF surface.
+
+Fail safe: a missing resource is better than a malicious one — a wrong hotline during a raid
+is catastrophic, so when in doubt, don't publish.
 
 ## Threat model (what we guard against)
 
@@ -57,6 +67,21 @@ wrong hotline during a raid is catastrophic, so when in doubt, don't publish.
 - **Volume anomaly**: many submissions from one HMAC or region in a short window → throttle
   and flag (poisoning defense).
 
+### 2.5 Automated pre-verification (option B) — `server/verify.js`
+- After the pre-screen, a clean (unflagged, non-duplicate) submission is matched against a
+  bundled **trusted-orgs dataset** (`server/data/trusted-orgs.json`) — organizations already
+  confirmed against two or more authoritative sources. **No network I/O**, so no SSRF surface.
+- A match counts only when it is **unique and self-consistent**: the phone and, if given, the
+  web host must point to the *same* trusted record (a trusted number paired with an
+  attacker URL is rejected), and the scope must agree.
+- On a match the pipeline **auto-stages the trusted record's own canonical data** (never the
+  submitter's fields) as an `autostaged` community resource with the **unverified** badge. It
+  is live immediately but visibly unverified, and **auto-expires** out of the directory if no
+  reviewer confirms it within `RESOURCE_AUTOSTAGE_EXPIRE_DAYS`.
+- A reviewer **Confirm**s it (→ a normal verified, published entry) or **Retract**s it from the
+  console's **Auto-staged — needs confirmation** section. Kill switch: `RESOURCE_AUTOVERIFY=0`
+  routes everything to the full queue below.
+
 ### 3. Human review — two-person, reusing the existing machinery
 - Submissions land in the **reviewer queue** (same console as report and volunteer applications).
 - The reviewer **independently re-finds and confirms** the org and its number/URL against
@@ -91,13 +116,16 @@ wrong hotline during a raid is catastrophic, so when in doubt, don't publish.
    submitter) → the real wall against plausible fakes.
 5. **Verify the number** → blocks the highest-harm attack.
 6. **Two-person publish** for new orgs → defends against one duped reviewer.
-7. **Default-deny** → the safe state is "not shown."
+7. **Default-deny for new orgs** → the safe state is "not shown." The one exception, an
+   auto-staged match to the vetted trusted-orgs dataset, is shown only with the unverified
+   badge, stages the vetted record's own data (not the submitter's), and auto-expires if
+   unconfirmed.
 8. Signed audit log + fast retraction + community dispute → catches what slips through.
 9. Denylist + flag-as-malicious → poisoning attempts feed back into pre-screening.
 
 ## Data model (sketch)
 
-- `resourceSubmissions[]`: `{ id, status: pending|verified|published|rejected|flagged, name,
+- `resourceSubmissions[]`: `{ id, status: pending|verified|published|rejected|flagged|autostaged, name,
   category, state, phones[], url, note, sources[], submitterContact?, createdAtHash, reviewLog[] }`
 - On publish → merged into the resources store with a `verified` flag and a provenance id.
 - `denylist`: `{ blockedNumbers[], blockedDomains[] }`.

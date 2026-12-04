@@ -75,7 +75,7 @@ It installs alongside the public app (they're separate), opens straight into the
 | **Live alerts** | Your on-duty switch, active alerts (Verify or Retract), and recent reports that can be released as an *Unconfirmed* alert. It refreshes every 20 seconds. |
 | **Reports** | Every open report, oldest first. Click the time to open one. |
 | **Summaries** | Drafts waiting for a second reviewer, and the form to draft a new summary from verified reports. |
-| **Resources** | Community-suggested hotlines and legal/KYR resources awaiting review. Re-find each one yourself and confirm it against its sources, then it takes a *second* reviewer to publish. Reject or flag bad ones; published entries and any reported problems are here too. Default-deny: nothing is public until two reviewers agree. |
+| **Resources** | Community-suggested hotlines and legal/KYR resources awaiting review. Re-find each one yourself and confirm it against its sources, then it takes a *second* reviewer to publish. Reject or flag bad ones; published entries and any reported problems are here too. New orgs are default-deny — two reviewers must agree before they're public. The exception: a suggestion that matches the vetted **trusted-orgs** dataset is **auto-staged** live with the *unverified* badge and shown under "Auto-staged — needs confirmation"; spot-check it, then **Confirm** (publishes it) or **Retract**. Unconfirmed auto-staged entries auto-expire. |
 | **Appeals** | Reporter appeals and public disputes that need a decision. |
 | **Account & admin** | Change your password. Admins also see reviewer applications, legal holds and the audit log. |
 

@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Community resource contributions. See docs/CONTRIBUTING_RESOURCES.md.
 //
-// The non-negotiable principle: a submission is a CLAIM TO VERIFY, never trusted on arrival.
-// Default-deny — nothing a submitter sends is public until two reviewers confirm it against
-// two or more authoritative sources they re-find themselves. Fail safe: a wrong hotline during
-// a raid is catastrophic, so when in doubt we don't publish.
+// The principle: a submission is a CLAIM TO VERIFY, never trusted on arrival. New organizations are
+// default-deny — nothing a submitter sends is published until two reviewers confirm it against two
+// or more authoritative sources they re-find themselves. One narrow exception (option B, see
+// server/verify.js): a submission that uniquely matches the vetted trusted-orgs dataset is
+// auto-staged with the UNVERIFIED badge, carrying only that vetted record's own data (never the
+// submitter's), pending a human spot-check, and it auto-expires if unconfirmed — so even then the
+// public sees "unverified", not a trusted entry. Fail safe: a wrong hotline during a raid is
+// catastrophic, so when in doubt we don't publish.
 //
 // This module stays small on purpose: proof-of-work, scrub, per-connection rate limiting, the
 // reviewer queue/console, the two-person rule and the audit log already exist for reports; here
