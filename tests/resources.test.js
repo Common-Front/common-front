@@ -1,0 +1,159 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Community resource contribution pipeline. See docs/CONTRIBUTING_RESOURCES.md.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'cf-res-test-'));
+process.env.MASTER_KEY_HEX = 'a'.repeat(64);
+
+const { Store } = await import('../server/store.js');
+const RS = await import('../server/resources.js');
+
+const freshStore = () => new Store(fs.mkdtempSync(path.join(os.tmpdir(), 'cf-res-s-')));
+const alice = { username: 'alice', role: 'reviewer' };
+const bob = { username: 'bob', role: 'reviewer' };
+const admin = { username: 'ada', role: 'admin' };
+const threeSrc = ['https://example.org/a', 'https://directory.example/b', 'news citation c'];
+
+function suggestHotline(s, over = {}) {
+  return RS.createResourceSubmission(s, {
+    category: 'report', scope: 'US-VA', name: 'Example Rapid Response',
+    phone: '844-555-0100', sources: threeSrc, note: 'Report raids here.', ...over,
+  });
+}
+
+test('phone normalisation and URL sanity', () => {
+  assert.equal(RS.normalizePhone('(844) 555-0100'), '18445550100');
+  assert.equal(RS.normalizePhone('1-844-555-0100'), '18445550100');
+  assert.equal(RS.normalizePhone('12345'), null);
+  assert.equal(RS.urlHost('https://aclu.org/x'), 'aclu.org');
+  assert.equal(RS.urlHost('http://user:pass@aclu.org'), null); // embedded credentials
+  assert.equal(RS.urlHost('https://bit.ly/abc'), null);        // shortener
+  assert.equal(RS.urlHost('https://10.0.0.1/x'), null);        // raw IP
+  assert.equal(RS.urlHost('ftp://aclu.org'), null);            // non-web scheme
+  assert.equal(RS.urlHost('not a url'), null);
+});
+
+test('private-individual heuristic flags people, not orgs', () => {
+  assert.equal(RS.looksLikePerson('Jane Doe', ''), true);
+  assert.equal(RS.looksLikePerson('Maria Lopez', ''), true);
+  assert.equal(RS.looksLikePerson('PODER Virginia', ''), false);
+  assert.equal(RS.looksLikePerson('Just Neighbors', ''), false);
+  assert.equal(RS.looksLikePerson('Ayuda', 'call me, i can help'), true); // personal phrasing
+});
+
+test('a hotline needs three sources; two is rejected', () => {
+  const s = freshStore();
+  assert.throws(() => suggestHotline(s, { sources: ['a', 'b'] }), /at least 3 sources/);
+  const sub = suggestHotline(s);
+  assert.equal(sub.status, 'pending');
+  assert.equal(sub.phone, '18445550100');
+});
+
+test('a URL-only (non-hotline) resource needs only two sources', () => {
+  const s = freshStore();
+  const sub = RS.createResourceSubmission(s, { category: 'kyr', scope: 'US-MD', name: 'Rights Guide Org', url: 'https://rightsguide.example', sources: ['https://a.example', 'https://b.example'] });
+  assert.equal(sub.status, 'pending');
+  assert.equal(sub.phone, null);
+});
+
+test('must give a phone or a URL, a valid category and a place', () => {
+  const s = freshStore();
+  assert.throws(() => RS.createResourceSubmission(s, { category: 'report', scope: 'US-VA', name: 'No Contact Org', sources: threeSrc }), /phone number or a website/);
+  assert.throws(() => RS.createResourceSubmission(s, { category: 'nonsense', scope: 'US-VA', name: 'X Org', url: 'https://x.example', sources: threeSrc }), /kind of help/);
+  assert.throws(() => RS.createResourceSubmission(s, { category: 'legal', scope: 'US-ZZ', name: 'X Org', url: 'https://x.example', sources: threeSrc }), /where this applies/i);
+});
+
+test('national scope requires a threat', () => {
+  const s = freshStore();
+  assert.throws(() => RS.createResourceSubmission(s, { category: 'legal', scope: 'national', name: 'Nationwide Legal Org', url: 'https://nat.example', sources: ['https://a.example', 'https://b.example'] }), /threat/);
+  const sub = RS.createResourceSubmission(s, { category: 'legal', scope: 'national', threat: 'immigration', name: 'Nationwide Legal Org', url: 'https://nat.example', sources: ['https://a.example', 'https://b.example'] });
+  assert.equal(sub.threat, 'immigration');
+});
+
+test('default-deny two-person pipeline: verify then a different reviewer publishes', () => {
+  const s = freshStore();
+  const sub = suggestHotline(s);
+  // cannot publish before verification
+  assert.throws(() => RS.publishResourceSubmission(s, bob, sub), /verified by a reviewer/);
+  // verification requires independence + sources + number confirmation for a hotline
+  assert.throws(() => RS.verifyResourceSubmission(s, alice, sub, { sources: threeSrc, numberConfirmed: true, independent: false }), /independently/);
+  assert.throws(() => RS.verifyResourceSubmission(s, alice, sub, { sources: ['x'], numberConfirmed: true, independent: true }), /3\+ authoritative sources/);
+  assert.throws(() => RS.verifyResourceSubmission(s, alice, sub, { sources: threeSrc, numberConfirmed: false, independent: true }), /number reaches/);
+  RS.verifyResourceSubmission(s, alice, sub, { sources: threeSrc, numberConfirmed: true, independent: true });
+  assert.equal(sub.status, 'verified');
+  // two-person rule: the verifier cannot also publish
+  assert.throws(() => RS.publishResourceSubmission(s, alice, sub), /different reviewer/);
+  const r = RS.publishResourceSubmission(s, bob, sub);
+  assert.equal(sub.status, 'published');
+  assert.equal(r.status, 'published');
+  assert.equal(r.community, true);
+  const dir = RS.communityDirectory(s);
+  assert.equal(dir.states['US-VA'].length, 1);
+  assert.equal(dir.states['US-VA'][0].tel, '18445550100');
+  assert.equal(dir.states['US-VA'][0].verified, true);
+});
+
+test('dedupe: same number cannot be suggested twice, nor if already published', () => {
+  const s = freshStore();
+  suggestHotline(s);
+  assert.throws(() => suggestHotline(s, { name: 'Copycat' }), /already been suggested/);
+  // publish it, then a fresh attempt is told it's already in the directory
+  const sub = Object.values(s.data.resourceSubmissions)[0];
+  RS.verifyResourceSubmission(s, alice, sub, { sources: threeSrc, numberConfirmed: true, independent: true });
+  RS.publishResourceSubmission(s, bob, sub);
+  assert.throws(() => suggestHotline(s, { name: 'Copycat2' }), /already in the directory/);
+});
+
+test('flag-as-malicious adds to the denylist and blocks resubmission', () => {
+  const s = freshStore();
+  const sub = suggestHotline(s);
+  RS.flagResourceSubmission(s, alice, sub, 'honeypot number');
+  assert.equal(sub.status, 'flagged');
+  assert.deepEqual(RS.listDenylist(s).blockedNumbers, ['18445550100']);
+  // a new suggestion with the denylisted number is refused without revealing why
+  assert.throws(() => suggestHotline(s, { name: 'Retry' }), /can’t be accepted/);
+  // admin can remove it
+  RS.removeFromDenylist(s, admin, { number: '18445550100' });
+  assert.deepEqual(RS.listDenylist(s).blockedNumbers, []);
+});
+
+test('community dispute must be resolved by an uninvolved reviewer; retraction pulls it', () => {
+  const s = freshStore();
+  const sub = suggestHotline(s);
+  RS.verifyResourceSubmission(s, alice, sub, { sources: threeSrc, numberConfirmed: true, independent: true });
+  const r = RS.publishResourceSubmission(s, bob, sub);
+  RS.disputeResource(s, { resourceId: r.id, text: 'The number now forwards to someone hostile.', reason: 'wrong-number' });
+  assert.equal(r.disputed, true);
+  // neither the verifier (alice) nor the publisher (bob) may resolve it
+  assert.throws(() => RS.resolveResourceDispute(s, bob, r, { note: 'x' }), /not verify or publish/);
+  assert.throws(() => RS.resolveResourceDispute(s, alice, r, { note: 'x' }), /not verify or publish/);
+  RS.resolveResourceDispute(s, admin, r, { note: 'confirmed bad', retract: true, reason: 'Number no longer reaches the org', malicious: true });
+  assert.equal(r.status, 'retracted');
+  assert.equal(RS.communityDirectory(s).states['US-VA'], undefined); // gone from the directory
+  assert.deepEqual(RS.listDenylist(s).blockedNumbers, ['18445550100']); // malicious → denylisted
+});
+
+test('reject closes a suggestion and keeps it out of the directory', () => {
+  const s = freshStore();
+  const sub = suggestHotline(s);
+  RS.rejectResourceSubmission(s, alice, sub, 'Could not confirm the number against any source');
+  assert.equal(sub.status, 'rejected');
+  assert.equal(Object.keys(RS.communityDirectory(s).states).length, 0);
+});
+
+test('retention sweep drops closed submissions after the window, keeps pending', () => {
+  const s = freshStore();
+  const keep = suggestHotline(s);
+  const drop = RS.createResourceSubmission(s, { category: 'legal', scope: 'US-DC', name: 'Old Rejected Org', url: 'https://old.example', sources: ['https://a.example', 'https://b.example'] });
+  RS.rejectResourceSubmission(s, alice, drop, 'not confirmable');
+  // backdate the rejected one past the retention window
+  drop.createdAt = new Date(Date.now() - 400 * 86400e3).toISOString(); // past RETAIN_RESOURCE_SUBMISSION_DAYS
+  const n = RS.sweepResources(s);
+  assert.equal(n, 1);
+  assert.ok(s.data.resourceSubmissions[keep.id], 'pending suggestion is kept');
+  assert.ok(!s.data.resourceSubmissions[drop.id], 'old rejected suggestion is swept');
+});

@@ -50,13 +50,23 @@ About 2 hours.
 
 ## 3. Signing in
 
-1. Go to **https://commonfront.app/review** (or your area's address followed by `/review`).
+1. Go to **https://commonfront.app/console/** (or your area's address followed by `/console/`). The old `/review` link still works and sends you here.
 2. Enter your username, your password, and the current 6-digit code from your authenticator app. If you've lost your phone, type one of your **recovery codes** in that same field instead — it works once, then it's spent.
 3. Press **Sign in**.
 
 Sessions last 8 hours. When one runs out you'll be sent back to the sign-in screen. **Sign out** (top right) when you're done, especially on a phone.
 
 If you get 5 wrong attempts in a row, sign-in for that username is locked for 15 minutes. See [Troubleshooting](#14-troubleshooting).
+
+### Install it as an app (optional, recommended)
+
+The console is a separate app from the public Common Front app, and you can put it on your device so it's one tap from your home screen and runs full-screen without browser clutter. It's still **online-only** — every action needs your live session, so this is for convenience, not offline use. Sign in first: the install option only appears once you're signed in.
+
+- **Chrome, Brave or Edge (computer):** click the install icon in the address bar, or use the ⋮ menu → *Install app*.
+- **Android (Chrome or Brave):** ⋮ menu → *Install app* / *Add to Home screen*.
+- **iPhone or iPad:** use **Safari** — only Safari can install an app on iOS → Share → *Add to Home Screen*. Chrome, Brave and DuckDuckGo on iOS can't.
+
+It installs alongside the public app (they're separate), opens straight into the console, and keeps you signed in for the session. Remove it by uninstalling like any other app.
 
 ## 4. The console, tab by tab
 
@@ -65,6 +75,7 @@ If you get 5 wrong attempts in a row, sign-in for that username is locked for 15
 | **Live alerts** | Your on-duty switch, active alerts (Verify or Retract), and recent reports that can be released as an *Unconfirmed* alert. It refreshes every 20 seconds. |
 | **Reports** | Every open report, oldest first. Click the time to open one. |
 | **Summaries** | Drafts waiting for a second reviewer, and the form to draft a new summary from verified reports. |
+| **Resources** | Community-suggested hotlines and legal/KYR resources awaiting review. Re-find each one yourself and confirm it against its sources, then it takes a *second* reviewer to publish. Reject or flag bad ones; published entries and any reported problems are here too. Default-deny: nothing is public until two reviewers agree. |
 | **Appeals** | Reporter appeals and public disputes that need a decision. |
 | **Account & admin** | Change your password. Admins also see reviewer applications, legal holds and the audit log. |
 

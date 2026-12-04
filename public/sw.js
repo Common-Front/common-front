@@ -19,6 +19,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (url.origin !== location.origin || e.request.method !== 'GET') return;
   if (url.pathname.startsWith('/api/')) return; // never cache API responses (they may be sensitive or stale)
+  if (url.pathname.startsWith('/console/')) return; // the console is a separate app with its own worker; the public app never caches it
   // Network first so security fixes ship immediately; cache is the offline fallback.
   e.respondWith(fetch(e.request).then((res) => {
     if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); }

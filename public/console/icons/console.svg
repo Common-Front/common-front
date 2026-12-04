@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Common Front Console">
+  <rect width="512" height="512" rx="104" fill="#0b1437"/>
+  <path fill="#ffffff" d="M256 86 134 140v96c0 92 54 158 122 182 68-24 122-90 122-182v-96L256 86Zm-18 232-58-58 22-22 36 36 92-92 22 22-114 114Z"/>
+  <rect x="150" y="372" width="212" height="18" rx="9" fill="#8ea2ff"/>
+  <rect x="178" y="404" width="156" height="14" rx="7" fill="#5f79e6"/>
+</svg>

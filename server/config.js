@@ -118,6 +118,18 @@ export const config = {
 
   // ---- Abuse controls -------------------------------------------------------
   MAX_REPORTS_PER_SOURCE_PER_DAY: num('MAX_REPORTS_PER_SOURCE_PER_DAY', 5),
+  // Community resource suggestions (see docs/CONTRIBUTING_RESOURCES.md). Default-deny:
+  // nothing a submitter sends is public until two reviewers confirm it against sources.
+  MAX_RESOURCE_SUGGESTIONS_PER_SOURCE_PER_DAY: num('MAX_RESOURCE_SUGGESTIONS_PER_SOURCE_PER_DAY', 3),
+  RESOURCE_MIN_SOURCES: num('RESOURCE_MIN_SOURCES', 2),          // authoritative sources a submission must cite
+  RESOURCE_MIN_SOURCES_HOTLINE: num('RESOURCE_MIN_SOURCES_HOTLINE', 3), // a phone hotline is the highest-harm case
+  // Volume-anomaly pre-screen: more than this many pending suggestions from one source key
+  // (or naming one region) flags the queue for a poisoning attempt and holds the extras.
+  RESOURCE_ANOMALY_PENDING_PER_SOURCE: num('RESOURCE_ANOMALY_PENDING_PER_SOURCE', 3),
+  RESOURCE_ANOMALY_PENDING_PER_REGION: num('RESOURCE_ANOMALY_PENDING_PER_REGION', 12),
+  // Rejected/flagged suggestions are kept this long (so a reviewer can see history and
+  // dedupe resubmissions), then swept. Published community resources are kept until retracted.
+  RETAIN_RESOURCE_SUBMISSION_DAYS: num('RETAIN_RESOURCE_SUBMISSION_DAYS', 120),
   MAX_EVIDENCE_BYTES: num('MAX_EVIDENCE_BYTES', 25 * 1024 * 1024),
   MAX_EVIDENCE_FILES_PER_REPORT: num('MAX_EVIDENCE_FILES_PER_REPORT', 3),
   POW_DIFFICULTY_BITS: num('POW_DIFFICULTY_BITS', 18),
@@ -127,6 +139,8 @@ export const config = {
   // Per-connection limits (memory only, keyed by the daily-rotating source key).
   LIMITS: {
     pow: [120, 3600e3], status: [120, 3600e3], push: [30, 3600e3], dispute: [5, 86400e3], evidence: [20, 3600e3], volunteer: [3, 86400e3],
+    login: [10, 600e3], // per-connection cap on sign-in attempts, independent of the per-username lockout
+    resource: [6, 86400e3], // community resource suggestions + dispute reports, per connection per day
   },
 };
 

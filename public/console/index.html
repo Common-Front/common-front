@@ -5,18 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex">
-  <title>Common Front — Review console</title>
-  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#0b1437">
+  <title>Common Front — Console</title>
+  <link rel="icon" href="/console/icons/console.svg" type="image/svg+xml">
+  <link rel="manifest" href="/console/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/console/icons/console-192.png">
   <link rel="stylesheet" href="/css/app.css">
-  <script type="module" src="/js/review.js"></script>
+  <script type="module" src="/console/shell.js"></script>
 </head>
 <body>
   <header class="top">
-    <a class="brand" href="/review"><img src="/icons/icon.svg" alt="" width="28" height="28"><span>Review console</span></a>
+    <a class="brand" href="/console/"><img src="/console/icons/console.svg" alt="" width="28" height="28"><span>Console</span></a>
     <nav class="nav" id="tabs" aria-label="Review sections" hidden>
       <a href="#alerts" data-nav="alerts">Live alerts</a>
       <a href="#queue" data-nav="queue">Reports</a>
       <a href="#summaries" data-nav="summaries">Summaries</a>
+      <a href="#resources" data-nav="resources">Resources</a>
       <a href="#appeals" data-nav="appeals">Appeals</a>
       <a href="#admin" data-nav="admin">Account &amp; admin</a>
     </nav>

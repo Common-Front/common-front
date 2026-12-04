@@ -1,0 +1,22 @@
+{
+  "name": "Common Front — Console",
+  "short_name": "CF Console",
+  "description": "Reviewer and admin console for Common Front. For vetted reviewers only; every action is logged.",
+  "id": "/console/",
+  "start_url": "/console/",
+  "scope": "/console/",
+  "display": "standalone",
+  "background_color": "#0b1437",
+  "theme_color": "#0b1437",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    { "src": "/console/icons/console-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/console/icons/console-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/console/icons/console-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/console/icons/console.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "Live alerts", "url": "/console/#alerts" },
+    { "name": "Reports", "url": "/console/#queue" }
+  ]
+}

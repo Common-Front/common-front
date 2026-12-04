@@ -82,10 +82,10 @@ function setupQuickExit() {
 const ROUTES = {
   '': viewHome, alerts: quickAlerts, help: viewHelp, map: viewMap, live: () => viewMap('now'), record: () => viewMap('record'), summary: viewSummary,
   report: viewReport, status: viewStatus, join: viewJoin, volunteer: () => viewJoin('volunteer'), support: () => viewJoin('donate'),
-  about: viewAbout, terms: viewTerms, press: viewPress, install: viewInstall, how: viewHow, details: viewDetails, kyr: viewKyr,
+  about: viewAbout, terms: viewTerms, press: viewPress, install: viewInstall, how: viewHow, details: viewDetails, kyr: viewKyr, suggest: viewSuggest,
 };
 // Which of the four main places each screen belongs to.
-const SECTION = { help: 'help', kyr: 'help', how: 'help', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', press: '-', install: 'join' };
+const SECTION = { help: 'help', kyr: 'help', how: 'help', suggest: 'help', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', press: '-', install: 'join' };
 // Navigate without pushing a new history entry, so the app stays a single entry
 // and Quick Exit (which replaces it with a decoy) can't be walked back into.
 function go(hash) { if (hash && hash !== location.hash) history.replaceState(null, '', hash); route(); }
@@ -284,6 +284,21 @@ function approxLocation(precision) {
   });
 }
 
+/** Which US state the phone is in, for the Help directory's local tier. The coordinates are
+ *  turned into a state here, on the device, and discarded — only the coarse state code is kept. */
+function locateState() {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) return reject(new Error(tt('loc.unavailable')));
+    navigator.geolocation.getCurrentPosition(
+      (p) => resolve(stateAt(p.coords.latitude, p.coords.longitude)),
+      () => reject(new Error(tt('loc.denied'))),
+      { enableHighAccuracy: false, maximumAge: 300000, timeout: 15000 },
+    );
+  });
+}
+// Remembered for this session only, so Help doesn't re-ask each visit. Never persisted or sent.
+let helpState = null;
+
 // =====================================================================================
 // Views
 // =====================================================================================
@@ -375,6 +390,7 @@ function viewLive(pane) {
     <div id="map"></div>
     <div id="alerts" class="rows"></div>
     ${sigKey('alert')}
+    <p class="small muted">${t('live.cov.note')}</p>
     <label class="check small" style="margin-top:10px"><input type="checkbox" id="show-all"> ${t('live.showall')}</label>
     <p class="row small muted"><span class="dot ${live.connected ? '' : 'off'}" id="conn"></span><span id="conn-label"></span></p>
     <p id="staffing" class="small"></p>
@@ -553,10 +569,11 @@ async function viewHelp(arg) {
   }
   const K = KYR || await api('/data/kyr-resources.json').catch(() => null);
   if (!K) { app.innerHTML = `<h1>${t('help.h1')}</h1>${seg}<p class="error">${t('load.fail', { msg: '' })}</p>`; return; }
-  // Simplified Help: national hotlines + know-your-rights, the same for everyone. Per-state
-  // and local directories, driven by location, are a later feature (see docs/FUTURE_WORK.md).
-  const TYPECAT = { report: 'urgent', detention: 'detained', legal: 'legal' };
-  const shape = (r) => ({ name: r.name, verified: r.verified !== false, note: r.note, url: r.url, phones: r.tel ? [{ number: '+' + r.tel, display: r.display || r.tel }] : [] });
+  // Three tiers: national (always, grouped by the three threats Common Front covers) and
+  // local (driven by on-device location). We never pretend to coverage we can't staff \u2014
+  // where a region has no vetted local resources, we say so plainly. See docs/FUTURE_WORK.md.
+  const DEEP = ['US-DC', 'US-MD', 'US-VA']; // the region with deep, staffed coverage today
+  const shape = (r) => ({ id: r.id, community: !!r.community, name: r.name, verified: r.verified !== false, note: r.note, url: r.url, email: r.email, phones: r.tel ? [{ number: '+' + r.tel, display: r.display || r.tel }] : [] });
   const entry = (r, loud) => {
     const ph = r.phones && r.phones.length ? r.phones : [];
     const links = [r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${t('help.web')}</a>` : '', r.email ? `<a href="mailto:${esc(r.email)}">${t('help.email')}</a>` : ''].filter(Boolean).join(' \u00b7 ');
@@ -565,21 +582,57 @@ async function viewHelp(arg) {
       <p class="hname">${trustBadge(r.verified !== false)}${esc(r.name)}</p>
       ${ph.map((pp) => `<a class="callbtn${loud ? '' : ' alt'}" href="tel:${esc(pp.number)}">${pp.label ? `<span class="cb-lbl">${esc(pp.label)}</span>` : ''}<span class="cb-num">${esc(pp.display)}</span></a>`).join('')}
       ${note ? `<p class="hmeta small muted">${note}</p>` : ''}
+      ${r.community && r.id ? `<p class="hmeta small"><a href="#/suggest/report-${esc(r.id)}">${t('help.report.link')}</a></p>` : ''}
     </div>`;
   };
-  const sec = (c, loud) => { const list = K.national.filter((r) => TYPECAT[r.type] === c).map(shape); return list.length ? `<section class="htriage${loud ? ' now' : ''}"><h2>${t('help.cat.' + c)}</h2>${list.map((r) => entry(r, loud)).join('')}</section>` : ''; };
-  const kyrNat = K.national.filter((r) => r.type === 'kyr').map(shape);
+  // Community-contributed resources (reviewer-verified) are merged on top of the seed set.
+  // They're an enhancement: if the API is unreachable (e.g. offline), the seed still renders.
+  const COMM = await api('/api/resources/community').catch(() => ({ national: [], states: {} }));
+  const nat = [...(K.national || []), ...(COMM.national || [])];
+  // National tier, grouped by threat. Immigration shown first (loud), then police, then hate.
+  const THREATS = [['immigration', true], ['police', false], ['hate', false]];
+  const natSection = ([key, loud]) => {
+    const list = nat.filter((r) => (r.threat || 'immigration') === key).map(shape);
+    return list.length ? `<section class="htriage${loud ? ' now' : ''}"><h2>${t('help.threat.' + key)}</h2>${list.map((r) => entry(r, loud)).join('')}</section>` : '';
+  };
+  // Local tier. Location is resolved on the device (locateState); only the coarse state is kept.
+  const code = helpState ? helpState.replace('US-', '') : '';
+  let localHtml;
+  if (!helpState) {
+    localHtml = `<section class="htriage local"><h2>${t('help.local.find')}</h2>
+      <p class="small muted">${t('help.local.find.p')}</p>
+      <button class="btn secondary" id="locbtn">${t('help.local.btn')}</button>
+      <p class="error" id="locerr"></p></section>`;
+  } else {
+    const seedLocal = K.states && K.states[helpState] ? K.states[helpState] : [];
+    const commLocal = (COMM.states && COMM.states[helpState]) || [];
+    const local = [...seedLocal, ...commLocal].map(shape);
+    const cov = local.length ? (DEEP.includes(helpState) ? 'deep' : 'early') : 'none';
+    localHtml = `<section class="htriage local"><h2>${t('help.local.h', { state: code })}</h2>
+      <p class="small muted">${t('help.cov.' + cov, { state: code })}</p>
+      ${local.map((r) => entry(r, cov === 'deep')).join('')}
+      <p class="small"><a href="#/suggest">${t('help.cov.suggest')}</a></p></section>`;
+  }
   app.innerHTML = `<h1>${t('help.h1')}</h1>${seg}
     <p class="dline">${t('help.danger')}</p>
-    ${sec('urgent', true)}${sec('detained', false)}${sec('legal', false)}
+    ${localHtml}
+    ${THREATS.map(natSection).join('')}
     <section class="htriage"><h2>${t('kyr.link')}</h2>
-      ${kyrNat.map((r) => entry(r, false)).join('')}
       <a class="morelink" href="#/kyr"><strong>${t('kyr.lede')} \u2192</strong></a>
     </section>
     ${sigKey('trust')}
     ${installNudge('install.nudge.help')}
     <p class="small muted">${t('help.disclaimer', { _email: `<a href="mailto:${esc(META.contacts.admin)}">${esc(META.contacts.admin)}</a>` })}</p>
     ${translationNote()}`;
+  const lb = document.getElementById('locbtn');
+  if (lb) lb.onclick = async () => {
+    lb.disabled = true; lb.textContent = tt('help.local.locating');
+    try {
+      helpState = await locateState();
+      if (!helpState) { document.getElementById('locerr').textContent = tt('help.local.outside'); lb.disabled = false; lb.textContent = tt('help.local.btn'); return; }
+      viewHelp(arg);
+    } catch (e) { document.getElementById('locerr').textContent = e.message; lb.disabled = false; lb.textContent = tt('help.local.btn'); }
+  };
 }
 
 // ------------------------------------------------------------------------------- Report
@@ -1280,6 +1333,21 @@ function devicePlatform() {
   if (/Android/.test(ua)) return 'android';
   return 'desktop';
 }
+// An honest banner for browsers that can't install the app or receive alerts here, so people
+// aren't left following steps that silently won't work. On iPhone only Safari can add to the
+// Home Screen; DuckDuckGo and desktop Firefox don't install PWAs — point them to one that does.
+function browserHint() {
+  if (isInstalled()) return '';
+  const ua = navigator.userAgent || '';
+  const plat = devicePlatform();
+  const isDDG = /DuckDuckGo/i.test(ua);
+  const iosNonSafari = plat === 'ios' && /CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo|Brave/i.test(ua);
+  const fxDesktop = plat === 'desktop' && /Firefox/i.test(ua) && !/Seamonkey/i.test(ua);
+  let key = '';
+  if (plat === 'ios' && iosNonSafari) key = 'install.hint.iossafari';
+  else if (isDDG || fxDesktop) key = 'install.hint.chromium';
+  return key ? `<div class="notice">${t(key)}</div>` : '';
+}
 function viewInstall() {
   const steps = (p) => `<ol class="steps-list">${[1, 2, 3].map((i) => `<li>${t(`install.${p}.${i}`)}</li>`).join('')}</ol>`;
   const plat = devicePlatform();
@@ -1294,6 +1362,7 @@ function viewInstall() {
   app.innerHTML = `<p><a href="#/join">${t('join.back')}</a></p>
     <h1>${t('install.h1')}</h1>
     <p class="lede">${t('install.lede')}</p>
+    ${browserHint()}
     ${isInstalled() ? `<div class="notice"><strong>${t('install.done.h')}</strong> ${t('install.done.p')}</div>` : order.join('')}
     <h2>${t('install.benefits.h')}</h2>
     <ul class="benefits">${[1, 2, 3, 4, 5].map((i) => `<li>${t(`install.benefits.${i}`)}</li>`).join('')}</ul>
@@ -1376,6 +1445,91 @@ function viewVolunteer() {
       app.innerHTML = `<h1>${t('vol.done.h')}</h1><p class="lede">${t('vol.done.p', { _email: `<a href="mailto:${esc(META.contacts.volunteer)}">${esc(META.contacts.volunteer)}</a>` })}</p><p><a href="#/">${t('vol.home')}</a></p>`;
       app.focus();
     } catch (ex) { err.textContent = ex.message; btn.disabled = false; btn.textContent = tt('vol.submit'); }
+  };
+}
+
+// ------------------------------------------------------------------------- Suggest a resource
+// Community contributions. Default-deny: this only enters the reviewer queue. Nothing here is
+// shown publicly until two reviewers confirm it against sources (see docs/CONTRIBUTING_RESOURCES.md).
+function viewSuggest(arg) {
+  if (arg && arg.startsWith('report-')) return viewResourceReport(arg.slice('report-'.length));
+  const val = (id) => document.getElementById(id)?.value || '';
+  const CATS = ['report', 'legal', 'kyr', 'detention'];
+  const THREATS = ['immigration', 'police', 'hate'];
+  const states = Object.keys(JURIS || {}).map((k) => [k, JURIS[k]]).sort((a, b) => a[1].localeCompare(b[1]));
+  app.innerHTML = `<p><a href="#/help">${t('sug.back')}</a></p>
+    <h1>${t('sug.h1')}</h1>
+    <p class="lede">${t('sug.lede')}</p>
+    <div class="notice">${t('sug.how')}</div>
+    <form id="sgf" novalidate>
+      <label for="sgcat">${t('sug.cat')}</label>
+      <select id="sgcat"><option value="">${t('r.choose')}</option>${CATS.map((c) => `<option value="${c}">${t('sug.cat.' + c)}</option>`).join('')}</select>
+      <label for="sgscope">${t('sug.scope')}</label>
+      <select id="sgscope"><option value="">${t('r.choose')}</option><option value="national">${t('sug.scope.national')}</option>${states.map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('')}</select>
+      <div id="sgthreatwrap" hidden><label for="sgthreat">${t('sug.threat')}</label>
+        <select id="sgthreat">${THREATS.map((c) => `<option value="${c}">${t('help.threat.' + c)}</option>`).join('')}</select></div>
+      <label for="sgname">${t('sug.name')} <span class="hint">${t('sug.name.hint')}</span></label><input type="text" id="sgname" maxlength="120" autocomplete="off">
+      <label for="sgphone">${t('sug.phone')} <span class="hint">${t('sug.phone.hint')}</span></label><input type="tel" id="sgphone" maxlength="40" autocomplete="off">
+      <label for="sgurl">${t('sug.url')} <span class="hint">${t('sug.url.hint')}</span></label><input type="url" id="sgurl" maxlength="300" autocomplete="off">
+      <label for="sgnote">${t('sug.note')} <span class="hint">${t('sug.note.hint')}</span></label><textarea id="sgnote" rows="2" maxlength="600"></textarea>
+      <fieldset><legend>${t('sug.sources')}</legend><p class="hint">${t('sug.sources.hint')}</p>
+        <input type="text" id="sgs0" maxlength="300" placeholder="${t('sug.src')}" autocomplete="off">
+        <input type="text" id="sgs1" maxlength="300" placeholder="${t('sug.src')}" autocomplete="off">
+        <input type="text" id="sgs2" maxlength="300" placeholder="${t('sug.src')}" autocomplete="off"></fieldset>
+      <label for="sgcontact">${t('sug.contact')} <span class="hint">${t('sug.contact.hint')}</span></label><input type="text" id="sgcontact" maxlength="200" autocomplete="off">
+      <p class="muted small">${t('sug.privacy')}</p>
+      <p class="error" id="sge" role="alert"></p>
+      <button class="btn go big" id="sgsub">${t('sug.submit')}</button>
+    </form>
+    ${translationNote()}`;
+  const scope = document.getElementById('sgscope');
+  scope.onchange = () => { document.getElementById('sgthreatwrap').hidden = scope.value !== 'national'; };
+  document.getElementById('sgf').onsubmit = async (e) => {
+    e.preventDefault();
+    const err = document.getElementById('sge');
+    const sources = ['sgs0', 'sgs1', 'sgs2'].map((id) => val(id).trim()).filter(Boolean);
+    const body = {
+      category: val('sgcat'), scope: scope.value, threat: scope.value === 'national' ? val('sgthreat') : undefined,
+      name: val('sgname').trim(), phone: val('sgphone').trim(), url: val('sgurl').trim(),
+      note: val('sgnote').trim(), sources, contact: val('sgcontact').trim() || undefined,
+    };
+    if (!body.category || !body.scope || !body.name || (!body.phone && !body.url) || sources.length < 2) { err.textContent = tt('sug.err.required'); return; }
+    const btn = document.getElementById('sgsub'); btn.disabled = true; btn.textContent = tt('sug.sending'); err.textContent = '';
+    try {
+      const pow = await solvePow();
+      await api('/api/resources/suggest', { method: 'POST', body: { ...body, pow } });
+      app.innerHTML = `<h1>${t('sug.done.h')}</h1><p class="lede">${t('sug.done.p')}</p><p><a href="#/help">${t('sug.home')}</a></p>`;
+      app.focus();
+    } catch (ex) { err.textContent = ex.message; btn.disabled = false; btn.textContent = tt('sug.submit'); }
+  };
+}
+
+// Report a problem with a published community resource (community policing).
+function viewResourceReport(id) {
+  const val = (id2) => document.getElementById(id2)?.value || '';
+  const REASONS = ['wrong-number', 'not-reachable', 'hostile', 'outdated', 'other'];
+  app.innerHTML = `<p><a href="#/help">${t('sug.back')}</a></p>
+    <h1>${t('sug.rep.h1')}</h1>
+    <p class="lede">${t('sug.rep.lede')}</p>
+    <form id="rpf" novalidate>
+      <label for="rpr">${t('sug.rep.reason')}</label>
+      <select id="rpr">${REASONS.map((r) => `<option value="${r}">${t('sug.rep.reason.' + r)}</option>`).join('')}</select>
+      <label for="rpt">${t('sug.rep.text')} <span class="hint">${t('sug.rep.text.hint')}</span></label><textarea id="rpt" rows="4" maxlength="1000"></textarea>
+      <p class="error" id="rpe" role="alert"></p>
+      <button class="btn go big" id="rpsub">${t('sug.rep.submit')}</button>
+    </form>${translationNote()}`;
+  document.getElementById('rpf').onsubmit = async (e) => {
+    e.preventDefault();
+    const err = document.getElementById('rpe');
+    const text = val('rpt').trim();
+    if (text.length < 10) { err.textContent = tt('sug.rep.err'); return; }
+    const btn = document.getElementById('rpsub'); btn.disabled = true; btn.textContent = tt('sug.sending'); err.textContent = '';
+    try {
+      const pow = await solvePow();
+      await api(`/api/resources/${encodeURIComponent(id)}/dispute`, { method: 'POST', body: { text, reason: val('rpr'), pow } });
+      app.innerHTML = `<h1>${t('sug.rep.done.h')}</h1><p class="lede">${t('sug.rep.done.p')}</p><p><a href="#/help">${t('sug.home')}</a></p>`;
+      app.focus();
+    } catch (ex) { err.textContent = ex.message; btn.disabled = false; btn.textContent = tt('sug.rep.submit'); }
   };
 }
 

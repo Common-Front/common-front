@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Reviewer console. All rules are enforced on the server; this UI only makes them easy to follow.
-import { esc, api as baseApi, toast, verifiedIcon, alertStatus, ago, clock } from './util.js';
+// Reviewer console workflow. Served ONLY to an authenticated reviewer, from the
+// authenticated route GET /api/review/app.js (404 without a valid session) — it is
+// not part of the public static tree, so the reviewer workflow and its endpoints are
+// never fetchable or fingerprintable by the public. The /console/ shell (public) loads
+// this after sign-in. All rules are still enforced on the server; this UI only makes
+// them easy to follow. Imports are absolute because this module is served from /api/review/.
+import { esc, api as baseApi, toast, verifiedIcon, alertStatus, ago, clock } from '/js/util.js';
 import { scrub, hasIdentifiers } from '/shared/scrub.js';
 
 const app = document.getElementById('app');
@@ -11,24 +16,6 @@ const REASON = { ai: 'flagged: possible AI', inaccurate: 'factually wrong', iden
 const catLabel = (id) => META.categories.find((c) => c.id === id)?.label || id;
 const subjLabel = (u) => u.kind === 'agency' ? META.subjects.agencies.find((a) => a.id === u.subjectId)?.label : u.kind === 'group' ? (META.subjects.groups.find((g) => g.id === u.subjectId)?.label || 'Unlisted group') : 'Unidentified';
 
-async function boot() {
-  META = await baseApi('/api/meta');
-  try { const me = await api('/api/review/me'); dutyOn = me.onDuty; start(); } catch { login(); }
-}
-
-function login() {
-  app.innerHTML = `<h1>Reviewer sign in</h1>
-    <p class="muted">Accounts are created by an administrator. Every action you take is logged.</p>
-    <form id="lf" style="max-width:360px"><label for="u">Username</label><input type="text" id="u" autocomplete="username">
-      <label for="p">Password</label><input type="password" id="p" autocomplete="current-password">
-      <label for="c">Authenticator or recovery code <span class="hint">6 digits from your app, or one of your saved recovery codes</span></label><input type="text" id="c" autocomplete="one-time-code" maxlength="14" autocapitalize="characters" spellcheck="false">
-      <p class="error" id="le"></p><button class="btn">Sign in</button></form>`;
-  document.getElementById('lf').onsubmit = async (e) => {
-    e.preventDefault();
-    try { await api('/api/review/login', { method: 'POST', body: { username: val('u'), password: val('p'), code: val('c') } }); start(); }
-    catch (ex) { document.getElementById('le').textContent = ex.message; }
-  };
-}
 const val = (id) => document.getElementById(id)?.value;
 
 function start() {
@@ -46,8 +33,8 @@ async function route() {
   document.querySelectorAll('[data-nav]').forEach((a) => (a.dataset.nav === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   try {
     Q = await api('/api/review/queue');
-    ({ alerts: viewAlerts, queue: id ? () => viewReport(id) : viewQueue, summaries: viewSummaries, appeals: viewAppeals, admin: viewAdmin }[tab] || viewQueue)();
-  } catch (e) { if (/Sign in|expired/.test(e.message)) login(); else app.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
+    ({ alerts: viewAlerts, queue: id ? () => viewReport(id) : viewQueue, summaries: viewSummaries, resources: viewResources, appeals: viewAppeals, admin: viewAdmin }[tab] || viewQueue)();
+  } catch (e) { if (/Sign in|expired|\(401\)/.test(e.message)) location.reload(); else app.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
 }
 
 // ------------------------------------------------------------------------------- alerts
@@ -243,6 +230,99 @@ function viewSummaries() {
   app.querySelectorAll('[data-withdraw]').forEach((b) => b.onclick = () => act(`/api/review/summaries/${b.dataset.withdraw}/withdraw`, { reason: app.querySelector(`[data-wr="${b.dataset.withdraw}"]`).value }, 'Withdrawn'));
 }
 
+// ------------------------------------------------------------------------------- community resources
+const RES_CAT = { report: 'Report / rapid response', legal: 'Legal help', kyr: 'Know your rights', detention: 'Detention support' };
+const RES_THREAT = { immigration: 'Immigration & ICE', police: 'Police misconduct', hate: 'Organized hate' };
+const scopeLabel = (s) => (s === 'national' ? 'Nationwide' : s.replace('US-', ''));
+const contactLine = (r) => [r.phoneDisplay || r.display, r.url].filter(Boolean).join(' · ') || '—';
+
+async function viewResources() {
+  const { submissions, community, denylist } = await api('/api/review/resources');
+  const me = Q.me.username;
+  const open = submissions.filter((s) => s.status === 'pending' || s.status === 'verified');
+  const closed = submissions.filter((s) => s.status === 'rejected' || s.status === 'flagged' || s.status === 'published');
+  const published = community.filter((r) => r.status === 'published');
+  const disputed = published.filter((r) => r.disputed);
+
+  const flagPill = (f) => `<span class="status ${f.startsWith('volume') ? 'unconfirmed' : 'disputed'}">${esc(f)}</span>`;
+  const subCard = (s) => {
+    const srcBoxId = `src-${s.id}`;
+    return `<div class="card">
+      <div class="row" style="justify-content:space-between"><strong>${esc(s.name)}</strong><span class="muted small">${esc(s.status)}${s.verifiedBy ? ` · verified by ${esc(s.verifiedBy)}` : ''}</span></div>
+      <p class="small muted">${esc(RES_CAT[s.category] || s.category)} · ${esc(scopeLabel(s.scope))}${s.threat ? ` · ${esc(RES_THREAT[s.threat] || s.threat)}` : ''} · suggested ${esc(s.createdAt.slice(0, 10))}${s.hasContact ? ' · contact provided' : ''}</p>
+      ${s.flags.length ? `<p class="small">${s.flags.map(flagPill).join(' ')}</p>` : ''}
+      <dl class="facts"><dt>Contact</dt><dd class="mono">${esc(contactLine(s))}</dd>
+        ${s.note ? `<dt>Note</dt><dd>${esc(s.note)}</dd>` : ''}
+        <dt>Submitter’s sources</dt><dd>${s.sources.map((x) => `<div>${esc(x)}</div>`).join('') || '—'}</dd></dl>
+      <p class="muted small">Don’t trust the submitter’s number or sources. Re-find the organization yourself and confirm it against ${s.phoneDisplay ? 'three' : 'two'}+ authoritative sources. ${s.phoneDisplay ? 'Call or check the number reaches the organization — a malicious number is the highest-harm attack.' : ''}</p>
+      ${s.status === 'pending' ? `<form data-verifyf="${s.id}" class="card" style="border-style:dashed">
+          <label>Sources you re-found (one per line) <span class="hint">${s.phoneDisplay ? 'Three or more' : 'Two or more'} authoritative sources: the org’s official site, a legal-aid or government directory, a reputable listing.</span></label>
+          <textarea id="${srcBoxId}" rows="3"></textarea>
+          ${s.phoneDisplay ? '<label class="check"><input type="checkbox" data-numok="' + s.id + '"> I confirmed the phone number reaches this organization.</label>' : ''}
+          <label class="check"><input type="checkbox" data-indep="${s.id}"> I re-found this independently and have no connection to the organization.</label>
+          <button class="btn">Verify</button></form>` : ''}
+      ${s.status === 'verified' ? (s.verifiedBy !== me
+        ? `<button class="btn" data-publish="${s.id}">Publish (second-reviewer approval)</button>`
+        : '<p class="muted small">You verified this, so a different reviewer must publish it (two-person rule).</p>') : ''}
+      ${(s.status === 'pending' || s.status === 'verified') ? `<div class="row" style="margin-top:8px">
+        <input type="text" placeholder="Reason" data-rr="${s.id}" style="max-width:260px">
+        <button class="btn secondary" data-reject="${s.id}">Reject</button>
+        <button class="btn danger" data-flag="${s.id}">Flag malicious</button></div>` : ''}
+      ${s.reviewLog && s.reviewLog.length ? `<details class="small" style="margin-top:6px"><summary class="muted">History</summary><ul>${s.reviewLog.map((l) => `<li>${esc(l.at.slice(0, 16).replace('T', ' '))} · <strong>${esc(l.by)}</strong> ${esc(l.action)}${l.note ? `: ${esc(l.note)}` : ''}</li>`).join('')}</ul></details>` : ''}
+    </div>`;
+  };
+
+  const pubCard = (r) => `<div class="card">
+    <div class="row" style="justify-content:space-between"><strong>${verifiedIcon(true)} ${esc(r.name)}</strong><span class="muted small">${esc(scopeLabel(r.scope))}${r.threat ? ` · ${esc(RES_THREAT[r.threat] || r.threat)}` : ''} · by ${esc(r.publishedBy)}</span></div>
+    <p class="small muted">${esc(RES_CAT[r.type] || r.type)} · ${esc(contactLine(r))}${r.note ? ` · ${esc(r.note)}` : ''}</p>
+    ${r.disputed ? `<div class="notice"><strong>Reported problem(s):</strong><ul>${r.disputes.filter((d) => d.status === 'open').map((d) => `<li>${esc(d.reason)}: ${esc(d.text)}</li>`).join('')}</ul>
+      ${(r.publishedBy !== me && r.verifiedBy !== me)
+        ? `<form data-resolvef="${r.id}"><label>Resolution note</label><input type="text" id="resn-${r.id}" maxlength="300">
+            <label class="check"><input type="checkbox" id="resret-${r.id}"> Retract this resource</label>
+            <label class="check"><input type="checkbox" id="resmal-${r.id}"> …and add its number/domain to the denylist (malicious)</label>
+            <button class="btn">Resolve dispute</button></form>`
+        : '<p class="muted small">You verified or published this, so another reviewer must resolve the dispute.</p>'}</div>` : ''}
+    <div class="row" style="margin-top:8px"><input type="text" placeholder="Public reason for retraction" data-pr="${r.id}" style="max-width:300px">
+      <label class="check small" style="margin:0"><input type="checkbox" data-pmal="${r.id}"> malicious</label>
+      <button class="btn danger" data-retract="${r.id}">Retract</button></div></div>`;
+
+  app.innerHTML = `<h1>Community resources</h1>
+    <p class="muted">Default-deny: a suggestion is a claim to verify, never trusted on arrival. Nothing is public until a second reviewer approves it. A wrong hotline during a raid is catastrophic — when in doubt, don’t publish.</p>
+    ${disputed.length ? `<h2>Needs attention — reported problems</h2>${disputed.map(pubCard).join('')}` : ''}
+    <h2>Suggestions in the queue</h2>
+    ${open.length ? open.map(subCard).join('') : '<p class="muted">Nothing waiting.</p>'}
+    <h2>Published community resources</h2>
+    ${published.length ? published.filter((r) => !r.disputed).map(pubCard).join('') || '<p class="muted">All shown above.</p>' : '<p class="muted">None yet.</p>'}
+    ${Q.me.role === 'admin' ? `<h2>Denylist</h2><p class="muted small">Numbers and domains flagged as malicious. New suggestions matching these are refused automatically.</p>
+      ${(denylist.blockedNumbers.length || denylist.blockedDomains.length)
+        ? `<table><thead><tr><th>Blocked</th><th></th></tr></thead><tbody>
+          ${denylist.blockedNumbers.map((n) => `<tr><td class="mono">${esc(n)}</td><td><button class="btn secondary" data-dln="${esc(n)}">Remove</button></td></tr>`).join('')}
+          ${denylist.blockedDomains.map((d) => `<tr><td class="mono">${esc(d)}</td><td><button class="btn secondary" data-dld="${esc(d)}">Remove</button></td></tr>`).join('')}</tbody></table>`
+        : '<p class="muted">Empty.</p>'}` : ''}
+    ${closed.length ? `<details style="margin-top:16px"><summary class="muted">Recently closed (${closed.length})</summary>
+      ${closed.map((s) => `<div class="card small"><strong>${esc(s.name)}</strong> · ${esc(s.status)} · ${esc(scopeLabel(s.scope))}</div>`).join('')}</details>` : ''}`;
+
+  app.querySelectorAll('[data-verifyf]').forEach((f) => f.onsubmit = (e) => {
+    e.preventDefault();
+    const id = f.dataset.verifyf;
+    const sources = document.getElementById(`src-${id}`).value.split('\n').map((x) => x.trim()).filter(Boolean);
+    const numberConfirmed = app.querySelector(`[data-numok="${id}"]`)?.checked ?? false;
+    const independent = app.querySelector(`[data-indep="${id}"]`)?.checked ?? false;
+    act(`/api/review/resources/${id}/verify`, { sources, numberConfirmed, independent }, 'Verified');
+  });
+  app.querySelectorAll('[data-publish]').forEach((b) => b.onclick = () => { if (confirm('Publish this resource? It becomes publicly visible to everyone.')) act(`/api/review/resources/${b.dataset.publish}/publish`, {}, 'Published'); });
+  app.querySelectorAll('[data-reject]').forEach((b) => b.onclick = () => act(`/api/review/resources/${b.dataset.reject}/reject`, { reason: app.querySelector(`[data-rr="${b.dataset.reject}"]`).value }, 'Rejected'));
+  app.querySelectorAll('[data-flag]').forEach((b) => b.onclick = () => { if (confirm('Flag as malicious? Its number/domain goes on the denylist.')) act(`/api/review/resources/${b.dataset.flag}/flag`, { reason: app.querySelector(`[data-rr="${b.dataset.flag}"]`).value }, 'Flagged'); });
+  app.querySelectorAll('[data-retract]').forEach((b) => b.onclick = () => { if (confirm('Retract this published resource?')) act(`/api/review/community/${b.dataset.retract}/retract`, { reason: app.querySelector(`[data-pr="${b.dataset.retract}"]`).value, malicious: app.querySelector(`[data-pmal="${b.dataset.retract}"]`)?.checked }, 'Retracted'); });
+  app.querySelectorAll('[data-resolvef]').forEach((f) => f.onsubmit = (e) => {
+    e.preventDefault();
+    const id = f.dataset.resolvef;
+    act(`/api/review/community/${id}/dispute-resolve`, { note: document.getElementById(`resn-${id}`).value, retract: document.getElementById(`resret-${id}`).checked, malicious: document.getElementById(`resmal-${id}`).checked }, 'Dispute resolved');
+  });
+  app.querySelectorAll('[data-dln]').forEach((b) => b.onclick = () => act('/api/review/denylist/remove', { number: b.dataset.dln }, 'Removed'));
+  app.querySelectorAll('[data-dld]').forEach((b) => b.onclick = () => act('/api/review/denylist/remove', { host: b.dataset.dld }, 'Removed'));
+}
+
 // ------------------------------------------------------------------------------- appeals
 function viewAppeals() {
   app.innerHTML = `<h1>Disputes and appeals</h1>
@@ -339,4 +419,12 @@ async function viewAdmin() {
   document.getElementById('hc').onsubmit = (e) => { e.preventDefault(); act(`/api/review/holds/${val('hid')}/confirm`, {}, 'Hold confirmed'); };
 }
 
-boot();
+// This module is only ever served to an authenticated reviewer, so it boots straight
+// into the console. If the session is gone by the time it runs, reload to the shell's sign-in.
+(async () => {
+  try {
+    META = await baseApi('/api/meta');
+    const me = await api('/api/review/me'); dutyOn = me.onDuty;
+    start();
+  } catch { location.reload(); }
+})();

@@ -12,7 +12,9 @@ import * as R from './record.js';
 import * as M from './mirror.js';
 import * as A from './alerts.js';
 import { stripAV } from './avstrip.js';
+import { stripImageMetadata } from './imgstrip.js';
 import * as V from './volunteers.js';
+import * as RS from './resources.js';
 import { issueChallenge, verifyPow, sourceKey, hashToken, verifyPassword, hashPassword, decryptEvidence, decryptSmall, verifyTotp, randomId } from './crypto.js';
 
 const ROOT = new URL('..', import.meta.url).pathname;
@@ -29,6 +31,10 @@ export function createServer(store = openStore()) {
   const reportsToday = new Map(); // sourceKey -> count (memory only)
   let reportsDay = '';
   const loginFailures = new Map();
+  // A throwaway password hash, computed once. Verifying against it on the
+  // no-such-user / disabled-user path makes every sign-in attempt take the same
+  // time, so response timing can't be used to enumerate valid usernames.
+  const DUMMY_PASSWORD_HASH = hashPassword(randomId(18));
   // Generic sliding-window limiter, memory only.
   const hits = new Map();
   function limit(req, name) {
@@ -209,15 +215,26 @@ export function createServer(store = openStore()) {
     let buf = await readBody(req, config.MAX_EVIDENCE_BYTES + 1024);
     const mime = String(req.headers['content-type'] || '').split(';')[0].trim();
     const hasAudio = req.headers['x-has-audio'] !== 'false';
-    let metadataStripped = req.headers['x-metadata-stripped'] === 'true';
-    D.preflightEvidence(r, { mime, buf, consentBasis: req.headers['x-consent-basis'], hasAudio }); // reject early, before running ffmpeg
-    if (/^(video|audio)\//.test(mime)) {
+    // Never trust the client's claim that it stripped metadata; the server strips and
+    // sets this itself. Images and A/V are the only accepted kinds, and both strip below.
+    let metadataStripped = false;
+    D.preflightEvidence(r, { mime, buf, consentBasis: req.headers['x-consent-basis'], hasAudio }); // reject early, before any stripping
+    if (/^image\//.test(mime)) {
+      // Strip EXIF/GPS/XMP/IPTC/ICC server-side, in addition to the client's canvas re-encode.
+      // Fail closed if the bytes can't be stripped, rather than store an image with hidden data.
+      try { buf = stripImageMetadata(buf, mime); }
+      catch { throw new D.RuleError("Couldn't safely strip hidden data from that image. Try a JPEG or PNG, or describe what you saw instead.", 422); }
+      metadataStripped = true;
+    } else if (/^(video|audio)\//.test(mime)) {
       const clean = await stripAV(buf, mime, { dropAudio: mime.startsWith('video/') && !hasAudio });
       // Fail closed: reporters are told video/audio metadata is removed before anything is stored.
       // If stripping can't run (e.g. ffmpeg unavailable), refuse the file rather than store it raw.
       if (!clean) throw new D.RuleError("Can't safely strip hidden data from video or audio right now. Upload a photo or describe what you saw instead.", 503);
       buf = clean; metadataStripped = true;
     }
+    // The report may have been withdrawn while we were stripping above (the await yields).
+    // If so, its evidence was already crypto-shredded — don't resurrect an orphan blob.
+    if (!store.data.reports[r.id]) throw new D.RuleError('This report is no longer open.', 409);
     const ev = D.addEvidence(store, r, { mime, buf, consentBasis: req.headers['x-consent-basis'], hasAudio, metadataStripped });
     store.save();
     return { id: ev.id, kind: ev.kind, bytes: ev.bytes };
@@ -276,6 +293,28 @@ export function createServer(store = openStore()) {
     V.createVolunteer(store, b); store.save();
     return { ok: true };
   });
+
+  // ------------------------------------------------------------------ community resources
+  // Published, reviewer-verified community resources, merged with the seed JSON on the client.
+  on('GET', '/api/resources/community', () => RS.communityDirectory(store));
+  // Suggest a resource. Default-deny: this only enters the reviewer queue — nothing is public
+  // until two reviewers confirm it. PoW + per-connection daily cap throttle bots and floods.
+  on('POST', '/api/resources/suggest', async (req) => {
+    limit(req, 'resource');
+    const b = await json(req);
+    if (!verifyPow(b.pow?.challenge, b.pow?.nonce)) throw new D.RuleError('Anti-spam check failed. Please try again.', 429);
+    RS.createResourceSubmission(store, b, { sourceHmac: sourceKey(clientIp(req)) }); store.save();
+    return { ok: true };
+  });
+  // Report a problem with a published community resource (community policing).
+  on('POST', '/api/resources/:id/dispute', async (req, p) => {
+    limit(req, 'resource');
+    const b = await json(req);
+    if (!verifyPow(b.pow?.challenge, b.pow?.nonce)) throw new D.RuleError('Anti-spam check failed. Please try again.', 429);
+    RS.disputeResource(store, { resourceId: p.id, text: b.text, reason: b.reason }); store.save();
+    return { ok: true };
+  });
+
   on('GET', '/api/stats', () => D.stats(store));
   on('GET', '/api/transparency', () => ({
     counters: store.data.counters,
@@ -283,7 +322,9 @@ export function createServer(store = openStore()) {
       reports: Object.values(store.data.reports).filter((r) => ['submitted', 'in_review', 'under_appeal'].includes(r.status)).length,
       appeals: Object.values(store.data.appeals).filter((a) => a.status === 'open').length,
       activeLegalHolds: Object.values(store.data.holds).filter((h) => h.confirmedBy).length,
+      resourceSuggestions: Object.values(store.data.resourceSubmissions).filter((s) => ['pending', 'verified'].includes(s.status)).length,
     },
+    communityResources: Object.values(store.data.communityResources).filter((r) => r.status === 'published').length,
     storedEvidenceFiles: Object.values(store.data.evidence).filter((e) => e.role === 'raw').length,
     record: R.head(store),
   }));
@@ -299,6 +340,7 @@ export function createServer(store = openStore()) {
 
   // ------------------------------------------------------------------ reviewer API
   on('POST', '/api/review/login', async (req, p, res) => {
+    limit(req, 'login'); // per-connection cap, so one source can't brute-force or lock out accounts at will
     const b = await json(req);
     const u = String(b.username || '');
     const f = loginFailures.get(u) || { n: 0, until: 0 };
@@ -309,7 +351,14 @@ export function createServer(store = openStore()) {
       loginFailures.set(u, f);
       throw new D.RuleError(msg, 401);
     };
-    if (!r || !r.active || !verifyPassword(String(b.password || ''), r.passwordHash)) fail();
+    // Constant-time: always run exactly one password verification. When the user is
+    // missing or disabled, verify against a dummy hash so timing doesn't reveal which
+    // usernames are real (which would otherwise tell an attacker which accounts to lock).
+    const pw = String(b.password || '');
+    const passwordOk = (r && r.active)
+      ? verifyPassword(pw, r.passwordHash)
+      : (verifyPassword(pw, DUMMY_PASSWORD_HASH), false);
+    if (!passwordOk) fail();
     if (r.totpSecret) {
       let step = -1;
       try { step = verifyTotp(decryptSmall(r.totpSecret), b.code, r.totpLastStep ?? -1); } catch { step = -1; }
@@ -340,6 +389,14 @@ export function createServer(store = openStore()) {
     send(res, 200, { ok: true }, { 'Set-Cookie': 'cf_rev=; Path=/api/review; Max-Age=0' });
   });
   on('GET', '/api/review/me', (req) => { const r = reviewer(req); return { username: r.username, role: r.role, onDuty: onDuty.has(r.username), twoFactor: !!r.totpSecret, recoveryCodesLeft: D.recoveryCodesLeft(r) }; });
+  // The reviewer workflow bundle for the /console/ app. It lives outside the public static
+  // tree and is served only to a signed-in reviewer — a 404 (not 401) to everyone else, so its
+  // existence isn't confirmable and the reviewer workflow/endpoints are never public.
+  on('GET', '/api/review/app.js', (req, p, res) => {
+    try { reviewer(req); } catch { return send(res, 404, { error: 'Not found' }); }
+    res.writeHead(200, { ...securityHeaders, 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
+    fs.createReadStream(path.join(ROOT, 'server', 'console-app.js')).pipe(res);
+  });
   // Regenerate one-time recovery codes. Requires the current password (re-auth),
   // returns the fresh codes exactly once, and invalidates any previous set.
   on('POST', '/api/review/recovery-codes', async (req) => {
@@ -502,17 +559,55 @@ export function createServer(store = openStore()) {
     return store.data.audit.slice(-500).reverse();
   });
 
+  // ------------------------------------------------------------------ community resources (reviewer)
+  on('GET', '/api/review/resources', (req) => {
+    reviewer(req);
+    return { submissions: RS.listSubmissions(store), community: RS.listCommunityResources(store), denylist: RS.listDenylist(store) };
+  });
+  const resSub = (p) => { const s = store.data.resourceSubmissions[p.id]; if (!s) throw new D.RuleError('Not found', 404); return s; };
+  const resPub = (p) => { const r = store.data.communityResources[p.id]; if (!r) throw new D.RuleError('Not found', 404); return r; };
+  on('POST', '/api/review/resources/:id/verify', async (req, p) => {
+    const me = reviewer(req); const b = await json(req);
+    RS.verifyResourceSubmission(store, me, resSub(p), b); store.save(); return { ok: true };
+  });
+  on('POST', '/api/review/resources/:id/publish', (req, p) => {
+    const me = reviewer(req);
+    const r = RS.publishResourceSubmission(store, me, resSub(p)); store.save(); return { ok: true, id: r.id };
+  });
+  on('POST', '/api/review/resources/:id/reject', async (req, p) => {
+    const me = reviewer(req); const b = await json(req);
+    RS.rejectResourceSubmission(store, me, resSub(p), b.reason); store.save(); return { ok: true };
+  });
+  on('POST', '/api/review/resources/:id/flag', async (req, p) => {
+    const me = reviewer(req); const b = await json(req);
+    RS.flagResourceSubmission(store, me, resSub(p), b.reason); store.save(); return { ok: true };
+  });
+  on('POST', '/api/review/community/:id/retract', async (req, p) => {
+    const me = reviewer(req); const b = await json(req);
+    RS.retractResource(store, me, resPub(p), b.reason, { malicious: b.malicious === true }); store.save(); return { ok: true };
+  });
+  on('POST', '/api/review/community/:id/dispute-resolve', async (req, p) => {
+    const me = reviewer(req); const b = await json(req);
+    RS.resolveResourceDispute(store, me, resPub(p), b); store.save(); return { ok: true };
+  });
+  on('POST', '/api/review/denylist/remove', async (req) => {
+    const me = admin(req); const b = await json(req);
+    RS.removeFromDenylist(store, me, { number: b.number, host: b.host }); store.save(); return { ok: true };
+  });
+
   // ------------------------------------------------------------------ static files
   function serveStatic(req, res) {
     let urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (urlPath === '/' || urlPath === '') urlPath = '/index.html';
-    if (urlPath === '/review') urlPath = '/review.html';
+    // The reviewer console is now its own installable app at /console/.
+    if (urlPath === '/review' || urlPath === '/review/' || urlPath === '/review.html') { res.writeHead(302, { ...securityHeaders, Location: '/console/' }); return res.end(); }
+    if (urlPath === '/console' || urlPath === '/console/') urlPath = '/console/index.html';
     const prefix = urlPath.startsWith('/shared/') ? '/shared/' : '/';
     const base = STATIC[prefix];
     const file = path.normalize(path.join(base, urlPath.slice(prefix.length)));
     if (!file.startsWith(base) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
-      // SPA fallback for client routes
-      if (!path.extname(urlPath)) return serveFile(res, path.join(STATIC['/'], 'index.html'), req);
+      // SPA fallback for client routes — the console shell inside /console/, the public app elsewhere.
+      if (!path.extname(urlPath)) return serveFile(res, path.join(STATIC['/'], urlPath.startsWith('/console/') ? 'console/index.html' : 'index.html'), req);
       return send(res, 404, { error: 'Not found' });
     }
     serveFile(res, file, req);
@@ -590,7 +685,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const runBackup = () => { try { const b = store.backup(); console.log(`[common-front] backup written; ${b.pruned} expired backup(s) removed`); } catch (e) { console.error('[common-front] backup failed:', e.message); } };
     setInterval(runBackup, config.BACKUP_INTERVAL_HOURS * 3600e3).unref();
   }
-  const runSweep = () => { try { D.sweep(store); A.sweepAlerts(store); V.sweepVolunteers(store); store.save(); } catch (e) { console.error('[common-front] sweep failed:', e.message); } };
+  const runSweep = () => { try { D.sweep(store); A.sweepAlerts(store); V.sweepVolunteers(store); RS.sweepResources(store); store.save(); } catch (e) { console.error('[common-front] sweep failed:', e.message); } };
   runSweep();
   setInterval(runSweep, config.SWEEP_INTERVAL_MINUTES * 60e3).unref();
   M.startMirror(store);

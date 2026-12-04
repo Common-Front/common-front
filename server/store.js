@@ -18,6 +18,9 @@ const EMPTY = () => ({
   alerts: {},      // id -> ephemeral real-time alert (deleted 24h after expiry)
   pushSubs: {},    // id -> { endpoint, regions[], createdAt, renewedAt }
   volunteers: {},  // id -> reviewer application (contact details encrypted), short retention
+  resourceSubmissions: {}, // id -> community resource suggestion awaiting review (default-deny)
+  communityResources: {},  // id -> published, reviewer-verified community resource (public directory)
+  denylist: { blockedNumbers: [], blockedDomains: [] }, // numbers/domains a reviewer flagged as malicious
   audit: [],       // { at, actor, action, target } — never content
   counters: {},    // transparency counters, e.g. { 'reports.received': 12 }
   subjects: null,  // admin-maintained agency/group lists
@@ -74,7 +77,7 @@ export class Store {
 // =====================================================================================
 import { createRequire } from 'node:module';
 
-const KEYED = ['reports', 'evidence', 'summaries', 'appeals', 'reviewers', 'sessions', 'holds', 'alerts', 'pushSubs', 'volunteers', 'record', 'mirror'];
+const KEYED = ['reports', 'evidence', 'summaries', 'appeals', 'reviewers', 'sessions', 'holds', 'alerts', 'pushSubs', 'volunteers', 'resourceSubmissions', 'communityResources', 'record', 'mirror'];
 
 function loadSqlite() {
   try {
@@ -155,7 +158,7 @@ export class SqliteStore extends Store {
       // Mirror retention: the sweep drops old audit entries from memory; drop them on disk too.
       const oldest = this.data.audit[0]?.at;
       if (oldest) this.db.prepare('DELETE FROM audit WHERE at < ?').run(oldest); else this.db.exec('DELETE FROM audit');
-      for (const k of ['counters', 'subjects', 'recordMeta', 'mirrorMeta']) {
+      for (const k of ['counters', 'subjects', 'denylist', 'recordMeta', 'mirrorMeta']) {
         const v = JSON.stringify(this.data[k]);
         if (this.lastMeta[k] !== v) {
           this.db.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(k, v);

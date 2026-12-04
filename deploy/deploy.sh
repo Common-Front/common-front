@@ -31,6 +31,7 @@ rsync -a --delete --exclude /data --exclude /.git "$SRC_DIR"/ "$APP_DIR"/
 # this guarantees a clean app shell on the next launch, even for a client that was
 # holding a stale precache.) Only the live copy is stamped; the committed sw.js is untouched.
 sed -i "s/const VERSION = '[^']*'/const VERSION = 'cf-$after'/" "$APP_DIR/public/sw.js"
+sed -i "s/const VERSION = '[^']*'/const VERSION = 'cf-console-$after'/" "$APP_DIR/public/console/sw.js"
 
 echo "[deploy] restarting $SERVICE"
 systemctl restart "$SERVICE"

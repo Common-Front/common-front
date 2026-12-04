@@ -1,24 +1,29 @@
 {
- "_about": "Know Your Rights help resources for Common Front. National resources are shown to everyone; state resources show when a user picks their state. Every entry was cross-checked against at least two current public sources (the NNIRR immigration-hotlines directory, a national rapid-response-network directory last updated 2026-03, and recent state news) on the 'verified' date. Numbers and hotlines change — re-verify before each release. type: report = report ICE/raids & rapid response; legal = legal help / find a lawyer; kyr = know-your-rights info; detention = help for people in ICE detention.",
- "verified": "2026-12-03",
+ "_about": "Know Your Rights help resources for Common Front. National resources are shown to everyone; state/local resources show when the app knows the user's region (location stays on the device). Common Front covers three threats, so national resources are grouped by 'threat': immigration (ICE/CBP), police (police misconduct), and hate (organized hate). Every entry was cross-checked against at least two current public sources on the 'verified' date. Numbers and hotlines change — re-verify before each release. type: report = report an incident / rapid response; legal = legal help / find a lawyer; kyr = know-your-rights info; detention = help for people in ICE detention.",
+ "verified": "2026-12-04",
  "sources": [
   "CLINIC (Catholic Legal Immigration Network) 50-State Rapid Response Numbers, updated 2026-01",
   "2026 Rapid Response Networks, Hotlines & Resources directory, updated 2026-03",
-  "organization websites and recent local/state news (per entry)"
+  "United We Dream (unitedwedream.org/migrawatch), Freedom for Immigrants (freedomforimmigrants.org/hotline)",
+  "National Lawyers Guild (nlg.org Mass Defense / Federal Defense), National Police Accountability Project (nlg-npap.org)",
+  "SPLC (splcenter.org/reporthate), Lawyers' Committee for Civil Rights Under Law (lawyerscommittee.org), ACLU (aclu.org/know-your-rights)",
+  "Washington Lawyers' Committee + ACLU-DC/MD/VA DMV resources; PODER Virginia / Legal Aid Justice Center (justice4all.org); National Immigration Legal Services Directory (immigrationlawhelp.org); organization websites and recent local/state news (per entry)"
  ],
  "national": [
   {
    "name": "MigraWatch Hotline (United We Dream)",
    "type": "report",
+   "threat": "immigration",
    "tel": "18443631423",
    "display": "1-844-363-1423",
    "sms": "877877",
-   "note": "Report ICE or CBP activity and get support — nationwide.",
+   "note": "Report ICE or CBP activity and get support — nationwide. Text 877877 too.",
    "verified": true
   },
   {
    "name": "National Immigration Legal Services Directory",
    "type": "legal",
+   "threat": "immigration",
    "url": "https://www.immigrationlawhelp.org",
    "note": "Free or low-cost nonprofit immigration lawyers in all 50 states, searchable by state, county, or detention facility.",
    "verified": true
@@ -26,13 +31,15 @@
   {
    "name": "Freedom for Immigrants — National Detention Hotline",
    "type": "detention",
+   "threat": "immigration",
    "url": "https://www.freedomforimmigrants.org/hotline",
-   "note": "For people in ICE detention: dial 9233# free from inside many facilities.",
+   "note": "For people in ICE detention: dial 9233# free from inside many facilities, or 209-757-3733 from outside.",
    "verified": true
   },
   {
-   "name": "ACLU — Know Your Rights",
+   "name": "ACLU — Know Your Rights: Immigrants' Rights",
    "type": "kyr",
+   "threat": "immigration",
    "url": "https://www.aclu.org/know-your-rights/immigrants-rights",
    "verified": true,
    "note": "Your rights if ICE or police stop you — at home, in a car, or in public — in plain language."
@@ -40,9 +47,51 @@
   {
    "name": "ILRC Red Cards (Know-Your-Rights wallet cards)",
    "type": "kyr",
+   "threat": "immigration",
    "url": "https://www.ilrc.org/red-cards-tarjetas-rojas",
    "verified": true,
    "note": "Free printable cards, in many languages, that assert your rights — hand one over instead of answering questions or opening the door."
+  },
+  {
+   "name": "National Lawyers Guild — Legal Support Hotline",
+   "type": "legal",
+   "threat": "police",
+   "tel": "12126792811",
+   "display": "212-679-2811",
+   "note": "Arrested at a protest, or questioned by police or federal agents? Free, confidential legal help and attorney referrals — the national line, for areas with no local NLG hotline.",
+   "verified": true
+  },
+  {
+   "name": "National Police Accountability Project — Find an Attorney",
+   "type": "legal",
+   "threat": "police",
+   "url": "https://www.nationalpoliceaccountability.org/resources-for-police-accountability/",
+   "note": "Find a civil-rights lawyer for misconduct by local police or federal agents (including ICE) — excessive force, false arrest, abuse — searchable by state.",
+   "verified": true
+  },
+  {
+   "name": "ACLU — Know Your Rights: Stopped by Police",
+   "type": "kyr",
+   "threat": "police",
+   "url": "https://www.aclu.org/know-your-rights/stopped-by-police",
+   "note": "What to do and say if police stop, question, detain, or arrest you — on the street or in a car.",
+   "verified": true
+  },
+  {
+   "name": "Lawyers' Committee for Civil Rights Under Law — Stop Hate",
+   "type": "legal",
+   "threat": "hate",
+   "url": "https://www.lawyerscommittee.org",
+   "note": "Nonpartisan civil-rights legal organization (1963). Its Stop Hate work documents hate and connects people targeted by hate with legal help — built for communities that don't feel safe reporting to police.",
+   "verified": true
+  },
+  {
+   "name": "SPLC — Report a Hate Incident",
+   "type": "report",
+   "threat": "hate",
+   "url": "https://www.splcenter.org/reporthate",
+   "note": "Confidentially document a hate or bias incident with the Southern Poverty Law Center. This records and investigates — it is not an emergency line. Call 911 if you are in immediate danger.",
+   "verified": true
   }
  ],
  "states": {
@@ -274,6 +323,7 @@
     "type": "report",
     "tel": "18882146016",
     "display": "1-888-214-6016",
+    "note": "Report ICE raids and activity. Spanish, English, and French.",
     "verified": true
    },
    {
@@ -281,15 +331,32 @@
     "type": "report",
     "tel": "12023351183",
     "display": "202-335-1183",
+    "note": "Report ICE activity in DC, MD, or VA. Information and resources — no legal advice given on this line.",
+    "verified": true
+   },
+   {
+    "name": "Ayuda — Maryland",
+    "type": "legal",
+    "tel": "12405940600",
+    "display": "240-594-0600",
+    "note": "Immigration and family-law legal services for Maryland.",
+    "verified": true
+   },
+   {
+    "name": "Amica Center for Immigrant Rights (detained cases)",
+    "type": "detention",
+    "url": "https://amicacenter.org/get-help/",
+    "note": "Legal support for people detained by ICE — DC and Maryland. (Formerly CAIR Coalition.)",
     "verified": true
    }
   ],
   "US-VA": [
    {
-    "name": "Virginia for Immigrant Families Rapid Response",
+    "name": "PODER Virginia — ICE Activity Hotline",
     "type": "report",
-    "tel": "18552983271",
-    "display": "855-298-3271",
+    "tel": "18442537882",
+    "display": "1-844-253-7882",
+    "note": "Report ICE activity, ask for support, or get connected to resources — statewide VA rapid-response network (844-ALERT-VA), run through the Legal Aid Justice Center. Replaces the older VA for Immigrant Families line, which is no longer active.",
     "verified": true
    },
    {
@@ -297,6 +364,23 @@
     "type": "report",
     "tel": "12023351183",
     "display": "202-335-1183",
+    "note": "Report ICE activity in DC, MD, or VA. Information and resources — no legal advice given on this line.",
+    "verified": true
+   },
+   {
+    "name": "Ayuda — Virginia",
+    "type": "legal",
+    "tel": "17034447009",
+    "display": "703-444-7009",
+    "note": "Immigration and family-law legal services for Virginia.",
+    "verified": true
+   },
+   {
+    "name": "Just Neighbors",
+    "type": "legal",
+    "tel": "17039791240",
+    "display": "703-979-1240",
+    "note": "Immigration legal services for low-income immigrants in Virginia.",
     "verified": true
    }
   ],
@@ -306,6 +390,30 @@
     "type": "report",
     "tel": "12023351183",
     "display": "202-335-1183",
+    "note": "Report ICE activity in DC, MD, or VA. Information and resources — no legal advice given on this line.",
+    "verified": true
+   },
+   {
+    "name": "Ayuda — DC",
+    "type": "legal",
+    "tel": "12023874848",
+    "display": "202-387-4848",
+    "note": "Immigration and family-law legal services; no one turned away for inability to pay.",
+    "verified": true
+   },
+   {
+    "name": "CARECEN DC",
+    "type": "legal",
+    "tel": "12023289799",
+    "display": "202-328-9799",
+    "note": "Immigration legal services for the DC area.",
+    "verified": true
+   },
+   {
+    "name": "Amica Center for Immigrant Rights (detained cases)",
+    "type": "detention",
+    "url": "https://amicacenter.org/get-help/",
+    "note": "Legal support for people detained by ICE — DC and Maryland. (Formerly CAIR Coalition.)",
     "verified": true
    }
   ],
