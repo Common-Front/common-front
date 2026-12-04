@@ -684,5 +684,6 @@
  "sug.social.hint": "Facebook, Instagram, X, TikTok, YouTube, Bluesky, Threads, LinkedIn 또는 Mastodon.",
  "sug.email": "이메일",
  "sug.email.hint": "단체의 연락용 이메일.",
- "help.social": "소셜"
+ "help.social": "소셜",
+ "help.suggest.h": "빠진 자료가 있나요?"
 }

@@ -684,5 +684,6 @@
  "sug.social.hint": "Facebook, Instagram, X, TikTok, YouTube, Bluesky, Threads, LinkedIn или Mastodon.",
  "sug.email": "Эл. почта",
  "sug.email.hint": "Контактный адрес эл. почты организации.",
- "help.social": "Соцсети"
+ "help.social": "Соцсети",
+ "help.suggest.h": "Не хватает ресурса?"
 }

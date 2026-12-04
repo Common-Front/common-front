@@ -684,5 +684,6 @@
  "sug.social.hint": "Facebook、Instagram、X、TikTok、YouTube、Bluesky、Threads、LinkedIn 或 Mastodon。",
  "sug.email": "电子邮件",
  "sug.email.hint": "该机构的联系邮箱。",
- "help.social": "社交"
+ "help.social": "社交",
+ "help.suggest.h": "缺少某个资源？"
 }

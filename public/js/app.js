@@ -620,8 +620,7 @@ async function viewHelp(arg) {
     localHtml = `<section class="htriage local"><h2>${t('help.local.find')}</h2>
       <p class="small muted">${t('help.local.find.p')}</p>
       <button class="btn secondary" id="locbtn">${t('help.local.btn')}</button>
-      <p class="error" id="locerr"></p>
-      <p class="small"><a href="#/suggest">${t('help.cov.suggest')}</a></p></section>`;
+      <p class="error" id="locerr"></p></section>`;
   } else {
     const seedLocal = K.states && K.states[helpState] ? K.states[helpState] : [];
     const commLocal = (COMM.states && COMM.states[helpState]) || [];
@@ -629,13 +628,17 @@ async function viewHelp(arg) {
     const cov = local.length ? (DEEP.includes(helpState) ? 'deep' : 'early') : 'none';
     localHtml = `<section class="htriage local"><h2>${t('help.local.h', { state: code })}</h2>
       <p class="small muted">${t('help.cov.' + cov, { state: code })}</p>
-      ${local.map((r) => entry(r, cov === 'deep')).join('')}
-      <p class="small"><a href="#/suggest">${t('help.cov.suggest')}</a></p></section>`;
+      ${local.map((r) => entry(r, cov === 'deep')).join('')}</section>`;
   }
   app.innerHTML = `<h1>${t('help.h1')}</h1>${seg}
     <p class="dline">${t('help.danger')}</p>
     ${localHtml}
     ${THREATS.map(natSection).join('')}
+    <section class="suggest-cta">
+      <h2>${t('help.suggest.h')}</h2>
+      <p class="small muted">${t('sug.lede')}</p>
+      <a class="btn go block" href="#/suggest">${t('sug.h1')}</a>
+    </section>
     <section class="htriage"><h2>${t('kyr.link')}</h2>
       <a class="morelink" href="#/kyr"><strong>${t('kyr.lede')} \u2192</strong></a>
     </section>

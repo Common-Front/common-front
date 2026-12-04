@@ -684,5 +684,6 @@
  "sug.social.hint": "Facebook, Instagram, X, TikTok, YouTube, Bluesky, Threads, LinkedIn o Mastodon.",
  "sug.email": "Correo electrónico",
  "sug.email.hint": "Un correo de contacto de la organización.",
- "help.social": "Redes"
+ "help.social": "Redes",
+ "help.suggest.h": "¿Falta algún recurso?"
 }

@@ -684,5 +684,6 @@
  "sug.social.hint": "Facebook፣ Instagram፣ X፣ TikTok፣ YouTube፣ Bluesky፣ Threads፣ LinkedIn ወይም Mastodon።",
  "sug.email": "ኢሜይል",
  "sug.email.hint": "የድርጅቱ የመገኛ ኢሜይል።",
- "help.social": "ማኅበራዊ"
+ "help.social": "ማኅበራዊ",
+ "help.suggest.h": "መርጃ ይጎድላል?"
 }
