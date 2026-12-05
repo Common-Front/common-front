@@ -57,7 +57,13 @@ async function boot() {
     return 0.2126 * f((n >> 16) & 255) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255);
   };
   const inkOn = (hex) => { const L = relLum(hex), dk = (L + 0.05) / (relLum('#15171c') + 0.05), lt = 1.05 / (L + 0.05); return dk >= lt ? '#15171c' : '#ffffff'; };
-  const THEME_VARS = ['--cf-stripe', '--action', '--action-ink', '--live', '--live-ink', '--misreg', '--focus'];
+  const crOf = (a, b) => { const x = relLum(a), y = relLum(b), hi = Math.max(x, y), lo = Math.min(x, y); return (hi + 0.05) / (lo + 0.05); };
+  const toHex = (r, g, b) => '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  const mix = (a, b, f) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16); const ch = (s) => [(A >> s) & 255, (B >> s) & 255]; const [ar, br] = ch(16), [ag, bg] = ch(8), [ab, bb] = ch(0); return toHex(ar + (br - ar) * f, ag + (bg - ag) * f, ab + (bb - ab) * f); };
+  const paperNow = () => { try { return matchMedia('(prefers-color-scheme: dark)').matches ? '#0e1430' : '#ffffff'; } catch { return '#ffffff'; } };
+  const accentText = (hex) => { const paper = paperNow(), toward = inkOn(paper); let c = hex; for (let i = 0; i < 12 && crOf(c, paper) < 4.5; i++) c = mix(c, toward, 0.12); return c; };
+  const hardenFill = (c) => { for (let i = 0; i < 12; i++) { const ink = inkOn(c); if (crOf(c, ink) >= 4.5) break; c = mix(c, ink === '#ffffff' ? '#000000' : '#ffffff', 0.08); } return c; };
+  const THEME_VARS = ['--cf-stripe', '--action', '--action-ink', '--live', '--live-ink', '--misreg', '--accent-text'];
   const applyTheme = (code) => {
     const el = document.documentElement, s = el.style, cols = code && themeColors(code);
     if (!cols || !cols.length) { delete el.dataset.solidarity; THEME_VARS.forEach((p) => s.removeProperty(p)); return; }
@@ -65,13 +71,15 @@ async function boot() {
     const step = 100 / cols.length;
     const stripe = 'linear-gradient(90deg,' + cols.map((c, i) => `${c} ${(i * step).toFixed(2)}% ${((i + 1) * step).toFixed(2)}%`).join(',') + ')';
     const strong = cols.filter((c) => relLum(c) < 0.8);
-    const accent = strong[0] || cols[0], live = strong[1] || strong[0] || cols[0];
+    let accent = strong[0] || cols[0], live = strong[1] || strong[0] || cols[0];
+    accent = hardenFill(accent); live = hardenFill(live);
     s.setProperty('--cf-stripe', stripe);
     s.setProperty('--action', accent); s.setProperty('--action-ink', inkOn(accent));
     s.setProperty('--live', live); s.setProperty('--live-ink', inkOn(live));
-    s.setProperty('--misreg', strong[1] || accent); s.setProperty('--focus', accent);
+    s.setProperty('--misreg', strong[1] || accent); s.setProperty('--accent-text', accentText(accent));
   };
   applyTheme(curTheme());
+  try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(curTheme())); } catch {}
   const regionNames = (() => { try { return new Intl.DisplayNames([lang()], { type: 'region' }); } catch { return null; } })();
   const countryName = (code) => { try { return (regionNames && regionNames.of(code)) || code; } catch { return code; } };
   const countryOpts = Object.keys(FLAGS).map((c) => [c, countryName(c)]).sort((a, b) => a[1].localeCompare(b[1], lang()));
