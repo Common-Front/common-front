@@ -31,8 +31,8 @@ const DAY = 86400e3;
 const iso = (t = Date.now()) => new Date(t).toISOString();
 const must = (cond, msg, status) => { if (!cond) throw new RuleError(msg, status); };
 
-export const RESOURCE_CATEGORIES = ['report', 'legal', 'kyr', 'detention'];
-export const RESOURCE_THREATS = ['immigration', 'police', 'hate'];
+const RESOURCE_CATEGORIES = ['report', 'legal', 'kyr', 'detention'];
+const RESOURCE_THREATS = ['immigration', 'police', 'hate'];
 const DISPUTE_REASONS = ['wrong-number', 'not-reachable', 'hostile', 'outdated', 'other'];
 // Submission lifecycle: pending → verified → published (two-person), or rejected/flagged. An
 // 'autostaged' submission was machine-matched to the trusted-orgs dataset and staged provisionally

@@ -57,7 +57,7 @@ export const entryHash = (e) => sha256hex(canonical(e));
 // --- signing key (Ed25519). Stored on disk like vapid.json; the private key never leaves. ---
 const keyFile = () => path.join(config.DATA_DIR, 'record-key.json');
 let _keys = null;
-export function signingKeys() {
+function signingKeys() {
   if (_keys) return _keys;
   const f = keyFile();
   if (fs.existsSync(f)) { _keys = JSON.parse(fs.readFileSync(f, 'utf8')); return _keys; }

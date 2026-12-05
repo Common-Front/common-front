@@ -124,7 +124,6 @@ export const config = {
   // Community resource suggestions (see docs/CONTRIBUTING_RESOURCES.md). Default-deny for new orgs:
   // nothing a submitter sends is published until two reviewers confirm it against sources — except a
   // unique trusted-orgs match, which auto-stages with the unverified badge (RESOURCE_AUTOVERIFY).
-  MAX_RESOURCE_SUGGESTIONS_PER_SOURCE_PER_DAY: num('MAX_RESOURCE_SUGGESTIONS_PER_SOURCE_PER_DAY', 3),
   RESOURCE_MIN_SOURCES: num('RESOURCE_MIN_SOURCES', 2),          // authoritative sources a submission must cite
   RESOURCE_MIN_SOURCES_HOTLINE: num('RESOURCE_MIN_SOURCES_HOTLINE', 3), // a phone hotline is the highest-harm case
   // Volume-anomaly pre-screen: more than this many pending suggestions from one source key
@@ -144,7 +143,6 @@ export const config = {
   MAX_EVIDENCE_BYTES: num('MAX_EVIDENCE_BYTES', 25 * 1024 * 1024),
   MAX_EVIDENCE_FILES_PER_REPORT: num('MAX_EVIDENCE_FILES_PER_REPORT', 3),
   POW_DIFFICULTY_BITS: num('POW_DIFFICULTY_BITS', 18),
-  SESSION_HOURS: num('SESSION_HOURS', 8),
   REVIEWER_SESSION_DAYS: num('REVIEWER_SESSION_DAYS', 30),       // reviewer stays logged in while active; an UNUSED session expires after this
   DUTY_PRESENCE_MINUTES: num('DUTY_PRESENCE_MINUTES', 15),       // on-duty reviewer counts as reachable if seen within this (or has a live push sub)
   REVIEWER_PUSH_TTL_MINUTES: num('REVIEWER_PUSH_TTL_MINUTES', 30),
