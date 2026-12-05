@@ -435,6 +435,10 @@ ol.steps-list { padding-inline-start: 22px; } ol.steps-list li { margin: 8px 0; 
 /* Help page: support / technical toggle (link-based segmented control) */
 .seg a { font: 700 15px var(--font); color: var(--ink); padding: 8px 18px; border-radius: 999px; text-decoration: none; }
 .seg a[aria-current="page"] { background: var(--ink); color: var(--paper); }
+/* Three-tab help control: share the width, stay legible on phones. */
+.seg3 { display: flex; width: 100%; max-width: 440px; }
+.seg3 a { flex: 1 1 0; min-width: 0; text-align: center; padding: 8px 10px; }
+@media (max-width: 480px) { .seg3 a { font-size: 13px; padding: 7px 6px; line-height: 1.2; } }
 
 /* --- hero orientation link + home "how it works" strip ------------------------------- */
 .hero-how { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; max-width: 420px; margin: 2px 0 4px; text-decoration: none; }

@@ -642,24 +642,27 @@ function stateAt(lat, lon) {
   return best;
 }
 
-function viewSafety() {
-  app.innerHTML = `<h1>${t('sec.h1')}</h1>
-    <p class="lede">${t('sec.lede')}</p>
+function safetyBody() {
+  return `<p class="lede">${t('sec.lede')}</p>
     <div class="card"><h3>${t('sec.phone.h')}</h3>
       <ul><li>${t('sec.phone.1')}</li><li>${t('sec.phone.2')}</li><li>${t('sec.phone.3')}</li></ul></div>
     <div class="card"><h3>${t('sec.net.h')}</h3>
       <ul><li>${t('sec.net.1')}</li><li>${t('sec.net.2')}</li></ul></div>
     <div class="card"><h3>${t('sec.stop.h')}</h3>
-      <ul><li>${t('sec.stop.1')}</li><li>${t('sec.stop.2')}</li></ul>
-      <p><a href="#/help">${t('nav.help')}</a></p></div>
+      <ul><li>${t('sec.stop.1')}</li><li>${t('sec.stop.2')}</li></ul></div>
     <p class="muted">${t('sec.limits')}</p>
-    <p class="muted small">${t('sec.more', { _eff: `<a href="https://ssd.eff.org" target="_blank" rel="noopener noreferrer">Surveillance Self-Defense</a>` })}</p>
-    ${translationNote()}`;
+    <p class="muted small">${t('sec.more', { _eff: `<a href="https://ssd.eff.org" target="_blank" rel="noopener noreferrer">Surveillance Self-Defense</a>` })}</p>`;
 }
+// #/safety is a shortcut; it lands on the Help page's "Your safety" tab.
+function viewSafety() { go('#/help/safety'); }
 
 async function viewHelp(arg) {
-  const mode = arg === 'tech' ? 'tech' : 'support';
-  const seg = `<div class="seg" role="group" aria-label="${tt('help.seg.tech')}"><a href="#/help"${mode !== 'tech' ? ' aria-current="page"' : ''}>${t('help.seg.support')}</a><a href="#/help/tech"${mode === 'tech' ? ' aria-current="page"' : ''}>${t('help.seg.tech')}</a></div>`;
+  const mode = arg === 'tech' ? 'tech' : arg === 'safety' ? 'safety' : 'support';
+  const seg = `<div class="seg seg3" role="group" aria-label="${tt('nav.help')}"><a href="#/help"${mode === 'support' ? ' aria-current="page"' : ''}>${t('help.seg.support')}</a><a href="#/help/tech"${mode === 'tech' ? ' aria-current="page"' : ''}>${t('help.seg.tech')}</a><a href="#/help/safety"${mode === 'safety' ? ' aria-current="page"' : ''}>${t('sec.link')}</a></div>`;
+  if (mode === 'safety') {
+    app.innerHTML = `<h1>${t('sec.h1')}</h1>${seg}${safetyBody()}${translationNote()}`;
+    return;
+  }
   if (mode === 'tech') {
     app.innerHTML = `<h1>${t('help.tech.h1')}</h1>${seg}<p class="lede">${t('help.tech.lede')}</p>
       <div class="roles3">
