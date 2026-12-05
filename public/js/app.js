@@ -651,7 +651,69 @@ function safetyBody() {
     <div class="card"><h3>${t('sec.stop.h')}</h3>
       <ul><li>${t('sec.stop.1')}</li><li>${t('sec.stop.2')}</li></ul></div>
     <p class="muted">${t('sec.limits')}</p>
+    ${safetyTopicsBody()}
     <p class="muted small">${t('sec.more', { _eff: `<a href="https://ssd.eff.org" target="_blank" rel="noopener noreferrer">Surveillance Self-Defense</a>` })}</p>`;
+}
+
+// Opt-in topics on the "Your safety" tab. Nothing beyond the basics shows until the reader
+// picks a topic. Picks live in memory for this visit only, unless the reader turns on
+// "Remember my topics on this phone" (off by default): a saved list of topics could itself
+// say something about a person if someone else looks through the phone. Picks are never
+// sent anywhere, and Exit (wipeLocal) erases the saved list with the rest of localStorage.
+const SEC_TOPICS = ['protest', 'door', 'plan', 'record', 'online', 'phone', 'border', 'chats'];
+const SEC_TOPIC_LINES = 4;
+const SEC_KEY = 'cf-sec-topics';
+let secPicks = null; // Set of topic ids for this visit; loaded lazily so a saved list is read once.
+function secLoad() {
+  if (secPicks) return secPicks;
+  secPicks = new Set();
+  try {
+    const saved = JSON.parse(localStorage.getItem(SEC_KEY) || '[]');
+    if (Array.isArray(saved)) saved.filter((id) => SEC_TOPICS.includes(id)).forEach((id) => secPicks.add(id));
+  } catch {}
+  return secPicks;
+}
+const secRemembered = () => { try { return localStorage.getItem(SEC_KEY) !== null; } catch { return false; } };
+function secSave() {
+  if (!secRemembered()) return;
+  try { localStorage.setItem(SEC_KEY, JSON.stringify([...secPicks])); } catch {}
+}
+function safetyTopicsBody() {
+  const picks = secLoad();
+  const chips = SEC_TOPICS.map((id) => `<button type="button" data-sec-topic="${id}" aria-pressed="${picks.has(id)}" aria-controls="sec-t-${id}">${t(`sec.t.${id}.h`)}</button>`).join('');
+  const cards = SEC_TOPICS.map((id) => {
+    const lines = Array.from({ length: SEC_TOPIC_LINES }, (_, i) => `<li>${t(`sec.t.${id}.${i + 1}`)}</li>`).join('');
+    return `<details class="sectopic" id="sec-t-${id}"${picks.has(id) ? '' : ' hidden'}><summary>${t(`sec.t.${id}.h`)}</summary><ul>${lines}</ul></details>`;
+  }).join('');
+  return `<section class="secmore" aria-labelledby="sec-pick-h">
+      <h2 id="sec-pick-h">${t('sec.pick.h')}</h2>
+      <p>${t('sec.pick.p')}</p>
+      <div class="topicpick" role="group" aria-labelledby="sec-pick-h">${chips}</div>
+      <p class="muted small" id="sec-pick-none"${picks.size ? ' hidden' : ''}>${t('sec.pick.none')}</p>
+      <div class="sectopics">${cards}</div>
+      <label class="secremember"><input type="checkbox" id="sec-remember"${secRemembered() ? ' checked' : ''}> ${t('sec.pick.remember')}</label>
+      <p class="muted small">${t('sec.pick.privacy')}</p>
+    </section>`;
+}
+function wireSafetyTopics() {
+  const picks = secLoad();
+  const none = document.getElementById('sec-pick-none');
+  app.querySelectorAll('[data-sec-topic]').forEach((b) => b.onclick = () => {
+    const id = b.dataset.secTopic;
+    const card = document.getElementById(`sec-t-${id}`);
+    if (picks.has(id)) { picks.delete(id); card.hidden = true; card.open = false; }
+    else { picks.add(id); card.hidden = false; card.open = true; } // a fresh pick opens, so the tap shows its result
+    b.setAttribute('aria-pressed', String(picks.has(id)));
+    if (none) none.hidden = picks.size > 0;
+    secSave();
+  });
+  const rem = document.getElementById('sec-remember');
+  if (rem) rem.onchange = () => {
+    try {
+      if (rem.checked) localStorage.setItem(SEC_KEY, JSON.stringify([...picks]));
+      else localStorage.removeItem(SEC_KEY);
+    } catch {}
+  };
 }
 // #/safety is a shortcut; it lands on the Help page's "Your safety" tab.
 function viewSafety() { go('#/help/safety'); }
@@ -661,6 +723,7 @@ async function viewHelp(arg) {
   const seg = `<div class="seg seg3" role="group" aria-label="${tt('nav.help')}"><a href="#/help"${mode === 'support' ? ' aria-current="page"' : ''}>${t('help.seg.support')}</a><a href="#/help/tech"${mode === 'tech' ? ' aria-current="page"' : ''}>${t('help.seg.tech')}</a><a href="#/help/safety"${mode === 'safety' ? ' aria-current="page"' : ''}>${t('sec.link')}</a></div>`;
   if (mode === 'safety') {
     app.innerHTML = `<h1>${t('sec.h1')}</h1>${seg}${safetyBody()}${translationNote()}`;
+    wireSafetyTopics();
     return;
   }
   if (mode === 'tech') {

@@ -611,3 +611,18 @@ ol.steps-list { padding-inline-start: 22px; } ol.steps-list li { margin: 8px 0; 
 .solidarity-stripe { display: none; height: 6px; width: 100%; }
 html[data-solidarity] .solidarity-stripe { display: block; background: var(--cf-stripe, transparent); }
 .theme-sel { margin-inline-start: 6px; }
+
+/* "Your safety" opt-in topics: pick chips, then one expandable card per picked topic. */
+.secmore { margin: 28px 0 8px; padding-top: 18px; border-top: 1px solid var(--hair); }
+.secmore p, .secmore h2 { text-wrap: pretty; }
+.topicpick { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 10px; }
+.topicpick button { font: 700 15px/1.25 var(--font); border: 2px solid var(--line); background: var(--paper); color: var(--ink); padding: 8px 14px; border-radius: 999px; cursor: pointer; text-align: start; min-height: 44px; }
+.topicpick button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.topicpick button[aria-pressed="true"]::before { content: "\2713\00a0"; }
+.topicpick button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.sectopic ul { margin: 0 0 12px; padding-inline-start: 20px; }
+.sectopic li { margin: 0 0 6px; text-wrap: pretty; }
+.secremember { display: flex; align-items: center; gap: 8px; font-weight: 600; margin: 16px 0 2px; cursor: pointer; }
+.secremember input { width: 20px; height: 20px; accent-color: var(--ink); }
+@media (max-width: 480px) { .topicpick button { font-size: 14px; padding: 7px 12px; } }
+.sectopic[hidden], #sec-pick-none[hidden] { display: none; }
