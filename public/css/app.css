@@ -104,7 +104,7 @@ main { flex: 1; width: 100%; max-width: 860px; margin: 0 auto; padding: 22px 16p
 /* orphan control */
 .card p, .lede, .foot span { text-wrap: pretty; }
 .foot-translate a:hover { text-decoration: underline; }
-.foot-nav { white-space: nowrap; overflow-x: auto; max-width: 100%; font-size: 12px; -webkit-overflow-scrolling: touch; }
+.foot-nav { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 16px; max-width: 100%; font-size: 12px; }
 .xlate-note { background: var(--live); color: var(--live-ink); font-size: 13px; line-height: 1.4;
   padding: 10px 16px; border-bottom: 2px solid #15171c; }
 .xlate-note[hidden] { display: none; }
