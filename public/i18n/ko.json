@@ -694,5 +694,10 @@
  "print.back": "도움말로 돌아가기",
  "print.national": "전국 지원",
  "print.state": "{state} 지역 지원",
- "print.foot": "휴대폰 없이도 볼 수 있는 곳에 두세요. commonfront.app"
+ "print.foot": "휴대폰 없이도 볼 수 있는 곳에 두세요. commonfront.app",
+ "theme.label": "연대 테마",
+ "theme.off": "기본 색상",
+ "theme.rainbow": "프라이드",
+ "theme.trans": "트랜스",
+ "theme.panafrican": "범아프리카"
 }

@@ -694,5 +694,10 @@
  "print.back": "Bumalik sa tulong",
  "print.national": "Pambansang tulong",
  "print.state": "Lokal na tulong sa {state}",
- "print.foot": "Itago kung saan maaabot nang walang telepono. commonfront.app"
+ "print.foot": "Itago kung saan maaabot nang walang telepono. commonfront.app",
+ "theme.label": "Temang pagkakaisa",
+ "theme.off": "Default na kulay",
+ "theme.rainbow": "Pride",
+ "theme.trans": "Trans",
+ "theme.panafrican": "Pan-African"
 }

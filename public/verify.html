@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Verify the Common Front record</title>
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/verify.js"></script>
+  <style>
+    .pad { padding: 16px; max-width: 760px; margin: 0 auto; }
+    #out p { margin: 6px 0; }
+    .ok { color: #0a7d3b; } .bad { color: #c4122f; font-weight: 600; } .warn { color: #7a4b00; }
+    .pass { font-weight: 700; font-size: 1.1em; color: #0a7d3b; }
+    #pin { font-family: var(--mono); font-size: 13px; padding: 8px; border: 2px solid var(--line); border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <main id="app" class="pad" tabindex="-1">
+    <h1>Verify the public record</h1>
+    <p class="lede">This checks — entirely in your browser — that Common Front's public record is an unbroken, Ed25519-signed hash chain and that every live summary matches it. Nothing is sent anywhere.</p>
+    <p class="muted small">For an <strong>independent</strong> proof, paste the public key published in the <a href="https://github.com/Common-Front/common-front/blob/main/docs/VERIFIABLE_RECORD.md" rel="noreferrer noopener">repository</a> (out-of-band) instead of trusting the key this server serves.</p>
+    <p><label for="pin">Pinned public key (optional, base64)</label><br>
+      <input type="text" id="pin" placeholder="leave blank to use the served key" autocomplete="off" spellcheck="false" style="width:100%"></p>
+    <p><button class="btn" id="run">Re-run the check</button></p>
+    <div id="out" aria-live="polite"></div>
+    <p class="muted small">Prefer the command line? Run <code>node scripts/verify-record.mjs https://commonfront.app &lt;pinned-key&gt;</code> from the source.</p>
+  </main>
+</body>
+</html>

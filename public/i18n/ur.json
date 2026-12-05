@@ -694,5 +694,10 @@
  "print.back": "مدد پر واپس جائیں",
  "print.national": "قومی مدد",
  "print.state": "{state} میں مقامی مدد",
- "print.foot": "اسے ایسی جگہ رکھیں جہاں فون کے بغیر پہنچ سکیں۔ commonfront.app"
+ "print.foot": "اسے ایسی جگہ رکھیں جہاں فون کے بغیر پہنچ سکیں۔ commonfront.app",
+ "theme.label": "یکجہتی تھیم",
+ "theme.off": "طے شدہ رنگ",
+ "theme.rainbow": "پرائیڈ",
+ "theme.trans": "ٹرانس",
+ "theme.panafrican": "پین افریقن"
 }

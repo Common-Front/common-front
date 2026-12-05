@@ -694,5 +694,10 @@
  "print.back": "Назад к помощи",
  "print.national": "Помощь по всей стране",
  "print.state": "Местная помощь в {state}",
- "print.foot": "Держите её под рукой, без телефона. commonfront.app"
+ "print.foot": "Держите её под рукой, без телефона. commonfront.app",
+ "theme.label": "Тема солидарности",
+ "theme.off": "Цвета по умолчанию",
+ "theme.rainbow": "Прайд",
+ "theme.trans": "Транс",
+ "theme.panafrican": "Панафриканская"
 }

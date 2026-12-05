@@ -40,6 +40,16 @@ async function boot() {
     sel.innerHTML = LANGS.map((l) => `<option value="${l.code}" lang="${l.code}" ${l.code === lang() ? 'selected' : ''}>${esc(l.name)}</option>`).join('');
     sel.onchange = async () => { await setLang(sel.value, true); document.querySelectorAll('[data-lang]').forEach((x) => { x.value = sel.value; }); live.update(); route(); };
   });
+  const THEMES = ['rainbow', 'trans', 'panafrican'];
+  const curTheme = () => { try { return localStorage.getItem('cf-theme') || ''; } catch { return ''; } };
+  const applyTheme = (code) => { if (THEMES.includes(code)) document.documentElement.dataset.solidarity = code; else delete document.documentElement.dataset.solidarity; };
+  applyTheme(curTheme());
+  document.querySelectorAll('[data-theme-sel]').forEach((sel) => {
+    const opts = [['', t('theme.off')], ['rainbow', t('theme.rainbow')], ['trans', t('theme.trans')], ['panafrican', t('theme.panafrican')]];
+    sel.setAttribute('aria-label', tt('theme.label'));
+    sel.innerHTML = opts.map(([v, lbl]) => `<option value="${v}" ${v === curTheme() ? 'selected' : ''}>${esc(lbl)}</option>`).join('');
+    sel.onchange = () => { const v = sel.value; try { if (v) localStorage.setItem('cf-theme', v); else localStorage.removeItem('cf-theme'); } catch {} applyTheme(v); document.querySelectorAll('[data-theme-sel]').forEach((x) => { x.value = v; }); };
+  });
   document.getElementById('source-link').href = META.sourceUrl;
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
   setupQuickExit();
@@ -1129,7 +1139,7 @@ function viewDetails() {
       <li><strong>Self-hosted map tiles.</strong> Even the map doesn't phone home: no Google or Mapbox request that reveals who's looking where.</li>
       <li><strong>Built to shed load, not fall over.</strong> When more people try to connect at once than the server can carry — what a fast-spreading raid looks like — it caps new live connections and hands them a short retry signal instead of crashing, so everyone already receiving alerts keeps receiving them.</li>
       <li><strong>Public transparency endpoint and append-only audit log.</strong> Counters and open legal holds are public; every reviewer action and every opening of raw evidence is logged, without its content.</li>
-      <li><strong>Cryptographically verifiable public record.</strong> Every publish, correction and retraction is written to an append-only, hash-chained, Ed25519-signed log of public-summary data only. Anyone can recompute the chain and check the signatures with a <a href="${esc(META.sourceUrl)}/blob/main/scripts/verify-record.mjs" rel="noreferrer noopener">standalone verifier</a>, so a compromised operator can't silently rewrite or back-date the record. Head and signature are in <code>/api/transparency</code>; keys at <code>/api/record/key</code>.</li>
+      <li><strong>Cryptographically verifiable public record.</strong> Every publish, correction and retraction is written to an append-only, hash-chained, Ed25519-signed log of public-summary data only. Anyone can recompute the chain and check the signatures with a <a href="${esc(META.sourceUrl)}/blob/main/scripts/verify-record.mjs" rel="noreferrer noopener">standalone verifier</a> (or <a href="/verify.html">in your browser</a>), so a compromised operator can't silently rewrite or back-date the record. Head and signature are in <code>/api/transparency</code>; keys at <code>/api/record/key</code>.</li>
     </ul>`;
   app.innerHTML = `<p><a href="#/how">${t('how.link')}</a></p>
     <h1>${t('details.h1')}</h1>

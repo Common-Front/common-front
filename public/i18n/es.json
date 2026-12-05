@@ -694,5 +694,10 @@
  "print.back": "Volver a ayuda",
  "print.national": "Ayuda nacional",
  "print.state": "Ayuda local en {state}",
- "print.foot": "Guárdala donde puedas consultarla sin teléfono. commonfront.app"
+ "print.foot": "Guárdala donde puedas consultarla sin teléfono. commonfront.app",
+ "theme.label": "Tema de solidaridad",
+ "theme.off": "Colores predeterminados",
+ "theme.rainbow": "Orgullo",
+ "theme.trans": "Trans",
+ "theme.panafrican": "Panafricano"
 }

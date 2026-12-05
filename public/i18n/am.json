@@ -694,5 +694,10 @@
  "print.back": "ወደ እገዛ ተመለስ",
  "print.national": "አገር አቀፍ እገዛ",
  "print.state": "በ{state} የአካባቢ እገዛ",
- "print.foot": "ስልክ ሳያስፈልግ ማግኘት በምትችልበት ስፍራ አስቀምጠው። commonfront.app"
+ "print.foot": "ስልክ ሳያስፈልግ ማግኘት በምትችልበት ስፍራ አስቀምጠው። commonfront.app",
+ "theme.label": "የአብሮነት ገጽታ",
+ "theme.off": "ነባሪ ቀለማት",
+ "theme.rainbow": "ኩራት",
+ "theme.trans": "ትራንስ",
+ "theme.panafrican": "አፍሪካዊ አንድነት"
 }

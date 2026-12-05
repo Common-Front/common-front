@@ -694,5 +694,10 @@
  "print.back": "Quay lại trợ giúp",
  "print.national": "Trợ giúp toàn quốc",
  "print.state": "Trợ giúp tại {state}",
- "print.foot": "Giữ ở nơi bạn có thể lấy mà không cần điện thoại. commonfront.app"
+ "print.foot": "Giữ ở nơi bạn có thể lấy mà không cần điện thoại. commonfront.app",
+ "theme.label": "Chủ đề đoàn kết",
+ "theme.off": "Màu mặc định",
+ "theme.rainbow": "Tự hào",
+ "theme.trans": "Chuyển giới",
+ "theme.panafrican": "Liên Phi"
 }
