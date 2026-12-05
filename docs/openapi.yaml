@@ -1,0 +1,144 @@
+openapi: 3.1.0
+info:
+  title: Common Front Public API
+  version: "1.0.0"
+  description: >
+    Read-only, area-level, verified-/published-only public data. Exposes only the public projections
+    the anonymous web app already receives — nothing finer or fresher. The signed record lets you
+    verify rather than trust the server. See docs/PUBLIC_API.md and docs/API_REFERENCE.md.
+  license:
+    name: AGPL-3.0-or-later
+servers:
+  - url: https://commonfront.app/api/v1
+tags:
+  - name: alerts
+  - name: record
+  - name: reference
+paths:
+  /alerts/active:
+    get: { tags: [alerts], summary: Active area-level alerts, responses: { "200": { description: ok, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Alert" } } } } } } }
+  /alerts/staffing:
+    get: { tags: [alerts], summary: Whether any reviewer is on duty and reachable, responses: { "200": { description: ok, content: { application/json: { schema: { type: object, properties: { staffed: { type: boolean } } } } } } } }
+  /pulse:
+    get: { tags: [reference], summary: Coarse home-page counts (rounded), responses: { "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/Pulse" } } } } } }
+  /summaries:
+    get:
+      tags: [alerts]
+      summary: Verified incident summaries (newest first)
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, default: 200, maximum: 500 } }
+        - { name: before, in: query, schema: { type: string }, description: id cursor; see the Link response header }
+      responses:
+        "200":
+          description: ok
+          headers: { Link: { schema: { type: string }, description: "rel=\"next\" page URL when more remain" } }
+          content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/Summary" } } } }
+  /summaries/{id}:
+    get:
+      tags: [alerts]
+      summary: One verified summary
+      parameters: [ { name: id, in: path, required: true, schema: { type: string } } ]
+      responses: { "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/Summary" } } } }, "404": { description: not found } }
+  /summaries/{id}/image/{n}:
+    get:
+      tags: [alerts]
+      summary: Redacted image bytes (never raw), published and past the delay
+      parameters: [ { name: id, in: path, required: true, schema: { type: string } }, { name: n, in: path, required: true, schema: { type: integer } } ]
+      responses: { "200": { description: image bytes, content: { image/*: {} } }, "404": { description: not found } }
+  /resources/community:
+    get: { tags: [reference], summary: Reviewer-verified community resources, responses: { "200": { description: ok } } }
+  /stats:
+    get: { tags: [reference], summary: Verified incidents by subject x month, responses: { "200": { description: ok } } }
+  /transparency:
+    get: { tags: [reference], summary: Accountability counters, coverage and the record head, responses: { "200": { description: ok } } }
+  /policy:
+    get: { tags: [reference], summary: Service-area bounds + coarsening/delay/retention policy (config only), responses: { "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/Policy" } } } } } }
+  /record/head:
+    get: { tags: [record], summary: Current signed checkpoint, responses: { "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/RecordHead" } } } } } }
+  /record/log:
+    get:
+      tags: [record]
+      summary: Append-only signed entries (page via from; max 1000 per call)
+      parameters:
+        - { name: from, in: query, schema: { type: integer, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, default: 1000, maximum: 1000 } }
+      responses: { "200": { description: ok, content: { application/json: { schema: { type: array, items: { $ref: "#/components/schemas/RecordEntry" } } } } } }
+  /record/key:
+    get: { tags: [record], summary: Record verification public key(s), responses: { "200": { description: ok } } }
+  /federation:
+    get: { tags: [record], summary: Peer nodes and status, responses: { "200": { description: ok } } }
+  /federation/{id}/log:
+    get:
+      tags: [record]
+      summary: Read-only mirror of a peer's record
+      parameters: [ { name: id, in: path, required: true, schema: { type: string } }, { name: from, in: query, schema: { type: integer } } ]
+      responses: { "200": { description: ok } }
+components:
+  schemas:
+    Alert:
+      type: object
+      properties:
+        id: { type: string }
+        cell: { type: string, description: "~4.9 km geohash cell (never a point)" }
+        status: { type: string, enum: [unconfirmed, verified, retracted] }
+        subject: { type: string }
+        category: { type: string }
+        size: { type: string }
+        reportCount: { type: integer }
+        screened: { type: boolean }
+        verified: { type: boolean }
+        firstReportedAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        retractionReason: { type: [string, "null"] }
+    Summary:
+      type: object
+      properties:
+        id: { type: string }
+        cell: { type: string, description: "~4.9 km geohash cell" }
+        areaLabel: { type: string }
+        jurisdiction: { type: string }
+        date: { type: string, format: date }
+        partOfDay: { type: string, description: "coarse time, never an exact timestamp" }
+        subject: { type: object, properties: { kind: { type: string }, label: { type: string } } }
+        category: { type: string }
+        size: { type: string }
+        equipment: { type: array, items: { type: string } }
+        direction: { type: string }
+        summaryText: { type: string }
+        verifiedFields: { type: array, items: { type: string } }
+        corroboration: { type: integer }
+        images: { type: integer, description: "count only; fetch bytes via /summaries/{id}/image/{n}" }
+        status: { type: string, enum: [published, withdrawn] }
+        corrections: { type: array, items: { type: object } }
+        disputed: { type: boolean }
+        aiFlagOpen: { type: boolean }
+        publishedAt: { type: string, format: date-time }
+    Pulse:
+      type: object
+      properties:
+        staffed: { type: boolean }
+        watching: { type: [integer, "null"], description: "rounded down to the nearest 10" }
+        verified: { type: [integer, "null"], description: "rounded down to the nearest 10" }
+    Policy:
+      type: object
+      properties:
+        serviceArea: { type: object, properties: { bounds: { type: array, items: { type: number } }, name: { type: string }, jurisdictions: { type: array, items: { type: string } } } }
+        alerts: { type: object }
+        policy: { type: object }
+        license: { type: string }
+    RecordHead:
+      type: object
+      properties:
+        seq: { type: integer }
+        head: { type: string, description: "hex hash of the chain head" }
+        checkpoint: { type: [object, "null"], properties: { head: { type: string }, at: { type: string }, sig: { type: string } } }
+    RecordEntry:
+      type: object
+      properties:
+        seq: { type: integer }
+        prevHash: { type: string }
+        summaryId: { type: string }
+        event: { type: string }
+        contentHash: { type: string }
+        at: { type: string, format: date-time }

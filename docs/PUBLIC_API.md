@@ -1,8 +1,9 @@
 # Common Front — Public API & service design
 
-Status: **design / phase 0.** This document is the decision record and rollout plan for exposing
-Common Front as a documented public service. No `/api/v1/` surface ships until the audit in this
-document is complete and checked in as tests.
+Status: **steps 1-4 implemented** (read API live-ready, pending deploy). This document is the
+decision record and rollout plan. The read-only `/api/v1/` surface, its field-leak snapshot tests,
+boundary hardening, OpenAPI spec (`openapi.yaml`), reference (`API_REFERENCE.md`) and the zero-dep
+verifying client (`clients/common-front.mjs`) are built and tested. Steps 5-6 remain optional.
 
 Scope of v1: **read-only, verified-/published-only, area-level**, with the signed record as the
 centrepiece and federation / self-hosting as the primary scaling posture. A write/ingest API is
@@ -164,14 +165,17 @@ federation). Preconditions before it is even designed:
 
 ## Order of operations (rollout)
 
-1. **Finish this document**: scope, threat model, field audit, projections (done here); get sign-off.
-2. **Freeze the contract** behind `/api/v1/` as thin aliases over the `public*` projections; add the
-   key-set snapshot tests (audit step 2).
-3. **Harden the boundary**: rate limits on reads, CORS, cache/ETag, pagination caps, abuse metrics.
-4. **Document + client**: OpenAPI (from the appendix) + `API_REFERENCE.md` + the zero-dep verifying
-   client.
-5. **Real-time feed / webhooks** (optional): per-area SSE/JSON feed on `/api/alerts/stream`, signed
-   outbound webhooks with retry — same coarsening/delay as the app.
+1. ~~**Finish this document**: scope, threat model, field audit, projections.~~ **Done.**
+2. ~~**Freeze the contract** behind `/api/v1/` as thin aliases over the `public*` projections; add the
+   key-set snapshot tests.~~ **Done** — 15 read routes + `tests/public-api.test.js`.
+3. ~~**Harden the boundary**: rate limits on reads, CORS, cache/ETag, pagination caps.~~ **Done** —
+   wildcard CORS + `OPTIONS`, `public, max-age=30` + ETag/304, `?limit`/`?before` cursor on
+   `/summaries` with a `Link` header, 1000-cap on `/record/log`, 3,600/hr per-connection limit.
+   (Abuse metrics beyond the limiter remain a later nicety.)
+4. ~~**Document + client**: OpenAPI + `API_REFERENCE.md` + the zero-dep verifying client.~~ **Done** —
+   `docs/openapi.yaml`, `docs/API_REFERENCE.md`, `clients/common-front.mjs` (+ `tests/client.test.js`).
+5. **Real-time feed / webhooks** (optional, not started): per-area SSE/JSON feed on
+   `/api/alerts/stream`, signed outbound webhooks with retry — same coarsening/delay as the app.
 6. **Ingest API** (only if wanted; see Deferred).
 
 Parallel track: polish `HOST_YOUR_OWN.md` + `FEDERATION.md` so self-hosting is the primary posture;

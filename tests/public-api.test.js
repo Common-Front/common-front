@@ -89,3 +89,22 @@ test('/api/v1/policy exposes config only, never secrets', async () => {
 test('/api/v1 unknown summary is 404', async () => {
   assert.equal((await fetch(base + '/api/v1/summaries/nope')).status, 404);
 });
+
+test('/api/v1/summaries paginates with ?limit + ?before and a Link header', async () => {
+  const st = new Store();
+  for (let i = 0; i < 3; i++) st.data.summaries['p' + i] = { ...INTERNAL_SUMMARY, id: 'p' + i, date: '2026-11-1' + i };
+  const srv = createServer(st);
+  await new Promise((r) => srv.listen(0, r));
+  const b = `http://127.0.0.1:${srv.address().port}`;
+  try {
+    const r1 = await fetch(b + '/api/v1/summaries?limit=2');
+    const page1 = await r1.json();
+    assert.equal(page1.length, 2, 'first page honors limit');
+    const link = r1.headers.get('link');
+    assert.match(link || '', /rel="next"/, 'Link header advertises next page');
+    const next = /<([^>]+)>/.exec(link)[1];
+    const page2 = await (await fetch(b + next)).json();
+    assert.equal(page2.length, 1, 'cursor returns the remainder');
+    assert.notEqual(page1[0].id, page2[0].id, 'no overlap across pages');
+  } finally { srv.close(); }
+});

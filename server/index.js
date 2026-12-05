@@ -134,7 +134,7 @@ export function createServer(store = openStore()) {
   }
 
   // ---- shared public views + /api/v1 helpers (see docs/PUBLIC_API.md) --------------------------
-  const V1_CORS = { 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin', Vary: 'Origin' };
+  const V1_CORS = { 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin', 'Access-Control-Expose-Headers': 'Link, ETag', Vary: 'Origin' };
   const pulseView = () => {
     const round = (n, floor) => (n < floor ? null : n < 10 ? n : Math.floor(n / 10) * 10);
     const now = Date.now();
@@ -173,10 +173,10 @@ export function createServer(store = openStore()) {
     if (!ev || ev.role !== 'redacted') throw new D.RuleError('Not found', 404);
     send(res, 200, decryptEvidence(store.readEvidence(eid), ev.wrappedKey), { 'Content-Type': ev.mime, 'Cache-Control': 'public, max-age=3600', ...extra });
   };
-  const sendV1 = (req, res, body) => {
+  const sendV1 = (req, res, body, extra = {}) => {
     const payload = JSON.stringify(body);
     const etag = '"' + crypto.createHash('sha1').update(payload).digest('hex').slice(0, 16) + '"';
-    const headers = { ...V1_CORS, 'Cache-Control': 'public, max-age=30', ETag: etag };
+    const headers = { ...V1_CORS, 'Cache-Control': 'public, max-age=30', ETag: etag, ...extra };
     if (req.headers['if-none-match'] === etag) { res.writeHead(304, { ...securityHeaders, ...headers }); return res.end(); }
     send(res, 200, body, headers);
   };
@@ -386,14 +386,28 @@ export function createServer(store = openStore()) {
   on('GET', '/api/v1/alerts/active', () => A.activeAlerts(store));
   on('GET', '/api/v1/alerts/staffing', () => ({ staffed: staffed() }));
   on('GET', '/api/v1/pulse', () => pulseView());
-  on('GET', '/api/v1/summaries', () => D.visibleSummaries(store));
+  on('GET', '/api/v1/summaries', (req, p, res) => {
+    const u = new URL(req.url, 'http://x');
+    const limit = Math.min(500, Math.max(1, Number(u.searchParams.get('limit')) || 200));
+    const before = u.searchParams.get('before');
+    const all = D.visibleSummaries(store);
+    const start = before ? ((i) => (i >= 0 ? i + 1 : all.length))(all.findIndex((s) => s.id === before)) : 0;
+    const page = all.slice(start, start + limit);
+    const more = page.length > 0 && start + limit < all.length;
+    sendV1(req, res, page, more ? { Link: `</api/v1/summaries?before=${page[page.length - 1].id}&limit=${limit}>; rel="next"` } : {});
+  });
   on('GET', '/api/v1/summaries/:id', (req, p) => { const s = D.visibleSummaries(store).find((x) => x.id === p.id); if (!s) throw new D.RuleError('Not found', 404); return s; });
   on('GET', '/api/v1/summaries/:id/image/:n', (req, p, res) => summaryImage(p, res, V1_CORS));
   on('GET', '/api/v1/resources/community', () => RS.communityDirectory(store));
   on('GET', '/api/v1/stats', () => D.stats(store));
   on('GET', '/api/v1/transparency', () => transparencyView());
   on('GET', '/api/v1/record/head', () => R.head(store));
-  on('GET', '/api/v1/record/log', (req) => R.log(store, { from: Number(new URL(req.url, 'http://x').searchParams.get('from')) || 1 }));
+  on('GET', '/api/v1/record/log', (req) => {
+    const u = new URL(req.url, 'http://x');
+    const from = Number(u.searchParams.get('from')) || 1;
+    const limit = Math.min(1000, Math.max(1, Number(u.searchParams.get('limit')) || 1000));
+    return R.log(store, { from, limit });
+  });
   on('GET', '/api/v1/record/key', () => R.keys(store));
   on('GET', '/api/v1/federation', () => M.federationStatus(store));
   on('GET', '/api/v1/federation/:id/log', (req, p) => M.mirroredLog(store, p.id, Number(new URL(req.url, 'http://x').searchParams.get('from')) || 1));
