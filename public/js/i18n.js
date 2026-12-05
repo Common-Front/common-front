@@ -2,13 +2,14 @@
 // Minimal translation layer. English is built in; other languages load from /i18n/<code>.json.
 import EN from '/i18n/en.js';
 
-// English, Spanish and French are reviewed by native speakers. The rest are complete machine
-// translations shown with an honest "not yet checked" banner (reviewed: false) until a native
-// speaker verifies them — see docs/TRANSLATING.md and the translator call in the footer.
+// English is the source. Every other language, Spanish and French included, is a complete machine
+// translation shown with an honest "not yet checked" banner (reviewed: false) until a native
+// speaker verifies it — see docs/TRANSLATING.md and the translator call in the footer.
+// Spanish and French were marked reviewed before; that is revoked until new strings are re-checked.
 export const LANGS = [
   { code: 'en', name: 'English' },
-  { code: 'es', name: 'Español' },
-  { code: 'fr', name: 'Français' },
+  { code: 'es', name: 'Español', reviewed: false },
+  { code: 'fr', name: 'Français', reviewed: false },
   { code: 'zh', name: '中文', reviewed: false },
   { code: 'ko', name: '한국어', reviewed: false },
   { code: 'vi', name: 'Tiếng Việt', reviewed: false },
