@@ -92,6 +92,29 @@ Jargon that makes someone feel they need expertise to stay safe is a safety fail
 - **Even inside the technical view, lead plain.** Each technical item opens with a short bold
   plain-language summary, then the detail (how the privacy Technical list already reads).
 
+## Say exactly what you mean (highest priority)
+
+Many readers speak English as a second language, read a machine translation, or are scared and
+skimming. A line that makes them guess can frighten them or send them the wrong way. So:
+
+- **Name the specific thing.** Say which part, which person, which risk. "Your phone battery runs
+  out," not "your phone could die." "A legal-aid phone number," not "a number."
+- **No idioms or figurative verbs.** A phone does not "die," a plan does not "fall through." Use
+  the literal words a translator would render correctly.
+- **Give the reason after the action, plainly.** Action first, then why, linked with "so" or
+  "then": "Write a legal-aid phone number on your arm. Then you still have it if your phone
+  battery runs out."
+- **Calm, not alarming.** Describe what might happen without making it sound likely or violent.
+  "If you lose your phone," not "your phone could be taken." Name the harm when the harm is the
+  point (see Voice); don't add fear where a practical reason is enough.
+- **One idea per sentence, everyday words.** Short sentences, common verbs, no stacked clauses.
+- **Check it the slow way.** Before shipping, read each line as a nervous reader with basic
+  English would. If a word could mean two things, replace it.
+
+Example. Before: "Write a legal-aid number on your arm in pen. Your phone could be taken or die."
+After: "Before you go, write a legal-aid phone number on your arm with a pen. Then you still have
+the number if your phone battery runs out or you lose your phone."
+
 ## Voice
 
 - **Plain and calm.** Short words, short sentences. No hype, no jargon, no fear-mongering.
@@ -102,6 +125,13 @@ Jargon that makes someone feel they need expertise to stay safe is a safety fail
   unconfirmed, what we can't do (we're not an emergency service), and what we don't collect.
 - **Name the thing.** Say what something *does* in concrete terms — "raid & patrol alerts,"
   "know when ICE is near" — not vague gestures like "stay informed" or "near you" with no noun.
+- **Always name the harm. Never a vague "it".** When a line refers to the threat people face, say
+  what it is: hate, ICE, raids, police abuse, organized hate groups. A pronoun or a stand-in
+  ("it", "this", "them", "what's happening", "a shared threat") makes the reader guess, and it
+  softens the thing we exist to resist. "No one has to face hate alone," not "No one has to face it
+  alone." "Know when ICE is near," not "Know when they're near." "It" is fine for the app itself
+  ("use it, share it"), never for the harm. Applies to every language: the Spanish says "el odio,"
+  not "lo."
 - **Never target people.** Copy is about agencies and organized groups, never private
   individuals. No language that could read as surveilling, confronting, or punishing anyone.
 
@@ -169,6 +199,15 @@ thoroughness is not.
 
 (Added after the Trust value card grew to ~48 words against ~27 for Solidarity and Safety, and
 had to be cut back to match — an imbalance that undercut the very trust the card is about.)
+
+### Always write the full URL: https://commonfront.app
+
+`.app` addresses only load over a secure connection, and many places (social posts, print,
+messaging apps, some browsers) won't turn a bare `commonfront.app` into a working link. So the
+web address is always written with its protocol: **https://commonfront.app**, never
+`commonfront.app` or `www.commonfront.app`. This applies in every language and on every surface:
+in-app copy, docs, social graphics, captions, posters and stickers. Email addresses
+(`volunteer@commonfront.app`) are unaffected.
 
 ### Other
 

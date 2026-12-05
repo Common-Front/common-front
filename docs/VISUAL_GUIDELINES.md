@@ -34,7 +34,7 @@ low-contrast pairings — these have to read from across a street and on a cheap
 ## Solidarity & national-origin themes
 
 Common Front ships an opt-in theme picker: **CF Theme** (the default brand palette above),
-three **Solidarity** themes (Pride, Trans, Pan-African), and **198 national-origin** flag themes
+three **Solidarity** themes (Pride, Trans, Pan-African; Pride is the 2018 Progress Pride flag, the only Pride flag we use), and **198 national-origin** flag themes
 (localized country names, no per-country strings). A theme recolours only three things:
 
 - the thin **flag stripe** under the top bar,
@@ -124,7 +124,7 @@ reintroduce the retired C-F-check monogram anywhere.
   it's *for* in one glance.
 - **Name the threat plainly.** ICE, raids, patrols — say it. Don't dance around it with "them" or
   "when they show up."
-- **commonfront.app is the memorable asset.** Put the URL on everything, prominent — a lamppost
+- **https://commonfront.app is the memorable asset.** Put the full URL, with `https://`, on everything, prominent — a lamppost
   glance should turn into a visit. A QR is a bonus, not the organizing principle; most people won't scan.
 - **Nothing decorative may cut or crowd the text.** No ring, rule, ghost or graphic running through a
   word. Legibility wins every tie.

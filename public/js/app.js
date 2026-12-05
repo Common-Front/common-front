@@ -50,7 +50,6 @@ async function boot() {
   // or a country of origin. Opt-in via the picker; "CF Theme" clears it. Ink colours are computed
   // for contrast so banner/button text stays legible on any flag colour.
   const IDENTITY = {
-    rainbow: ['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#750787'],
     progress: ['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#750787', '#000000', '#613915', '#74d7ee', '#ffafc8', '#ffffff'],
     trans: ['#5bcefa', '#f5a9b8', '#ffffff', '#f5a9b8', '#5bcefa'],
     nonbinary: ['#fcf434', '#9c59d1', '#2c2c2c', '#ffffff'],
@@ -63,7 +62,8 @@ async function boot() {
     disability: ['#595959', '#cf7280', '#eede77', '#e5e5e5', '#7bc2e0', '#3bab6f'],
   };
   const themeColors = (code) => IDENTITY[code] || FLAGS[code] || null;
-  const curTheme = () => { try { return localStorage.getItem('cf-theme') || ''; } catch { return ''; } };
+  // The six-stripe 'rainbow' theme was retired: the 2018 Progress Pride flag is the one Pride theme.
+  const curTheme = () => { try { const v = localStorage.getItem('cf-theme') || ''; return v === 'rainbow' ? 'progress' : v; } catch { return ''; } };
   const relLum = (hex) => {
     const n = parseInt(hex.slice(1), 16), f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
     return 0.2126 * f((n >> 16) & 255) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255);
@@ -109,7 +109,7 @@ async function boot() {
   const countryOpts = Object.keys(FLAGS).map((c) => [c, countryName(c)]).sort((a, b) => a[1].localeCompare(b[1], lang()));
   document.querySelectorAll('[data-theme-sel]').forEach((sel) => {
     const opt = ([v, lbl]) => `<option value="${esc(v)}" ${v === curTheme() ? 'selected' : ''}>${esc(lbl)}</option>`;
-    const idOpts = [['rainbow', t('theme.rainbow')], ['progress', t('theme.progress')], ['trans', t('theme.trans')], ['nonbinary', t('theme.nonbinary')], ['bi', t('theme.bi')], ['lesbian', t('theme.lesbian')], ['pan', t('theme.pan')], ['ace', t('theme.ace')], ['intersex', t('theme.intersex')], ['panafrican', t('theme.panafrican')], ['disability', t('theme.disability')]];
+    const idOpts = [['progress', t('theme.progress')], ['trans', t('theme.trans')], ['nonbinary', t('theme.nonbinary')], ['bi', t('theme.bi')], ['lesbian', t('theme.lesbian')], ['pan', t('theme.pan')], ['ace', t('theme.ace')], ['intersex', t('theme.intersex')], ['panafrican', t('theme.panafrican')], ['disability', t('theme.disability')]];
     sel.setAttribute('aria-label', tt('theme.label'));
     sel.innerHTML = opt(['', t('theme.off')])
       + `<optgroup label="${esc(tt('theme.group.national'))}">${countryOpts.map(opt).join('')}</optgroup>`
