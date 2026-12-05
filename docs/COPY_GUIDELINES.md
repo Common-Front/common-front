@@ -102,6 +102,13 @@ Jargon that makes someone feel they need expertise to stay safe is a safety fail
   unconfirmed, what we can't do (we're not an emergency service), and what we don't collect.
 - **Name the thing.** Say what something *does* in concrete terms — "raid & patrol alerts,"
   "know when ICE is near" — not vague gestures like "stay informed" or "near you" with no noun.
+- **Always name the harm. Never a vague "it".** When a line refers to the threat people face, say
+  what it is: hate, ICE, raids, police abuse, organized hate groups. A pronoun or a stand-in
+  ("it", "this", "them", "what's happening", "a shared threat") makes the reader guess, and it
+  softens the thing we exist to resist. "No one has to face hate alone," not "No one has to face it
+  alone." "Know when ICE is near," not "Know when they're near." "It" is fine for the app itself
+  ("use it, share it"), never for the harm. Applies to every language: the Spanish says "el odio,"
+  not "lo."
 - **Never target people.** Copy is about agencies and organized groups, never private
   individuals. No language that could read as surveilling, confronting, or punishing anyone.
 
