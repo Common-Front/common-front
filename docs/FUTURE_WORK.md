@@ -11,8 +11,9 @@ In priority order. Each item is a separate change with its own test.
 
 **Do first (days):**
 
-1. **H1 — Lock down `/tiles/`.** Proxy only the tile image paths, turn off tileserver-gl's front page,
-   add a sandboxing CSP and `nosniff` to tile responses, drop `Access-Control-Allow-Origin: *`.
+1. **H1 — Lock down `/tiles/`.** Done in `deploy/Caddyfile` (Dec 5): only tile images pass, with a
+   sandboxing CSP and `nosniff`, and without the wildcard CORS header; everything else under
+   `/tiles/` is a 404. `setup.sh` now validates the Caddyfile before installing it.
    Later: move tiles to their own hostname.
 2. **M3 — Stop promising what the scrubber can't do.** Fix `how.s2.p`, the Technical privacy list in
    `app.js` and the README line, in all 11 languages.

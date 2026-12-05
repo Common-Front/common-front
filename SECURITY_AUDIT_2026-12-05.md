@@ -27,7 +27,7 @@ infiltration, not just remote attackers.
 
 | # | Finding | Severity | Status |
 |---|---|---|---|
-| H1 | Map-server web pages are served on the app's own origin with no security headers | High | Confirmed live |
+| H1 | Map-server web pages are served on the app's own origin with no security headers | High | Fixed in `deploy/Caddyfile` (Dec 5): only tile images pass; live once deployed |
 | H2 | The master key is stored on the same server as the encrypted data | High | Confirmed in deploy script; verify live |
 | H3 | Production database copies, the SSH key and the registry signing key sit on the admin's laptop; the copies outlive the retention policy | High | Confirmed on the laptop |
 | H4 | Exact submission times are stored for up to a year, so a report can be matched to a person through network logs held elsewhere | High | Confirmed in code |

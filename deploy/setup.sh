@@ -126,11 +126,18 @@ systemctl enable common-front
 systemctl restart common-front
 
 echo "==> Caddy config"
-install -m 0644 "$APP_DIR/deploy/Caddyfile" /etc/caddy/Caddyfile
-mkdir -p /etc/systemd/system/caddy.service.d
-printf '[Service]\nEnvironment=CF_DOMAIN=%s\n' "$DOMAIN" > /etc/systemd/system/caddy.service.d/domain.conf
-systemctl daemon-reload
-systemctl restart caddy
+# Validate before installing: a Caddyfile that doesn't parse would stop Caddy on restart and take
+# the whole site down. If it fails, keep the running config and say so.
+if CF_DOMAIN="$DOMAIN" caddy validate --config "$APP_DIR/deploy/Caddyfile" --adapter caddyfile >/tmp/cf-caddy-validate.log 2>&1; then
+  install -m 0644 "$APP_DIR/deploy/Caddyfile" /etc/caddy/Caddyfile
+  mkdir -p /etc/systemd/system/caddy.service.d
+  printf '[Service]\nEnvironment=CF_DOMAIN=%s\n' "$DOMAIN" > /etc/systemd/system/caddy.service.d/domain.conf
+  systemctl daemon-reload
+  systemctl restart caddy
+else
+  echo "!! The new Caddyfile did not validate. The current one is still running, unchanged."
+  echo "!! Details:"; tail -n 20 /tmp/cf-caddy-validate.log
+fi
 
 echo "==> Firewall"
 ufw allow OpenSSH >/dev/null

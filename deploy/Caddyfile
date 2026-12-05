@@ -15,10 +15,26 @@
 
 	encode zstd gzip
 
-	# Self-hosted map tiles (tileserver-gl on localhost; see deploy/tiles/)
+	# Self-hosted map tiles (tileserver-gl on localhost; see deploy/tiles/).
+	# Only the raster tile images the map draws are passed through. tileserver-gl also serves
+	# its own HTML pages and scripts; on this origin they would run as the app with none of its
+	# security headers (security audit 2026-12-05, H1), so everything else under /tiles/ is a 404.
+	# Tile responses get a CSP that forbids any script, and lose tileserver's wildcard CORS header.
 	handle_path /tiles/* {
-		reverse_proxy 127.0.0.1:8081
-		header Cache-Control "public, max-age=86400"
+		@tile path_regexp ^/styles/[A-Za-z0-9_-]+/[0-9]+/[0-9]+/[0-9]+\.png$
+		handle @tile {
+			reverse_proxy 127.0.0.1:8081 {
+				header_down -Access-Control-Allow-Origin
+				header_down Content-Security-Policy "default-src 'none'; sandbox"
+				header_down X-Content-Type-Options "nosniff"
+				header_down Referrer-Policy "no-referrer"
+				header_down Cross-Origin-Resource-Policy "cross-origin"
+				header_down Cache-Control "public, max-age=86400"
+			}
+		}
+		handle {
+			respond 404
+		}
 	}
 
 	# Live alert stream: no buffering, long-lived
