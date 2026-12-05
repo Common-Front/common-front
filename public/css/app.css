@@ -344,6 +344,11 @@ details[open] > summary { border-bottom: 1px solid var(--hair); margin-bottom: 8
   .live-banner { border-bottom: 0; padding: 4px 0 4px 14px; background: transparent; }
   .top > .lang { max-width: 92px; font-size: 13px; padding: 5px 6px; background: var(--paper); }
   .top > .exit { padding: 7px 14px; font-size: 14px; }
+  /* Live strip gets its own full-width row; language/theme/Exit sit beneath it, no cramped wrap. */
+  .top:has(#live-banner:not([hidden])) { flex-wrap: wrap; row-gap: 4px; }
+  .top:has(#live-banner:not([hidden])) > .live-banner { flex: 1 1 100%; padding: 6px 14px 0; white-space: normal; }
+  .top:has(#live-banner:not([hidden])) > .lang:nth-of-type(1) { margin-left: 14px; }
+  .top:has(#live-banner:not([hidden])) > .exit { margin-left: auto; }
   .foot-tools { display: none; }
   .cta .btn { font-size: 20px; padding: 19px 14px; border-radius: 14px; }
   .cta .btn.secondary { font-size: 19px; padding: 17px 14px; }

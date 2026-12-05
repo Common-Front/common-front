@@ -24,6 +24,10 @@ function start() {
   lo.onclick = async () => { await api('/api/review/logout', { method: 'POST' }); location.reload(); };
   const duty = document.getElementById('duty');
   if (duty) { duty.onclick = () => setDuty(duty.dataset.on !== '1'); api('/api/review/me').then((me) => setDutyUI(!!me.onDuty)).catch(() => {}); }
+  // Live reviewer presence (count only). Refreshes on navigation (from the queue payload) and on a
+  // 60 s tick while the tab is visible; the poll also keeps this reviewer's own presence fresh.
+  pollPresence();
+  setInterval(() => { if (!document.hidden) pollPresence(); }, 60000);
   window.onhashchange = route;
   if (!location.hash) location.hash = '#alerts'; else route();
   // Live alerts change quickly; refresh that tab every 20 s while open.
@@ -35,6 +39,7 @@ async function route() {
   document.querySelectorAll('[data-nav]').forEach((a) => (a.dataset.nav === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   try {
     Q = await api('/api/review/queue');
+    setPresence(Q.onDutyCount);
     ({ alerts: viewAlerts, queue: id ? () => viewReport(id) : viewQueue, summaries: viewSummaries, resources: viewResources, appeals: viewAppeals, admin: viewAdmin }[tab] || viewQueue)();
   } catch (e) { if (/Sign in|expired|\(401\)/.test(e.message)) location.reload(); else app.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
 }
@@ -65,6 +70,16 @@ function viewAlerts() {
 // Duty is a persistent flag now (no heartbeat). The header toggle is the control; going on duty
 // also enables push so an on-duty reviewer is buzzed with the console closed.
 let dutyOn = false;
+function setPresence(n) {
+  const el = document.getElementById('presence');
+  if (!el || n == null) return;
+  el.hidden = false;
+  el.textContent = `● ${n} on duty`;
+  el.style.color = n > 0 ? 'var(--ok, #2e7d32)' : 'var(--muted)';
+  el.title = `${n} reviewer${n === 1 ? '' : 's'} on duty right now` + (n <= 1 ? ' — you may be on your own.' : '.');
+}
+const pollPresence = () => api('/api/review/presence').then((p) => setPresence(p.count)).catch(() => {});
+
 function setDutyUI(on) {
   dutyOn = on;
   const d = document.getElementById('duty');

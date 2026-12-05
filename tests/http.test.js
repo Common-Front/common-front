@@ -73,6 +73,39 @@ test('reviewer endpoints need a session and the CSRF header', async () => {
   assert.equal(noHeader.status, 403);
 });
 
+test('reviewer presence: count-only, needs a session, never exposed publicly', async () => {
+  // Gated like every other reviewer route.
+  assert.equal((await fetch(base + '/api/review/presence')).status, 401);
+
+  const login = await fetch(base + '/api/review/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'rev', password: 'a-long-test-password' }) });
+  const cookie = login.headers.get('set-cookie').split(';')[0];
+  const H = { Cookie: cookie, 'X-Common-Front': '1' };
+
+  // Signed in but off duty -> not counted.
+  let pres = await (await fetch(base + '/api/review/presence', { headers: H })).json();
+  assert.equal(pres.count, 0, 'off-duty reviewer is not counted');
+  assert.equal(pres.staffed, false);
+
+  // On duty -> counted, and surfaced on the queue payload.
+  await fetch(base + '/api/review/duty', { method: 'POST', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify({ on: true }) });
+  pres = await (await fetch(base + '/api/review/presence', { headers: H })).json();
+  assert.equal(pres.count, 1, 'on-duty, reachable reviewer is counted');
+  assert.equal(pres.staffed, true);
+  const q = await (await fetch(base + '/api/review/queue', { headers: H })).json();
+  assert.equal(q.onDutyCount, 1, 'queue carries the live count for the console header');
+
+  // The EXACT count must never leak to the public surface (only a boolean "staffed").
+  for (const pub of ['/api/pulse', '/api/alerts/staffing']) {
+    const j = await (await fetch(base + pub)).json();
+    const keys = JSON.stringify(j);
+    assert.ok(!/onDutyCount|"count"/.test(keys), `${pub} must not expose a reviewer count`);
+    if ('staffed' in j) assert.equal(typeof j.staffed, 'boolean', `${pub} staffed stays a boolean`);
+  }
+
+  // Leave the shared store as we found it for later tests.
+  await fetch(base + '/api/review/duty', { method: 'POST', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify({ on: false }) });
+});
+
 test('browser proof-of-work hash matches node sha256', async () => {
   const src = fs.readFileSync(new URL('../public/js/pow-worker.js', import.meta.url), 'utf8');
   const posted = [];

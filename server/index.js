@@ -60,6 +60,12 @@ export function createServer(store = openStore()) {
     if (COV.recordCoverage(store, on, now)) store.save();
     return on;
   };
+  // How many reviewers are on duty AND reachable right now. Console-only (an exact live count
+  // is never exposed publicly); derived in memory from existing state, never stored.
+  const staffedCount = () => {
+    const now = Date.now();
+    return Object.values(store.data.reviewers).filter((r) => r.onDuty && reachable(r, now)).length;
+  };
 
   const tileOrigin = TILE_URL ? new URL(TILE_URL.replace(/\{[a-z]\}/g, '0')).origin : '';
   // Federation: allow the client to reach peer nodes (reports + live stream) listed in our
@@ -471,6 +477,9 @@ export function createServer(store = openStore()) {
     send(res, 200, { ok: true }, { 'Set-Cookie': 'cf_rev=; Path=/api/review; Max-Age=0' });
   });
   on('GET', '/api/review/me', (req) => { const r = reviewer(req); return { username: r.username, role: r.role, onDuty: !!r.onDuty, twoFactor: !!r.totpSecret, recoveryCodesLeft: D.recoveryCodesLeft(r) }; });
+  // Live reviewer presence for the console header. GET → the auth path refreshes the caller's
+  // lastSeenAt (throttled), so an open console keeps its reviewer counted. Count only, no identities.
+  on('GET', '/api/review/presence', (req) => { reviewer(req); return { count: staffedCount(), staffed: staffed() }; });
   // The reviewer workflow bundle for the /console/ app. It lives outside the public static
   // tree and is served only to a signed-in reviewer — a 404 (not 401) to everyone else, so its
   // existence isn't confirmable and the reviewer workflow/endpoints are never public.
@@ -554,7 +563,7 @@ export function createServer(store = openStore()) {
         && !Object.values(store.data.alerts).some((a) => a.reportIds.includes(r.id)))
       .map((r) => r.id);
     const alerts = Object.values(store.data.alerts).filter((a) => Date.parse(a.expiresAt) > Date.now());
-    return { me: { username: me.username, role: me.role, onDuty: !!me.onDuty, twoFactor: !!me.totpSecret, recoveryCodesLeft: D.recoveryCodesLeft(me) }, staffed: staffed(), coverage: COV.coverageStats(store, Date.now()), reports, summaries, appeals, alerts, alertable };
+    return { me: { username: me.username, role: me.role, onDuty: !!me.onDuty, twoFactor: !!me.totpSecret, recoveryCodesLeft: D.recoveryCodesLeft(me) }, staffed: staffed(), onDutyCount: staffedCount(), coverage: COV.coverageStats(store, Date.now()), reports, summaries, appeals, alerts, alertable };
   });
   on('GET', '/api/review/reports/:id', (req, p) => {
     reviewer(req);
