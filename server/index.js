@@ -133,6 +133,53 @@ export function createServer(store = openStore()) {
     return r;
   }
 
+  // ---- shared public views + /api/v1 helpers (see docs/PUBLIC_API.md) --------------------------
+  const V1_CORS = { 'Access-Control-Allow-Origin': '*', 'Cross-Origin-Resource-Policy': 'cross-origin', Vary: 'Origin' };
+  const pulseView = () => {
+    const round = (n, floor) => (n < floor ? null : n < 10 ? n : Math.floor(n / 10) * 10);
+    const now = Date.now();
+    return {
+      staffed: staffed(),
+      watching: round(Object.keys(store.data.pushSubs).length, config.PULSE_MIN_WATCHING),
+      verified: round(Object.values(store.data.summaries).filter((x) => x.status === 'published' && Date.parse(x.publishAfter) <= now).length, config.PULSE_MIN_VERIFIED),
+    };
+  };
+  const transparencyView = () => ({
+    counters: store.data.counters,
+    open: {
+      reports: Object.values(store.data.reports).filter((r) => ['submitted', 'in_review', 'under_appeal'].includes(r.status)).length,
+      appeals: Object.values(store.data.appeals).filter((a) => a.status === 'open').length,
+      activeLegalHolds: Object.values(store.data.holds).filter((h) => h.confirmedBy).length,
+      resourceSuggestions: Object.values(store.data.resourceSubmissions).filter((s) => ['pending', 'verified'].includes(s.status)).length,
+    },
+    communityResources: Object.values(store.data.communityResources).filter((r) => r.status === 'published').length,
+    storedEvidenceFiles: Object.values(store.data.evidence).filter((e) => e.role === 'raw').length,
+    coverage: COV.publicCoverage(store),
+    recordActivity: R.recentCounts(store),
+    record: R.head(store),
+  });
+  // Allow-listed config only — never dumps config or process.env.
+  const policyView = () => ({
+    serviceArea: { bounds: config.SERVICE_AREA, name: config.SERVICE_AREA_NAME, jurisdictions: config.SERVICE_JURISDICTIONS },
+    alerts: { cellKm: '\u22484.9 \u00d7 4.9 km', windowMinutes: config.ALERT_WINDOW_MINUTES, minReports: config.ALERT_MIN_REPORTS, ttlMinutes: config.ALERT_TTL_MINUTES, maxReportAgeMinutes: config.ALERT_MAX_REPORT_AGE_MINUTES },
+    policy: { publishDelayHours: config.PUBLISH_DELAY_HOURS, reportCellKm: '\u22481.2 \u00d7 0.6 km', publicCellKm: '\u22484.9 \u00d7 4.9 km', timeRoundingMinutes: config.TIME_ROUNDING_MINUTES, publishImages: config.PUBLISH_IMAGES },
+    license: 'AGPL-3.0-or-later',
+  });
+  const summaryImage = (pp, res, extra = {}) => {
+    const s = store.data.summaries[pp.id];
+    if (!config.PUBLISH_IMAGES || !s || s.status !== 'published' || Date.parse(s.publishAfter) > Date.now()) throw new D.RuleError('Not found', 404);
+    const eid = s.images[Number(pp.n)];
+    const ev = eid && store.data.evidence[eid];
+    if (!ev || ev.role !== 'redacted') throw new D.RuleError('Not found', 404);
+    send(res, 200, decryptEvidence(store.readEvidence(eid), ev.wrappedKey), { 'Content-Type': ev.mime, 'Cache-Control': 'public, max-age=3600', ...extra });
+  };
+  const sendV1 = (req, res, body) => {
+    const payload = JSON.stringify(body);
+    const etag = '"' + crypto.createHash('sha1').update(payload).digest('hex').slice(0, 16) + '"';
+    const headers = { ...V1_CORS, 'Cache-Control': 'public, max-age=30', ETag: etag };
+    if (req.headers['if-none-match'] === etag) { res.writeHead(304, { ...securityHeaders, ...headers }); return res.end(); }
+    send(res, 200, body, headers);
+  };
   const routes = [];
   const on = (method, pattern, handler) => {
     const keys = [];
@@ -205,15 +252,7 @@ export function createServer(store = openStore()) {
   on('GET', '/api/alerts/staffing', () => ({ staffed: staffed() }));
   // Home-page numbers. Rounded down to the nearest 10 once past 10, so the count doesn't
   // tick up the moment one particular person subscribes.
-  on('GET', '/api/pulse', () => {
-    const round = (n, floor) => (n < floor ? null : n < 10 ? n : Math.floor(n / 10) * 10);
-    const now = Date.now();
-    return {
-      staffed: staffed(),
-      watching: round(Object.keys(store.data.pushSubs).length, config.PULSE_MIN_WATCHING),
-      verified: round(Object.values(store.data.summaries).filter((x) => x.status === 'published' && Date.parse(x.publishAfter) <= now).length, config.PULSE_MIN_VERIFIED),
-    };
-  });
+  on('GET', '/api/pulse', () => pulseView());
   on('GET', '/api/alerts/stream', (req, p, res) => { A.openStream(req, res, store, securityHeaders); });
   on('POST', '/api/push/subscribe', async (req) => {
     limit(req, 'push');
@@ -290,14 +329,7 @@ export function createServer(store = openStore()) {
     if (!s) throw new D.RuleError('Not found', 404);
     return s;
   });
-  on('GET', '/api/summaries/:id/image/:n', (req, p, res) => {
-    const s = store.data.summaries[p.id];
-    if (!config.PUBLISH_IMAGES || !s || s.status !== 'published' || Date.parse(s.publishAfter) > Date.now()) throw new D.RuleError('Not found', 404);
-    const eid = s.images[Number(p.n)];
-    const ev = eid && store.data.evidence[eid];
-    if (!ev || ev.role !== 'redacted') throw new D.RuleError('Not found', 404);
-    send(res, 200, decryptEvidence(store.readEvidence(eid), ev.wrappedKey), { 'Content-Type': ev.mime, 'Cache-Control': 'public, max-age=3600' });
-  });
+  on('GET', '/api/summaries/:id/image/:n', (req, p, res) => summaryImage(p, res));
   on('POST', '/api/summaries/:id/dispute', async (req, p) => {
     limit(req, 'dispute');
     const b = await json(req);
@@ -337,20 +369,7 @@ export function createServer(store = openStore()) {
   });
 
   on('GET', '/api/stats', () => D.stats(store));
-  on('GET', '/api/transparency', () => ({
-    counters: store.data.counters,
-    open: {
-      reports: Object.values(store.data.reports).filter((r) => ['submitted', 'in_review', 'under_appeal'].includes(r.status)).length,
-      appeals: Object.values(store.data.appeals).filter((a) => a.status === 'open').length,
-      activeLegalHolds: Object.values(store.data.holds).filter((h) => h.confirmedBy).length,
-      resourceSuggestions: Object.values(store.data.resourceSubmissions).filter((s) => ['pending', 'verified'].includes(s.status)).length,
-    },
-    communityResources: Object.values(store.data.communityResources).filter((r) => r.status === 'published').length,
-    storedEvidenceFiles: Object.values(store.data.evidence).filter((e) => e.role === 'raw').length,
-    coverage: COV.publicCoverage(store),
-    recordActivity: R.recentCounts(store),
-    record: R.head(store),
-  }));
+  on('GET', '/api/transparency', () => transparencyView());
 
   // Verifiable public record (all public, no auth). See docs/VERIFIABLE_RECORD.md.
   on('GET', '/api/record/log', (req) => R.log(store, { from: Number(new URL(req.url, 'http://x').searchParams.get('from')) || 1 }));
@@ -360,6 +379,25 @@ export function createServer(store = openStore()) {
   // Federation (phase 2): read-only mirror of peer records + status. See docs/FEDERATION.md.
   on('GET', '/api/federation', () => M.federationStatus(store));
   on('GET', '/api/federation/:id/log', (req, p) => M.mirroredLog(store, p.id, Number(new URL(req.url, 'http://x').searchParams.get('from')) || 1));
+
+  // ------------------------------------------------------------------ public API v1 (read-only)
+  // Thin, versioned aliases over the public* projections. Same coarsening, delay and redaction as
+  // the app; nothing new exposed. CORS + caching + rate limit added by the dispatcher. See docs/PUBLIC_API.md.
+  on('GET', '/api/v1/alerts/active', () => A.activeAlerts(store));
+  on('GET', '/api/v1/alerts/staffing', () => ({ staffed: staffed() }));
+  on('GET', '/api/v1/pulse', () => pulseView());
+  on('GET', '/api/v1/summaries', () => D.visibleSummaries(store));
+  on('GET', '/api/v1/summaries/:id', (req, p) => { const s = D.visibleSummaries(store).find((x) => x.id === p.id); if (!s) throw new D.RuleError('Not found', 404); return s; });
+  on('GET', '/api/v1/summaries/:id/image/:n', (req, p, res) => summaryImage(p, res, V1_CORS));
+  on('GET', '/api/v1/resources/community', () => RS.communityDirectory(store));
+  on('GET', '/api/v1/stats', () => D.stats(store));
+  on('GET', '/api/v1/transparency', () => transparencyView());
+  on('GET', '/api/v1/record/head', () => R.head(store));
+  on('GET', '/api/v1/record/log', (req) => R.log(store, { from: Number(new URL(req.url, 'http://x').searchParams.get('from')) || 1 }));
+  on('GET', '/api/v1/record/key', () => R.keys(store));
+  on('GET', '/api/v1/federation', () => M.federationStatus(store));
+  on('GET', '/api/v1/federation/:id/log', (req, p) => M.mirroredLog(store, p.id, Number(new URL(req.url, 'http://x').searchParams.get('from')) || 1));
+  on('GET', '/api/v1/policy', () => policyView());
 
   // ------------------------------------------------------------------ reviewer API
   on('POST', '/api/review/login', async (req, p, res) => {
@@ -697,7 +735,11 @@ export function createServer(store = openStore()) {
         res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Receipt, X-Consent-Basis, X-Has-Audio, X-Metadata-Stripped');
         res.setHeader('Access-Control-Max-Age', '600');
       }
-      if (req.method === 'OPTIONS') { res.writeHead(allowed ? 204 : 403); return res.end(); }
+      if (url.pathname.startsWith('/api/v1/')) { res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Vary', 'Origin'); }
+      if (req.method === 'OPTIONS') {
+        if (url.pathname.startsWith('/api/v1/')) { res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Max-Age': '600', Vary: 'Origin' }); return res.end(); }
+        res.writeHead(allowed ? 204 : 403); return res.end();
+      }
     }
     if (!url.pathname.startsWith('/api/')) {
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'Method not allowed' });
@@ -709,8 +751,12 @@ export function createServer(store = openStore()) {
       if (!m) continue;
       const params = Object.fromEntries(rt.keys.map((k, i) => [k, m[i + 1]]));
       try {
+        if (url.pathname.startsWith('/api/v1/')) limit(req, 'v1');
         const out = await rt.handler(req, params, res);
-        if (out !== undefined && !res.headersSent) send(res, 200, out);
+        if (out !== undefined && !res.headersSent) {
+          if (url.pathname.startsWith('/api/v1/')) sendV1(req, res, out);
+          else send(res, 200, out);
+        }
       } catch (e) {
         if (e instanceof D.RuleError) return send(res, e.status, { error: e.message });
         console.error('[common-front] internal error:', e.message); // never log request bodies

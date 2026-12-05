@@ -152,7 +152,7 @@ export const config = {
   REQUIRE_TOTP: process.env.REQUIRE_TOTP ? process.env.REQUIRE_TOTP === '1' : process.env.NODE_ENV === 'production',
   // Per-connection limits (memory only, keyed by the daily-rotating source key).
   LIMITS: {
-    pow: [120, 3600e3], status: [120, 3600e3], push: [30, 3600e3], dispute: [5, 86400e3], evidence: [20, 3600e3], volunteer: [3, 86400e3],
+    pow: [120, 3600e3], status: [120, 3600e3], push: [30, 3600e3], dispute: [5, 86400e3], evidence: [20, 3600e3], volunteer: [3, 86400e3], v1: [3600, 3600e3], // public read API: generous per-connection cap, throttles bulk scraping
     login: [10, 600e3], // per-connection cap on sign-in attempts, independent of the per-username lockout
     resource: [6, 86400e3], // community resource suggestions + dispute reports, per connection per day
   },
