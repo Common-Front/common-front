@@ -177,6 +177,15 @@ thoroughness is not.
 (Added after the Trust value card grew to ~48 words against ~27 for Solidarity and Safety, and
 had to be cut back to match — an imbalance that undercut the very trust the card is about.)
 
+### Always write the full URL: https://commonfront.app
+
+`.app` addresses only load over a secure connection, and many places (social posts, print,
+messaging apps, some browsers) won't turn a bare `commonfront.app` into a working link. So the
+web address is always written with its protocol: **https://commonfront.app**, never
+`commonfront.app` or `www.commonfront.app`. This applies in every language and on every surface:
+in-app copy, docs, social graphics, captions, posters and stickers. Email addresses
+(`volunteer@commonfront.app`) are unaffected.
+
 ### Other
 
 - Sentence case for everything except proper nouns and the wordmark. No ALL-CAPS labels in body copy.

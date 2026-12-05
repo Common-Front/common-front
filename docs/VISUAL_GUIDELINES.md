@@ -124,7 +124,7 @@ reintroduce the retired C-F-check monogram anywhere.
   it's *for* in one glance.
 - **Name the threat plainly.** ICE, raids, patrols — say it. Don't dance around it with "them" or
   "when they show up."
-- **commonfront.app is the memorable asset.** Put the URL on everything, prominent — a lamppost
+- **https://commonfront.app is the memorable asset.** Put the full URL, with `https://`, on everything, prominent — a lamppost
   glance should turn into a visit. A QR is a bonus, not the organizing principle; most people won't scan.
 - **Nothing decorative may cut or crowd the text.** No ring, rule, ghost or graphic running through a
   word. Legibility wins every tie.
