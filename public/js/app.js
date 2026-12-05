@@ -61,8 +61,17 @@ async function boot() {
   const toHex = (r, g, b) => '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
   const mix = (a, b, f) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16); const ch = (s) => [(A >> s) & 255, (B >> s) & 255]; const [ar, br] = ch(16), [ag, bg] = ch(8), [ab, bb] = ch(0); return toHex(ar + (br - ar) * f, ag + (bg - ag) * f, ab + (bb - ab) * f); };
   const paperNow = () => { try { return matchMedia('(prefers-color-scheme: dark)').matches ? '#0e1430' : '#ffffff'; } catch { return '#ffffff'; } };
-  const accentText = (hex) => { const paper = paperNow(), toward = inkOn(paper); let c = hex; for (let i = 0; i < 12 && crOf(c, paper) < 4.5; i++) c = mix(c, toward, 0.12); return c; };
-  const hardenFill = (c) => { for (let i = 0; i < 12; i++) { const ink = inkOn(c); if (crOf(c, ink) >= 4.5) break; c = mix(c, ink === '#ffffff' ? '#000000' : '#ffffff', 0.08); } return c; };
+  const accentText = (hex) => { const paper = paperNow(), toward = inkOn(paper); let c = hex; for (let i = 0; i < 16 && crWorst(c, paper) < 4.5; i++) c = mix(c, toward, 0.10); return c; };
+  // Colour-vision-deficiency-robust ink. Reds look dim to protanopes but bright to deuteranopes,
+  // so no single ink on a pure red satisfies both; we size the FILL so text clears AA under the
+  // worst of normal, protanope (M-cone) and deuteranope (L-cone) luminance — and keep the fill as
+  // close to the true flag colour as that allows. White (max luminance for every observer) is the
+  // safe default for saturated colours; genuine pastels keep dark ink.
+  const linCh = (hex) => { const n = parseInt(hex.slice(1), 16), ch = (sh) => { const v = ((n >> sh) & 255) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return [ch(16), ch(8), ch(0)]; };
+  const coneCr = (a, b, kr, kg, kb) => { const Y = (h) => { const c = linCh(h); return kr * c[0] + kg * c[1] + kb * c[2]; }; const x = Y(a), y = Y(b), hi = Math.max(x, y), lo = Math.min(x, y); return (hi + 0.05) / (lo + 0.05); };
+  const crWorst = (a, b) => Math.min(crOf(a, b), coneCr(a, b, 0.15537, 0.75789, 0.08670), coneCr(a, b, 0.31399, 0.63951, 0.04650));
+  const rgbDist = (a, b) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16); return Math.hypot(((A >> 16) & 255) - ((B >> 16) & 255), ((A >> 8) & 255) - ((B >> 8) & 255), (A & 255) - (B & 255)); };
+  const robustInk = (c) => { const W = '#ffffff', D = '#15171c'; let fw = c; for (let i = 0; i < 24 && crWorst(fw, W) < 4.5; i++) fw = mix(fw, '#000000', 0.06); let fd = c; for (let i = 0; i < 24 && crWorst(fd, D) < 4.5; i++) fd = mix(fd, '#ffffff', 0.06); const okW = crWorst(fw, W) >= 4.5, okD = crWorst(fd, D) >= 4.5; if (okW && !okD) return { fill: fw, ink: W }; if (okD && !okW) return { fill: fd, ink: D }; return rgbDist(c, fw) <= rgbDist(c, fd) ? { fill: fw, ink: W } : { fill: fd, ink: D }; };
   const THEME_VARS = ['--cf-stripe', '--action', '--action-ink', '--live', '--live-ink', '--misreg', '--accent-text'];
   const applyTheme = (code) => {
     const el = document.documentElement, s = el.style, cols = code && themeColors(code);
@@ -71,11 +80,11 @@ async function boot() {
     const step = 100 / cols.length;
     const stripe = 'linear-gradient(90deg,' + cols.map((c, i) => `${c} ${(i * step).toFixed(2)}% ${((i + 1) * step).toFixed(2)}%`).join(',') + ')';
     const strong = cols.filter((c) => relLum(c) < 0.8);
-    let accent = strong[0] || cols[0], live = strong[1] || strong[0] || cols[0];
-    accent = hardenFill(accent); live = hardenFill(live);
+    const accent = strong[0] || cols[0], live = strong[1] || strong[0] || cols[0];
+    const A = robustInk(accent), L = robustInk(live);
     s.setProperty('--cf-stripe', stripe);
-    s.setProperty('--action', accent); s.setProperty('--action-ink', inkOn(accent));
-    s.setProperty('--live', live); s.setProperty('--live-ink', inkOn(live));
+    s.setProperty('--action', A.fill); s.setProperty('--action-ink', A.ink);
+    s.setProperty('--live', L.fill); s.setProperty('--live-ink', L.ink);
     s.setProperty('--misreg', strong[1] || accent); s.setProperty('--accent-text', accentText(accent));
   };
   applyTheme(curTheme());

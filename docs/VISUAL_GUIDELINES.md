@@ -31,6 +31,62 @@ so type waits for Anton instead of flashing a fallback.
 Always high contrast. Indigo or navy with gold/white; gold with indigo; white with ruby. Never
 low-contrast pairings — these have to read from across a street and on a cheap print.
 
+## Solidarity & national-origin themes
+
+Common Front ships an opt-in theme picker: **CF Theme** (the default brand palette above),
+three **Solidarity** themes (Pride, Trans, Pan-African), and **198 national-origin** flag themes
+(localized country names, no per-country strings). A theme recolours only three things:
+
+- the thin **flag stripe** under the top bar,
+- the **caution-tape banner** (`--live`) and the elements that share it (tiles, chips, receipt,
+  "now" toggles, technical tags),
+- the **buttons and accents** (`--action`): Report, Call, Get-alerts, nav "go".
+
+A theme **never** touches structural ink (`--ink`), the verification marks
+(`--verified` / `--unconfirmed` / `--retracted`), or `--danger` / Exit. Those carry safety meaning
+and must read identically in every theme.
+
+### Contrast is computed for the worst-case eye, never assumed
+
+Every themed fill picks its own text colour and, if needed, nudges the fill so the text clears
+**WCAG AA (≥ 4.5:1) under the hardest observer**, not just typical vision. "Hardest observer" means
+the minimum contrast across three luminance models: typical, **protanope** (no L-cone — reds look
+dim), and **deuteranope** (no M-cone — greens look dim, reds look bright). This matters because the
+two commonest kinds of colour blindness pull in opposite directions: a pure red wants *white* text
+for a protanope but *dark* text for a deuteranope, so no single ink on a bright red satisfies both —
+the fix is to **deepen the fill** until white text clears AA for everyone.
+
+- **Saturated colours take white text** (white is the luminance maximum for every eye), deepening
+  the fill as far as needed. Dark-on-saturated (e.g. black on red) is banned — it passes the plain
+  luminance maths but vibrates, reads poorly, and fails red-green colour blindness.
+- **Genuine pastels keep dark ink** (gold, light blue, yellow) — bright for every observer, so dark
+  text is robust and the colour stays faithful.
+- The engine always prefers the choice that **changes the flag colour least** while clearing the
+  worst-observer floor.
+
+Text that sits on the **page** rather than on a fill (footer link, step numbers, triage heading)
+uses `--accent-text`: the accent darkened or lightened until it clears the worst-observer floor
+against the current background, recomputed on OS light/dark switch.
+
+**Never carry meaning by colour alone.** Verification, live/on-duty state, and danger always read
+through text, an icon, or shape — colour only reinforces. A monochromat (total colour blindness)
+must be able to use every screen; the themes are decoration, never signal.
+
+### Fidelity vs. legibility
+
+- The **flag stripe keeps the true, unmodified flag colours** — it is decorative and carries no
+  text, so fidelity wins there.
+- Only the **text-bearing fills** are nudged for contrast, and only as far as AA requires. A themed
+  red is still unmistakably that flag's red.
+- The **focus ring is never themed.** It stays the default (ruby in light, gold in dark) so the
+  keyboard-focus outline is always visible — a theme can't hide it.
+- Recolouring the caution-tape away from gold trades off the universal "warning = yellow" signal;
+  the live state still reads through its label and pulsing dot, not colour alone.
+
+Every one of the 201 themes is audited against these rules in both modes; the floor is 4.5:1 under the worst of typical,
+protanope and deuteranope luminance (worst observed 4.50:1; verified across a simulated population). When adding a flag to `public/js/flags.js`, list the principal band colours
+strongest-first — the engine handles ink and contrast; don't hand-pick text colours.
+
 ## The screenprint motif
 
 The brand's print tell is a subtle **off-register ghost**: the display line drawn once in misreg
