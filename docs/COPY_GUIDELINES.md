@@ -92,6 +92,29 @@ Jargon that makes someone feel they need expertise to stay safe is a safety fail
 - **Even inside the technical view, lead plain.** Each technical item opens with a short bold
   plain-language summary, then the detail (how the privacy Technical list already reads).
 
+## Say exactly what you mean (highest priority)
+
+Many readers speak English as a second language, read a machine translation, or are scared and
+skimming. A line that makes them guess can frighten them or send them the wrong way. So:
+
+- **Name the specific thing.** Say which part, which person, which risk. "Your phone battery runs
+  out," not "your phone could die." "A legal-aid phone number," not "a number."
+- **No idioms or figurative verbs.** A phone does not "die," a plan does not "fall through." Use
+  the literal words a translator would render correctly.
+- **Give the reason after the action, plainly.** Action first, then why, linked with "so" or
+  "then": "Write a legal-aid phone number on your arm. Then you still have it if your phone
+  battery runs out."
+- **Calm, not alarming.** Describe what might happen without making it sound likely or violent.
+  "If you lose your phone," not "your phone could be taken." Name the harm when the harm is the
+  point (see Voice); don't add fear where a practical reason is enough.
+- **One idea per sentence, everyday words.** Short sentences, common verbs, no stacked clauses.
+- **Check it the slow way.** Before shipping, read each line as a nervous reader with basic
+  English would. If a word could mean two things, replace it.
+
+Example. Before: "Write a legal-aid number on your arm in pen. Your phone could be taken or die."
+After: "Before you go, write a legal-aid phone number on your arm with a pen. Then you still have
+the number if your phone battery runs out or you lose your phone."
+
 ## Voice
 
 - **Plain and calm.** Short words, short sentences. No hype, no jargon, no fear-mongering.
