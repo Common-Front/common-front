@@ -47,8 +47,16 @@ async function boot() {
   // for contrast so banner/button text stays legible on any flag colour.
   const IDENTITY = {
     rainbow: ['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#750787'],
+    progress: ['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#750787', '#000000', '#613915', '#74d7ee', '#ffafc8', '#ffffff'],
     trans: ['#5bcefa', '#f5a9b8', '#ffffff', '#f5a9b8', '#5bcefa'],
+    nonbinary: ['#fcf434', '#9c59d1', '#2c2c2c', '#ffffff'],
+    bi: ['#d60270', '#9b4f96', '#0038a8'],
+    lesbian: ['#d52d00', '#ff9a56', '#ffffff', '#d362a4', '#a30262'],
+    pan: ['#ff218c', '#ffd800', '#21b1ff'],
+    ace: ['#000000', '#a3a3a3', '#800080', '#ffffff'],
+    intersex: ['#ffd800', '#7902aa'],
     panafrican: ['#e31b23', '#000000', '#007a3d'],
+    disability: ['#595959', '#cf7280', '#eede77', '#e5e5e5', '#7bc2e0', '#3bab6f'],
   };
   const themeColors = (code) => IDENTITY[code] || FLAGS[code] || null;
   const curTheme = () => { try { return localStorage.getItem('cf-theme') || ''; } catch { return ''; } };
@@ -97,11 +105,11 @@ async function boot() {
   const countryOpts = Object.keys(FLAGS).map((c) => [c, countryName(c)]).sort((a, b) => a[1].localeCompare(b[1], lang()));
   document.querySelectorAll('[data-theme-sel]').forEach((sel) => {
     const opt = ([v, lbl]) => `<option value="${esc(v)}" ${v === curTheme() ? 'selected' : ''}>${esc(lbl)}</option>`;
-    const idOpts = [['rainbow', t('theme.rainbow')], ['trans', t('theme.trans')], ['panafrican', t('theme.panafrican')]];
+    const idOpts = [['rainbow', t('theme.rainbow')], ['progress', t('theme.progress')], ['trans', t('theme.trans')], ['nonbinary', t('theme.nonbinary')], ['bi', t('theme.bi')], ['lesbian', t('theme.lesbian')], ['pan', t('theme.pan')], ['ace', t('theme.ace')], ['intersex', t('theme.intersex')], ['panafrican', t('theme.panafrican')], ['disability', t('theme.disability')]];
     sel.setAttribute('aria-label', tt('theme.label'));
     sel.innerHTML = opt(['', t('theme.off')])
-      + `<optgroup label="${esc(tt('theme.group.solidarity'))}">${idOpts.map(opt).join('')}</optgroup>`
-      + `<optgroup label="${esc(tt('theme.group.national'))}">${countryOpts.map(opt).join('')}</optgroup>`;
+      + `<optgroup label="${esc(tt('theme.group.national'))}">${countryOpts.map(opt).join('')}</optgroup>`
+      + `<optgroup label="${esc(tt('theme.group.solidarity'))}">${idOpts.map(opt).join('')}</optgroup>`;
     sel.onchange = () => { const v = sel.value; try { if (v) localStorage.setItem('cf-theme', v); else localStorage.removeItem('cf-theme'); } catch {} applyTheme(v); document.querySelectorAll('[data-theme-sel]').forEach((x) => { x.value = v; }); };
   });
   document.getElementById('source-link').href = META.sourceUrl;
@@ -1032,7 +1040,18 @@ async function viewRecord(pane) {
     const shown = items.filter((s) => (!k || s.subject.kind === k) && (!c || s.category === c) && (!cellFilter || s.cell === cellFilter));
     document.getElementById('list').innerHTML = (cellFilter ? `<p class="muted small">${t('rec.filtered')}</p>` : '')
       + (shown.length ? shown.map(summaryCard).join('') : `<p class="muted">${t('rec.none')}</p>`);
-    map.setLayers([{ legend: tt('legend.record'), color: '--live', stroke: '--ink', fill: 0.9, items: shown.filter((s) => s.status === 'published').map((s) => ({ cell: s.cell, label: s.areaLabel })) }]);
+    // Historical density: shade each coarse cell by how many verified incidents fall in it
+    // (never points, never finer than the public ~4.9 km cell). Darker = more reports.
+    const pub = shown.filter((s) => s.status === 'published');
+    const counts = new Map();
+    for (const s of pub) counts.set(s.cell, (counts.get(s.cell) || 0) + 1);
+    const maxN = Math.max(1, ...counts.values());
+    const cellLabel = new Map(pub.map((s) => [s.cell, s.areaLabel]));
+    const heat = [...counts.entries()].map(([cell, n]) => ({
+      cell, fill: 0.25 + 0.6 * ((n - 1) / Math.max(1, maxN - 1)),
+      label: n > 1 ? `${cellLabel.get(cell)} · ${n}` : cellLabel.get(cell),
+    }));
+    map.setLayers([{ legend: tt('legend.density'), color: '--live', stroke: '--ink', items: heat }]);
     if (refit) map.fitCells(shown.map((s) => s.cell));
   };
   const val = (id) => document.getElementById(id).value;

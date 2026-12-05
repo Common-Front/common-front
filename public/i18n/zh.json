@@ -60,6 +60,7 @@
  "legend.verified": "已核实",
  "legend.reported": "举报区域",
  "legend.record": "已核实事件区域",
+ "legend.density": "事件密度",
  "notif.title": "Common Front 警报",
  "notif.body": "{status}：{subject} — {category}，靠近 {area}",
  "a.people": "人数",
@@ -700,6 +701,14 @@
  "theme.rainbow": "骄傲",
  "theme.trans": "跨性别",
  "theme.panafrican": "泛非",
+ "theme.progress": "进步骄傲",
+ "theme.nonbinary": "非二元",
+ "theme.bi": "双性恋",
+ "theme.lesbian": "女同性恋",
+ "theme.pan": "泛性恋",
+ "theme.ace": "无性恋",
+ "theme.intersex": "间性",
+ "theme.disability": "残障骄傲",
  "theme.group.solidarity": "团结",
  "theme.group.national": "按国家"
 }

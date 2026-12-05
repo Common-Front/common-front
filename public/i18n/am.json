@@ -60,6 +60,7 @@
  "legend.verified": "የተረጋገጠ",
  "legend.reported": "የተዘገበ አካባቢ",
  "legend.record": "የተረጋገጠ ክስተት አካባቢ",
+ "legend.density": "የክስተት ጥግግት",
  "notif.title": "የCommon Front ማስጠንቀቂያ",
  "notif.body": "{status}፦ {subject} — {category}፣ በ{area} አቅራቢያ",
  "a.people": "ሰዎች",
@@ -700,6 +701,14 @@
  "theme.rainbow": "ኩራት",
  "theme.trans": "ትራንስ",
  "theme.panafrican": "አፍሪካዊ አንድነት",
+ "theme.progress": "የእድገት ኩራት",
+ "theme.nonbinary": "ኖንባይነሪ",
+ "theme.bi": "ባይሴክሹዋል",
+ "theme.lesbian": "ሌዝቢያን",
+ "theme.pan": "ፓንሴክሹዋል",
+ "theme.ace": "ኤሴክሹዋል",
+ "theme.intersex": "ኢንተርሴክስ",
+ "theme.disability": "የአካል ጉዳተኝነት ኩራት",
  "theme.group.solidarity": "አንድነት",
  "theme.group.national": "በአገር"
 }

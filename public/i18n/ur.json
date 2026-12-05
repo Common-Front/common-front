@@ -60,6 +60,7 @@
  "legend.verified": "تصدیق شدہ",
  "legend.reported": "رپورٹ شدہ علاقہ",
  "legend.record": "تصدیق شدہ واقعے کا علاقہ",
+ "legend.density": "واقعات کی کثافت",
  "notif.title": "Common Front انتباہ",
  "notif.body": "{status}: {subject} — {category}، {area} کے قریب",
  "a.people": "افراد",
@@ -700,6 +701,14 @@
  "theme.rainbow": "پرائیڈ",
  "theme.trans": "ٹرانس",
  "theme.panafrican": "پین افریقن",
+ "theme.progress": "پروگریس پرائیڈ",
+ "theme.nonbinary": "نان بائنری",
+ "theme.bi": "بائی سیکشوئل",
+ "theme.lesbian": "لیزبیئن",
+ "theme.pan": "پین سیکشوئل",
+ "theme.ace": "اے سیکشوئل",
+ "theme.intersex": "انٹرسیکس",
+ "theme.disability": "معذوری پرائیڈ",
  "theme.group.solidarity": "یکجہتی",
  "theme.group.national": "ملک کے لحاظ سے"
 }

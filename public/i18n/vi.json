@@ -60,6 +60,7 @@
  "legend.verified": "Đã xác minh",
  "legend.reported": "Khu vực được báo cáo",
  "legend.record": "Khu vực sự việc đã xác minh",
+ "legend.density": "Mật độ sự cố",
  "notif.title": "Cảnh báo Common Front",
  "notif.body": "{status}: {subject} — {category} gần {area}",
  "a.people": "Số người",
@@ -700,6 +701,14 @@
  "theme.rainbow": "Tự hào",
  "theme.trans": "Chuyển giới",
  "theme.panafrican": "Liên Phi",
+ "theme.progress": "Tự hào Tiến bộ",
+ "theme.nonbinary": "Phi nhị giới",
+ "theme.bi": "Song tính",
+ "theme.lesbian": "Đồng tính nữ",
+ "theme.pan": "Toàn tính",
+ "theme.ace": "Vô tính",
+ "theme.intersex": "Liên giới tính",
+ "theme.disability": "Tự hào Người khuyết tật",
  "theme.group.solidarity": "Đoàn kết",
  "theme.group.national": "Theo quốc gia"
 }

@@ -60,6 +60,7 @@
  "legend.verified": "검증됨",
  "legend.reported": "신고 지역",
  "legend.record": "검증된 사건 지역",
+ "legend.density": "사건 밀도",
  "notif.title": "Common Front 알림",
  "notif.body": "{status}: {subject} — {category}, {area} 근처",
  "a.people": "인원",
@@ -700,6 +701,14 @@
  "theme.rainbow": "프라이드",
  "theme.trans": "트랜스",
  "theme.panafrican": "범아프리카",
+ "theme.progress": "프로그레스 프라이드",
+ "theme.nonbinary": "논바이너리",
+ "theme.bi": "양성애",
+ "theme.lesbian": "레즈비언",
+ "theme.pan": "범성애",
+ "theme.ace": "무성애",
+ "theme.intersex": "인터섹스",
+ "theme.disability": "장애 프라이드",
  "theme.group.solidarity": "연대",
  "theme.group.national": "국가별"
 }

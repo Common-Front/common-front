@@ -101,7 +101,7 @@ export function createMap(container, { tileUrl = '', home = null } = {}) {
         const x1 = lon2x(b.west, st.z) - cx, x2 = lon2x(b.east, st.z) - cx;
         const y1 = lat2y(b.north, st.z) - cy, y2 = lat2y(b.south, st.z) - cy;
         const color = css(item.color || layer.color);
-        ctx.globalAlpha = layer.fill ?? 0.35; ctx.fillStyle = color; ctx.fillRect(x1, y1, Math.max(3, x2 - x1), Math.max(3, y2 - y1));
+        ctx.globalAlpha = item.fill ?? layer.fill ?? 0.35; ctx.fillStyle = color; ctx.fillRect(x1, y1, Math.max(3, x2 - x1), Math.max(3, y2 - y1));
         ctx.globalAlpha = 1; ctx.strokeStyle = layer.stroke ? css(layer.stroke) : color; ctx.lineWidth = layer.dashed ? 1.5 : 2;
         ctx.setLineDash(layer.dashed ? [5, 4] : []); ctx.strokeRect(x1, y1, Math.max(3, x2 - x1), Math.max(3, y2 - y1)); ctx.setLineDash([]);
         if (item.label && x2 - x1 > 30) {

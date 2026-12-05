@@ -60,6 +60,7 @@
  "legend.verified": "Beripikado",
  "legend.reported": "Iniulat na lugar",
  "legend.record": "Lugar ng beripikadong insidente",
+ "legend.density": "Densidad ng insidente",
  "notif.title": "Alerto ng Common Front",
  "notif.body": "{status}: {subject} — {category} malapit sa {area}",
  "a.people": "Bilang ng tao",
@@ -700,6 +701,14 @@
  "theme.rainbow": "Pride",
  "theme.trans": "Trans",
  "theme.panafrican": "Pan-African",
+ "theme.progress": "Progress Pride",
+ "theme.nonbinary": "Nonbinary",
+ "theme.bi": "Bisexual",
+ "theme.lesbian": "Lesbian",
+ "theme.pan": "Pansexual",
+ "theme.ace": "Asexual",
+ "theme.intersex": "Intersex",
+ "theme.disability": "Disability Pride",
  "theme.group.solidarity": "Pagkakaisa",
  "theme.group.national": "Ayon sa bansa"
 }

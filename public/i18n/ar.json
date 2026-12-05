@@ -60,6 +60,7 @@
  "legend.verified": "مُتحقَّق منه",
  "legend.reported": "منطقة مُبلَّغ عنها",
  "legend.record": "منطقة حادثة مُتحقَّق منها",
+ "legend.density": "كثافة الحوادث",
  "notif.title": "تنبيه من Common Front",
  "notif.body": "{status}: {subject} — {category} قرب {area}",
  "a.people": "عدد الأشخاص",
@@ -700,6 +701,14 @@
  "theme.rainbow": "الفخر",
  "theme.trans": "المتحوّلون",
  "theme.panafrican": "الوحدة الأفريقية",
+ "theme.progress": "فخر التقدّم",
+ "theme.nonbinary": "غير ثنائي",
+ "theme.bi": "ثنائي الميل",
+ "theme.lesbian": "مثلية",
+ "theme.pan": "بان-جنسي",
+ "theme.ace": "لا جنسي",
+ "theme.intersex": "بيني الجنس",
+ "theme.disability": "فخر ذوي الإعاقة",
  "theme.group.solidarity": "التضامن",
  "theme.group.national": "حسب البلد"
 }

@@ -122,6 +122,7 @@
  "legend.verified": "Verificado",
  "legend.reported": "Zona reportada",
  "legend.record": "Zona de incidente verificado",
+ "legend.density": "Densidad de incidentes",
  "notif.title": "Alerta de Common Front",
  "notif.body": "{status}: {subject} — {category} cerca de {area}",
  "a.people": "Personas",
@@ -700,6 +701,14 @@
  "theme.rainbow": "Orgullo",
  "theme.trans": "Trans",
  "theme.panafrican": "Panafricano",
+ "theme.progress": "Orgullo progresista",
+ "theme.nonbinary": "No binario",
+ "theme.bi": "Bisexual",
+ "theme.lesbian": "Lésbico",
+ "theme.pan": "Pansexual",
+ "theme.ace": "Asexual",
+ "theme.intersex": "Intersexual",
+ "theme.disability": "Orgullo de la discapacidad",
  "theme.group.solidarity": "Solidaridad",
  "theme.group.national": "Por país"
 }

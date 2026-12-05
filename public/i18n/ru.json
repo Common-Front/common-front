@@ -60,6 +60,7 @@
  "legend.verified": "Проверено",
  "legend.reported": "Указанный район",
  "legend.record": "Район проверенного происшествия",
+ "legend.density": "Плотность инцидентов",
  "notif.title": "Оповещение Common Front",
  "notif.body": "{status}: {subject} — {category}, рядом с «{area}»",
  "a.people": "Человек",
@@ -700,6 +701,14 @@
  "theme.rainbow": "Прайд",
  "theme.trans": "Транс",
  "theme.panafrican": "Панафриканская",
+ "theme.progress": "Прогресс-прайд",
+ "theme.nonbinary": "Небинарные",
+ "theme.bi": "Бисексуальные",
+ "theme.lesbian": "Лесбийские",
+ "theme.pan": "Пансексуальные",
+ "theme.ace": "Асексуальные",
+ "theme.intersex": "Интерсекс",
+ "theme.disability": "Прайд людей с инвалидностью",
  "theme.group.solidarity": "Солидарность",
  "theme.group.national": "По странам"
 }
