@@ -34,7 +34,7 @@ low-contrast pairings — these have to read from across a street and on a cheap
 ## Solidarity & national-origin themes
 
 Common Front ships an opt-in theme picker: **CF Theme** (the default brand palette above),
-three **Solidarity** themes (Pride, Trans, Pan-African), and **198 national-origin** flag themes
+three **Solidarity** themes (Pride, Trans, Pan-African; Pride is the 2018 Progress Pride flag, the only Pride flag we use), and **198 national-origin** flag themes
 (localized country names, no per-country strings). A theme recolours only three things:
 
 - the thin **flag stripe** under the top bar,
