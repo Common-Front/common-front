@@ -72,10 +72,12 @@ async function boot() {
   const crWorst = (a, b) => Math.min(crOf(a, b), coneCr(a, b, 0.15537, 0.75789, 0.08670), coneCr(a, b, 0.31399, 0.63951, 0.04650));
   const rgbDist = (a, b) => { const A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16); return Math.hypot(((A >> 16) & 255) - ((B >> 16) & 255), ((A >> 8) & 255) - ((B >> 8) & 255), (A & 255) - (B & 255)); };
   const robustInk = (c) => { const W = '#ffffff', D = '#15171c'; let fw = c; for (let i = 0; i < 24 && crWorst(fw, W) < 4.5; i++) fw = mix(fw, '#000000', 0.06); let fd = c; for (let i = 0; i < 24 && crWorst(fd, D) < 4.5; i++) fd = mix(fd, '#ffffff', 0.06); const okW = crWorst(fw, W) >= 4.5, okD = crWorst(fd, D) >= 4.5; if (okW && !okD) return { fill: fw, ink: W }; if (okD && !okW) return { fill: fd, ink: D }; return rgbDist(c, fw) <= rgbDist(c, fd) ? { fill: fw, ink: W } : { fill: fd, ink: D }; };
+  const DEFAULT_CHROME = '#1b2a6b';
+  const setChrome = (c) => { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', c); };
   const THEME_VARS = ['--cf-stripe', '--action', '--action-ink', '--live', '--live-ink', '--misreg', '--accent-text'];
   const applyTheme = (code) => {
     const el = document.documentElement, s = el.style, cols = code && themeColors(code);
-    if (!cols || !cols.length) { delete el.dataset.solidarity; THEME_VARS.forEach((p) => s.removeProperty(p)); return; }
+    if (!cols || !cols.length) { delete el.dataset.solidarity; THEME_VARS.forEach((p) => s.removeProperty(p)); setChrome(DEFAULT_CHROME); return; }
     el.dataset.solidarity = code;
     const step = 100 / cols.length;
     const stripe = 'linear-gradient(90deg,' + cols.map((c, i) => `${c} ${(i * step).toFixed(2)}% ${((i + 1) * step).toFixed(2)}%`).join(',') + ')';
@@ -86,6 +88,7 @@ async function boot() {
     s.setProperty('--action', A.fill); s.setProperty('--action-ink', A.ink);
     s.setProperty('--live', L.fill); s.setProperty('--live-ink', L.ink);
     s.setProperty('--misreg', strong[1] || accent); s.setProperty('--accent-text', accentText(accent));
+    setChrome(L.fill);
   };
   applyTheme(curTheme());
   try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(curTheme())); } catch {}
