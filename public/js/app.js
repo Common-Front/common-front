@@ -152,7 +152,7 @@ function setupQuickExit() {
 }
 
 const ROUTES = {
-  '': viewHome, alerts: quickAlerts, help: viewHelp, map: viewMap, live: () => viewMap('now'), record: () => viewMap('record'), summary: viewSummary,
+  '': viewHome, alerts: quickAlerts, help: viewHelp, safety: viewSafety, map: viewMap, live: () => viewMap('now'), record: () => viewMap('record'), summary: viewSummary,
   report: viewReport, status: viewStatus, join: viewJoin, volunteer: () => viewJoin('volunteer'), support: () => viewJoin('donate'),
   about: viewAbout, terms: viewTerms, press: viewPress, install: viewInstall, how: viewHow, details: viewDetails, kyr: viewKyr, suggest: viewSuggest, print: viewPrint,
 };
@@ -640,6 +640,21 @@ function stateAt(lat, lon) {
     }
   }
   return best;
+}
+
+function viewSafety() {
+  app.innerHTML = `<h1>${t('sec.h1')}</h1>
+    <p class="lede">${t('sec.lede')}</p>
+    <div class="card"><h3>${t('sec.phone.h')}</h3>
+      <ul><li>${t('sec.phone.1')}</li><li>${t('sec.phone.2')}</li><li>${t('sec.phone.3')}</li></ul></div>
+    <div class="card"><h3>${t('sec.net.h')}</h3>
+      <ul><li>${t('sec.net.1')}</li><li>${t('sec.net.2')}</li></ul></div>
+    <div class="card"><h3>${t('sec.stop.h')}</h3>
+      <ul><li>${t('sec.stop.1')}</li><li>${t('sec.stop.2')}</li></ul>
+      <p><a href="#/help">${t('nav.help')}</a></p></div>
+    <p class="muted">${t('sec.limits')}</p>
+    <p class="muted small">${t('sec.more', { _eff: `<a href="https://ssd.eff.org" target="_blank" rel="noopener noreferrer">Surveillance Self-Defense</a>` })}</p>
+    ${translationNote()}`;
 }
 
 async function viewHelp(arg) {
