@@ -56,6 +56,12 @@ Hidden recordings of conversations are refused in every state, including states 
 
 ## For operators
 
+- **Production data never lives on a personal device.** No database copies, exports or evidence on laptops or phones, including "just for backup". Off-site backups are encrypted to a key that is not on the machine holding them, and expire on the same schedule as the server's.
+- **Keys live apart from what they protect.** The master key is not stored on the data server's disk; the SSH key and the registry signing key are not in a downloads folder or on the same everyday laptop as each other. Prefer hardware keys.
+- **Nothing third-party runs on the app's origin.** Every page served from the app's domain carries the app's CSP. Helper software with its own web interface (the tile server, dashboards) is reachable only on the exact paths the app needs, or from a separate hostname.
+- **Store times as coarsely as the feature allows.** An exact arrival time can identify a reporter when matched with a carrier's or host's records, even though the app never stores an IP.
+- **A reviewer's device is the most valuable thing to seize.** Keep reviewer sessions short and ask for a fresh code before raw evidence opens.
+- **Every promise in the app must be true of the code.** If a protection is partial, say so (see docs/COPY_GUIDELINES.md).
 - Staff the live-alert queue during the hours you advertise, or say plainly when it's unstaffed.
 - Self-host map tiles. Any third-party tile server learns which areas your users look at.
 - Don't add analytics, third-party scripts, fonts, or CDNs. The Content-Security-Policy blocks them; keep it that way.

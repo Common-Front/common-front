@@ -26,7 +26,7 @@ People report what they saw. Volunteer reviewers check it. The community gets ar
 ## What it will never do
 
 - **Track or follow** specific people or vehicles, or predict where they will go
-- **Collect** faces for identification, license plates, names, badge numbers or addresses. These are removed from text on the reporter's phone, then again on the server.
+- **Collect** faces for identification, license plates, names, badge numbers or addresses. The app never asks for them. It flags them as you type and removes many of them on the server, but it can't catch every name, so reporters are asked to leave them out.
 - **Store** anyone's precise location, IP address or movement history
 - **Accept** secondhand reports, reports about private individuals, or hidden recordings of conversations
 - **Load** third-party scripts, analytics, fonts or ads

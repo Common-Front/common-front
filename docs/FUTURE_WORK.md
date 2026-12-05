@@ -4,6 +4,53 @@
 Features that are built and reviewed but deliberately **not** in the running app yet. Each
 points at the commit where the full implementation lives, so resuming is one step.
 
+## Security backlog from the 2026-12-05 audit
+
+Full detail, evidence and fixes in [SECURITY_AUDIT_2026-12-05.md](../SECURITY_AUDIT_2026-12-05.md).
+In priority order. Each item is a separate change with its own test.
+
+**Do first (days):**
+
+1. **H1 — Lock down `/tiles/`.** Proxy only the tile image paths, turn off tileserver-gl's front page,
+   add a sandboxing CSP and `nosniff` to tile responses, drop `Access-Control-Allow-Origin: *`.
+   Later: move tiles to their own hostname.
+2. **M3 — Stop promising what the scrubber can't do.** Fix `how.s2.p`, the Technical privacy list in
+   `app.js` and the README line, in all 11 languages.
+3. **H3 — Clean the admin laptop.** Delete the database copies in `~/CommonFront-backups`, stop copying
+   production data to personal devices, move the SSH key out of Downloads into the keychain or a
+   hardware key, move the registry signing key offline.
+4. **H2 — Decide how the live master key is held**, then make that the default in `setup.sh`
+   (entered at boot into memory, fail closed if absent).
+
+**Next (weeks):**
+
+5. **H4 — Coarsen stored arrival times** for reports, evidence, corrections and `public` audit entries.
+6. **H5 — Shorter reviewer sessions** (idle timeout in hours, hard limit in days), a fresh code before
+   opening raw evidence, and a "sign out everywhere" command.
+7. **M1 + M9 — Strip images properly**: stop at the JPEG end marker, allow-list PNG/WebP chunks, and
+   strip reviewer-uploaded redacted images too.
+8. **M2 — Throttle sign-in by source, not by account.**
+9. **M5 — Make CI pass and require it**: replace the "any URL" check with a check of real asset
+   origins, drop `review.html`, pin actions to commit hashes.
+
+**Then:**
+
+10. **M4 — A deletion rule for every status** (`under_appeal`, unapproved drafts, open appeals), with a
+    test that walks every status.
+11. **M6 — Per-source cap on live-alert streams.**
+12. **M7 — No network for ffmpeg** (`systemd-run --scope -p PrivateNetwork=yes`).
+13. **M8 — Red-team items:** unlisted-group reports never auto-alert; publish "2 or more" instead of
+    exact report counts; two-person approval to open raw evidence and a probation tier for new
+    reviewers; public counts of evidence opens.
+14. **Low items:** drop usernames from reviewer push records (L1); decide whether to hold auto-alerts
+    when nobody is on duty (L2); a separate browser profile or transcoding for evidence viewing (L3);
+    reject scripts and event handlers in translation files (L4); verify the registry signature at
+    runtime before running a second server (L5); throttle the older public endpoints (L6); tell users
+    what Quick Exit can't erase (L7); a written decision on withdrawals under legal hold (L8); align
+    SSH docs with whether root login is disabled (L9); pin the Node install (L10).
+15. **Onion service.** A Tor onion address for reporters whose network is watched. It closes the
+    network-side half of the timing match in H4 and hides that a phone contacted Common Front.
+
 ## Receive-only Signal alerts
 
 A one-way Signal alert channel: people subscribe by messaging the Common Front number

@@ -18,11 +18,11 @@ Principle: collect the minimum needed to verify **which agency or group, how man
 | Evidence (optional) | Encrypted. Photo metadata removed on the device; video/audio metadata removed on the server (ffmpeg) before storage; sound tracks removed from videos marked "no sound". | Verification |
 | Receipt | Stored only as a SHA-256 hash | Lets the reporter check, correct, appeal, delete |
 
-**Never collected:** names (of reporters or anyone else), contact details (except an optional, encrypted contact on a dispute, deleted on resolution), precise coordinates, license plates, badge numbers, device identifiers, accounts.
+**Never asked for:** names (of reporters or anyone else), contact details (except an optional, encrypted contact on a dispute, deleted on resolution), precise coordinates, license plates, badge numbers, device identifiers, accounts. Free-text fields can still contain a name or number someone types; the scrubber below catches many, not all.
 
 ## Scrubbing
 
-`shared/scrub.js` runs in the browser, so the reporter sees what will be removed before submitting, and again on the server. It removes emails, links, coordinates, ID numbers, phone numbers, badge and personnel numbers, street addresses, license plates (with or without context words), social handles, and names that follow titles ("Officer …", "named …"). It is tuned to over-remove. Reviewers still read every report.
+`shared/scrub.js` runs in the browser, so the reporter sees what will be removed before submitting, and again on the server. It removes emails, links, coordinates, ID numbers, phone numbers, badge and personnel numbers, street addresses, license plates (with or without context words), social handles, and names that follow titles ("Officer …", "named …"). It is tuned to over-remove, but it is a pattern-matcher: it misses names without a title ("Maria Lopez"), apartment and unit numbers, and some plates written with a space (security audit 2026-12-05, M3). Reviewers still read every report, and the app must never tell reporters that everything identifying is removed.
 
 ## Network and logs
 

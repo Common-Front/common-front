@@ -41,6 +41,11 @@ Vigilante/Citizen drew bans and pushback for encouraging confrontation and unsaf
 ## 9. Deplatforming
 App-store apps in this space were removed under government pressure. Installing straight from the web (PWA) removes that single point of failure. Lean into it; make installation easy and explain why.
 
+## 10. The people and machines around the app are attack surface too
+The 2026-12-05 audit found that the biggest risks were no longer in the request handlers: a third-party map page sharing the app's domain, the master key on the same disk as the data it protects, production database copies on the admin's laptop, and exact arrival times that a carrier's records could be matched against. Data minimization has to cover every copy, every key and every timestamp, not just what the API returns.
+- **We design for:** the operator rules in [SAFETY.md](SAFETY.md#for-operators), and the security backlog in [FUTURE_WORK.md](FUTURE_WORK.md#security-backlog-from-the-2026-12-05-audit).
+- **⚠️ Watch:** an "opt-in" convenience that stores something revealing (removed Dec 5, 2026: "Remember my topics") is the same mistake on the user's phone.
+
 ## What critics say to build instead
 - Verify before spreading, the way rapid-response networks do (announcement-only + physical verification). ✅
 - Open source; publish a threat model. ✅
