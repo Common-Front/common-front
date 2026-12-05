@@ -22,6 +22,8 @@ function start() {
   document.getElementById('tabs').hidden = false;
   const lo = document.getElementById('logout'); lo.hidden = false;
   lo.onclick = async () => { await api('/api/review/logout', { method: 'POST' }); location.reload(); };
+  const duty = document.getElementById('duty');
+  if (duty) { duty.onclick = () => setDuty(duty.dataset.on !== '1'); api('/api/review/me').then((me) => setDutyUI(!!me.onDuty)).catch(() => {}); }
   window.onhashchange = route;
   if (!location.hash) location.hash = '#alerts'; else route();
   // Live alerts change quickly; refresh that tab every 20 s while open.
@@ -45,6 +47,7 @@ function viewAlerts() {
       <span><span class="dot ${Q.me.onDuty ? '' : 'off'}"></span> <strong>${Q.me.onDuty ? 'You are on duty' : 'You are off duty'}</strong>
         <span class="muted small"> · ${Q.staffed ? 'The public sees: reviewers on duty' : 'The public sees: no reviewers on duty'}</span></span>
       <button class="btn ${Q.me.onDuty ? 'secondary' : ''}" id="duty">${Q.me.onDuty ? 'Go off duty' : 'Go on duty'}</button></div>
+    <p class="muted small">Reviewer coverage (internal, not public): ${Q.coverage ? (Q.coverage['1'].pct + '% today · ' + Q.coverage['7'].pct + '% 7-day · ' + Q.coverage['30'].pct + '% 30-day') : '—'}. Goal: a reviewer on duty across local daytime hours.</p>
     <p class="muted">Speed matters here, but so does restraint. Screen a single report only if it is plausible, firsthand, recent, and not an obvious attempt to draw people somewhere. Retract anything that looks false; retractions are pushed to devices.</p>
     <h2>Active alerts</h2>
     ${Q.alerts.length ? Q.alerts.map((a) => `<div class="card"><div class="row" style="justify-content:space-between"><strong>${esc(a.subject.label)} — ${esc(catLabel(a.category))}</strong>${alertStatus(a)}</div>
@@ -63,10 +66,37 @@ function viewAlerts() {
   app.querySelectorAll('[data-retract]').forEach((b) => b.onclick = () => act(`/api/review/alerts/${b.dataset.retract}/retract`, { reason: app.querySelector(`[data-reason="${b.dataset.retract}"]`).value }, 'Alert retracted'));
   app.querySelectorAll('[data-screen]').forEach((b) => b.onclick = () => { if (confirm('Release this single report as an Unconfirmed area alert now?')) act(`/api/review/reports/${b.dataset.screen}/screen-alert`, {}, 'Alert released'); });
 }
-// While on duty, the console sends a heartbeat; closing the tab ends duty within 3 minutes.
+// Duty is a persistent flag now (no heartbeat). The header toggle is the control; going on duty
+// also enables push so an on-duty reviewer is buzzed with the console closed.
 let dutyOn = false;
-async function setDuty(on) { dutyOn = on; try { await api('/api/review/duty', { method: 'POST', body: { on } }); } catch (e) { toast(e.message); } }
-setInterval(() => { if (dutyOn) api('/api/review/duty', { method: 'POST', body: { on: true } }).catch(() => {}); }, 60e3);
+function setDutyUI(on) {
+  dutyOn = on;
+  const d = document.getElementById('duty');
+  if (d) { d.hidden = false; d.textContent = on ? '● On duty' : 'Go on duty'; d.className = 'btn' + (on ? ' danger' : ''); d.dataset.on = on ? '1' : ''; }
+}
+async function setDuty(on) {
+  if (on) { const r = await enableReviewerPush(); if (!r.ok && r.reason === 'denied') toast('Allow notifications to be buzzed while the console is closed'); }
+  try {
+    const res = await api('/api/review/duty', { method: 'POST', body: { on } });
+    setDutyUI(res.onDuty);
+    if (on && (typeof Notification === 'undefined' || Notification.permission !== 'granted')) toast('On duty — but notifications are off, so you will not be buzzed while the console is closed');
+  } catch (e) { toast(e.message); }
+}
+async function enableReviewerPush() {
+  if (!('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)) return { ok: false, reason: 'unsupported' };
+  if (Notification.permission !== 'granted' && await Notification.requestPermission() !== 'granted') return { ok: false, reason: 'denied' };
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      const meta = await api('/api/meta');
+      const key = Uint8Array.from(atob(meta.vapidPublicKey.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    }
+    await api('/api/review/push/subscribe', { method: 'POST', body: { endpoint: sub.endpoint, keys: sub.toJSON().keys } });
+    return { ok: true };
+  } catch { return { ok: false, reason: 'error' }; }
+}
 
 async function act(path, body, msg) {
   try { await api(path, { method: 'POST', body }); toast(msg); route(); } catch (e) { toast(e.message); }
@@ -274,7 +304,7 @@ async function viewResources() {
   };
 
   const pubCard = (r) => `<div class="card">
-    <div class="row" style="justify-content:space-between"><strong>${verifiedIcon(true)} ${esc(r.name)}</strong><span class="muted small">${esc(scopeLabel(r.scope))}${r.threat ? ` · ${esc(RES_THREAT[r.threat] || r.threat)}` : ''} · by ${esc(r.publishedBy)}</span></div>
+    <div class="row" style="justify-content:space-between"><strong>${verifiedIcon(true)} ${esc(r.name)}</strong>${r.reverifyDue ? ` <span class="status unconfirmed">re-verify due</span>` : ''}<span class="muted small">${esc(scopeLabel(r.scope))}${r.threat ? ` · ${esc(RES_THREAT[r.threat] || r.threat)}` : ''} · by ${esc(r.publishedBy)}</span></div>
     <p class="small muted">${esc(RES_CAT[r.type] || r.type)} · ${esc(contactLine(r))}${r.note ? ` · ${esc(r.note)}` : ''}</p>
     ${r.disputed ? `<div class="notice"><strong>Reported problem(s):</strong><ul>${r.disputes.filter((d) => d.status === 'open').map((d) => `<li>${esc(d.reason)}: ${esc(d.text)}</li>`).join('')}</ul>
       ${(r.publishedBy !== me && r.verifiedBy !== me)
@@ -283,7 +313,7 @@ async function viewResources() {
             <label class="check"><input type="checkbox" id="resmal-${r.id}"> …and add its number/domain to the denylist (malicious)</label>
             <button class="btn">Resolve dispute</button></form>`
         : '<p class="muted small">You verified or published this, so another reviewer must resolve the dispute.</p>'}</div>` : ''}
-    <div class="row" style="margin-top:8px"><input type="text" placeholder="Public reason for retraction" data-pr="${r.id}" style="max-width:300px">
+    <div class="row" style="margin-top:8px">${r.reverifyDue ? `<button class="btn secondary" data-reverify="${r.id}">Mark re-verified</button>` : ''}<input type="text" placeholder="Public reason for retraction" data-pr="${r.id}" style="max-width:300px">
       <label class="check small" style="margin:0"><input type="checkbox" data-pmal="${r.id}"> malicious</label>
       <button class="btn danger" data-retract="${r.id}">Retract</button></div></div>`;
 
@@ -329,6 +359,7 @@ async function viewResources() {
   app.querySelectorAll('[data-flag]').forEach((b) => b.onclick = () => { if (confirm('Flag as malicious? Its number/domain goes on the denylist.')) act(`/api/review/resources/${b.dataset.flag}/flag`, { reason: app.querySelector(`[data-rr="${b.dataset.flag}"]`).value }, 'Flagged'); });
   app.querySelectorAll('[data-confirm]').forEach((b) => b.onclick = () => { if (confirm('Confirm this auto-staged resource? It becomes a verified, published resource.')) act(`/api/review/community/${b.dataset.confirm}/confirm`, {}, 'Confirmed'); });
   app.querySelectorAll('[data-retract]').forEach((b) => b.onclick = () => { if (confirm('Retract this resource?')) act(`/api/review/community/${b.dataset.retract}/retract`, { reason: app.querySelector(`[data-pr="${b.dataset.retract}"]`).value, malicious: app.querySelector(`[data-pmal="${b.dataset.retract}"]`)?.checked }, 'Retracted'); });
+  app.querySelectorAll('[data-reverify]').forEach((b) => b.onclick = () => { if (confirm('Mark this resource re-verified against current sources? This resets its staleness clock.')) act(`/api/review/community/${b.dataset.reverify}/reverify`, {}, 'Re-verified'); });
   app.querySelectorAll('[data-resolvef]').forEach((f) => f.onsubmit = (e) => {
     e.preventDefault();
     const id = f.dataset.resolvef;

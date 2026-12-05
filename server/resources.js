@@ -275,7 +275,7 @@ export function listSubmissions(store) {
 export function listCommunityResources(store) {
   return Object.values(store.data.communityResources)
     .sort((a, b) => (b.publishedAt || '').localeCompare(a.publishedAt || ''))
-    .map((r) => ({ ...r }));
+    .map((r) => ({ ...r, reverifyDue: isReverifyDue(r) }));
 }
 
 export function listDenylist(store) {
@@ -464,6 +464,21 @@ export function resolveResourceDispute(store, reviewer, r, { note, retract, reas
 }
 
 /** Pull a published resource. Fast retraction is the backstop for anything that slips through. */
+export function isReverifyDue(r, now = Date.now()) {
+  if (r.status !== 'published') return false;
+  const base = Date.parse(r.lastReverifiedAt || r.publishedAt || r.verifiedAt || 0);
+  return base ? (now - base > config.RESOURCE_REVERIFY_DAYS * DAY) : false;
+}
+
+/** A reviewer re-checked a published resource against current sources — resets its staleness clock. */
+export function markReverified(store, reviewer, r) {
+  must(r.status === 'published', 'Only a published resource can be re-verified');
+  r.lastReverifiedAt = iso();
+  r.reviewLog.push(logEntry(reviewer.username, 'reverified', 're-checked against current sources'));
+  store.bump('resources.reverified');
+  store.audit(reviewer.username, 'resource.reverify', r.id);
+}
+
 export function retractResource(store, reviewer, r, reason, { malicious = false } = {}) {
   must(r.status === 'published' || r.status === 'autostaged', 'Only a published or auto-staged resource can be retracted');
   const why = text(reason, 300, 'Reason', true);

@@ -15,6 +15,7 @@ import { stripAV } from './avstrip.js';
 import { stripImageMetadata } from './imgstrip.js';
 import * as V from './volunteers.js';
 import * as RS from './resources.js';
+import * as COV from './coverage.js';
 import { issueChallenge, verifyPow, sourceKey, hashToken, verifyPassword, hashPassword, decryptEvidence, decryptSmall, verifyTotp, randomId } from './crypto.js';
 
 const ROOT = new URL('..', import.meta.url).pathname;
@@ -46,9 +47,19 @@ export function createServer(store = openStore()) {
     arr.push(now); hits.set(k, arr);
     if (hits.size > 50000) for (const [kk, v] of hits) if (!v.some((t) => now - t < 86400e3)) hits.delete(kk);
   }
-  const onDuty = new Map(); // reviewer username -> last heartbeat (memory only)
-  const DUTY_TTL = 3 * 60e3;
-  const staffed = () => { for (const [u, t] of onDuty) if (Date.now() - t > DUTY_TTL) onDuty.delete(u); return onDuty.size > 0; };
+  // Duty is a persistent per-reviewer flag (store.data.reviewers[u].onDuty), set by the reviewer's
+  // explicit toggle and cleared only on toggle-off or logout — so a reviewer stays on duty with the
+  // phone closed. A reviewer counts toward the PUBLIC "staffed" signal only while REACHABLE: a live
+  // reviewer push subscription, or the console active within DUTY_PRESENCE_MINUTES.
+  const recentMs = (ts, within, now) => { const t = Date.parse(ts || 0); return !!t && (now - t) <= within; };
+  const reachable = (r, now) => recentMs(r.lastSeenAt, config.DUTY_PRESENCE_MINUTES * 60e3, now)
+    || Object.values(store.data.reviewerPushSubs || {}).some((s) => s.username === r.username);
+  const staffed = () => {
+    const now = Date.now();
+    const on = Object.values(store.data.reviewers).some((r) => r.onDuty && reachable(r, now));
+    if (COV.recordCoverage(store, on, now)) store.save();
+    return on;
+  };
 
   const tileOrigin = TILE_URL ? new URL(TILE_URL.replace(/\{[a-z]\}/g, '0')).origin : '';
   // Federation: allow the client to reach peer nodes (reports + live stream) listed in our
@@ -110,6 +121,13 @@ export function createServer(store = openStore()) {
     if (!s || Date.parse(s.expiresAt) < Date.now()) throw new D.RuleError('Session expired', 401);
     const r = store.data.reviewers[s.username];
     if (!r || !r.active) throw new D.RuleError('Account disabled', 403);
+    // Sliding session: an active reviewer is never logged out; the write is throttled to ~5 min.
+    const _now = Date.now(), _seen = Date.parse(r.lastSeenAt || 0);
+    if (!_seen || _now - _seen > 5 * 60e3) {
+      r.lastSeenAt = new Date(_now).toISOString();
+      s.expiresAt = new Date(_now + config.REVIEWER_SESSION_DAYS * 86400e3).toISOString();
+      store.save();
+    }
     // CSRF: state-changing reviewer requests must carry a custom header (cookie is SameSite=Strict too).
     if (req.method !== 'GET' && req.headers['x-common-front'] !== '1') throw new D.RuleError('Missing request header', 403);
     return r;
@@ -172,6 +190,7 @@ export function createServer(store = openStore()) {
     A.noteReportSource(report.id, k);
     const alert = A.evaluateReport(store, report);
     store.save();
+    A.pushToReviewers(store).then(() => store.save()).catch(() => {}); // buzz on-duty reviewers: a new report needs screening
     if (alert) emit(alert);
     return { id: report.id, receipt, redactions: report.redactions, status: report.status };
   });
@@ -328,6 +347,8 @@ export function createServer(store = openStore()) {
     },
     communityResources: Object.values(store.data.communityResources).filter((r) => r.status === 'published').length,
     storedEvidenceFiles: Object.values(store.data.evidence).filter((e) => e.role === 'raw').length,
+    coverage: COV.publicCoverage(store),
+    recordActivity: R.recentCounts(store),
     record: R.head(store),
   }));
 
@@ -377,20 +398,27 @@ export function createServer(store = openStore()) {
     }
     loginFailures.delete(u);
     const token = randomId(32);
-    store.data.sessions[hashToken(token)] = { username: u, expiresAt: new Date(Date.now() + config.SESSION_HOURS * 3600e3).toISOString() };
+    store.data.sessions[hashToken(token)] = { username: u, expiresAt: new Date(Date.now() + config.REVIEWER_SESSION_DAYS * 86400e3).toISOString() };
+    r.lastSeenAt = new Date().toISOString();
     store.audit(u, 'session.login', '-'); store.save();
     const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
     send(res, 200, { username: u, role: r.role }, {
-      'Set-Cookie': `cf_rev=${token}; HttpOnly; SameSite=Strict; Path=/api/review; Max-Age=${config.SESSION_HOURS * 3600}${secure}`,
+      'Set-Cookie': `cf_rev=${token}; HttpOnly; SameSite=Strict; Path=/api/review; Max-Age=${config.REVIEWER_SESSION_DAYS * 86400}${secure}`,
     });
   });
   on('POST', '/api/review/logout', (req, p, res) => {
     const m = /cf_rev=([A-Za-z0-9_-]+)/.exec(req.headers.cookie || '');
-    if (m) delete store.data.sessions[hashToken(m[1])];
+    if (m) {
+      const sess = store.data.sessions[hashToken(m[1])];
+      const who = sess && store.data.reviewers[sess.username];
+      if (who && who.onDuty) { who.onDuty = false; store.audit(who.username, 'duty.off', 'logout'); }
+      delete store.data.sessions[hashToken(m[1])];
+    }
+    staffed(); // records a coverage transition if this ended the last on-duty reviewer
     store.save();
     send(res, 200, { ok: true }, { 'Set-Cookie': 'cf_rev=; Path=/api/review; Max-Age=0' });
   });
-  on('GET', '/api/review/me', (req) => { const r = reviewer(req); return { username: r.username, role: r.role, onDuty: onDuty.has(r.username), twoFactor: !!r.totpSecret, recoveryCodesLeft: D.recoveryCodesLeft(r) }; });
+  on('GET', '/api/review/me', (req) => { const r = reviewer(req); return { username: r.username, role: r.role, onDuty: !!r.onDuty, twoFactor: !!r.totpSecret, recoveryCodesLeft: D.recoveryCodesLeft(r) }; });
   // The reviewer workflow bundle for the /console/ app. It lives outside the public static
   // tree and is served only to a signed-in reviewer — a 404 (not 401) to everyone else, so its
   // existence isn't confirmable and the reviewer workflow/endpoints are never public.
@@ -423,10 +451,22 @@ export function createServer(store = openStore()) {
   });
   on('POST', '/api/review/duty', async (req) => {
     const me = reviewer(req); const b = await json(req);
-    const was = onDuty.has(me.username);
-    if (b.on) onDuty.set(me.username, Date.now()); else onDuty.delete(me.username);
-    if (was !== !!b.on) { store.audit(me.username, b.on ? 'duty.on' : 'duty.off', '-'); store.save(); }
-    return { onDuty: !!b.on, staffed: staffed() };
+    const was = !!me.onDuty;
+    me.onDuty = !!b.on;
+    if (me.onDuty) me.onDutySince = new Date().toISOString();
+    if (was !== me.onDuty) store.audit(me.username, me.onDuty ? 'duty.on' : 'duty.off', '-');
+    store.save();
+    return { onDuty: me.onDuty, staffed: staffed() };
+  });
+  on('POST', '/api/review/push/subscribe', async (req) => {
+    const me = reviewer(req); const b = await json(req);
+    A.reviewerSubscribe(store, me.username, b); store.save();
+    return { ok: true };
+  });
+  on('POST', '/api/review/push/unsubscribe', async (req) => {
+    reviewer(req); const b = await json(req);
+    A.reviewerUnsubscribe(store, b.endpoint); store.save();
+    return { ok: true };
   });
   on('GET', '/api/review/summaries/:id/image/:n', (req, p, res) => {
     const me = reviewer(req);
@@ -462,7 +502,7 @@ export function createServer(store = openStore()) {
         && !Object.values(store.data.alerts).some((a) => a.reportIds.includes(r.id)))
       .map((r) => r.id);
     const alerts = Object.values(store.data.alerts).filter((a) => Date.parse(a.expiresAt) > Date.now());
-    return { me: { username: me.username, role: me.role, onDuty: onDuty.has(me.username), twoFactor: !!me.totpSecret, recoveryCodesLeft: D.recoveryCodesLeft(me) }, staffed: staffed(), reports, summaries, appeals, alerts, alertable };
+    return { me: { username: me.username, role: me.role, onDuty: !!me.onDuty, twoFactor: !!me.totpSecret, recoveryCodesLeft: D.recoveryCodesLeft(me) }, staffed: staffed(), coverage: COV.coverageStats(store, Date.now()), reports, summaries, appeals, alerts, alertable };
   });
   on('GET', '/api/review/reports/:id', (req, p) => {
     reviewer(req);
@@ -592,6 +632,9 @@ export function createServer(store = openStore()) {
     const me = reviewer(req); const b = await json(req);
     RS.retractResource(store, me, resPub(p), b.reason, { malicious: b.malicious === true }); store.save(); return { ok: true };
   });
+  on('POST', '/api/review/community/:id/reverify', (req, p) => {
+    const me = reviewer(req); RS.markReverified(store, me, resPub(p)); store.save(); return { ok: true };
+  });
   on('POST', '/api/review/community/:id/dispute-resolve', async (req, p) => {
     const me = reviewer(req); const b = await json(req);
     RS.resolveResourceDispute(store, me, resPub(p), b); store.save(); return { ok: true };
@@ -687,11 +730,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   process.on('uncaughtException', (e) => { console.error('[common-front] uncaught exception:', e?.stack || e?.message || e); process.exit(1); });
   const store = openStore();
   const server = createServer(store);
+  if (COV.recordCoverage(store, false)) store.save(); // close any coverage interval left open by a restart
   if (store.backup) {
     const runBackup = () => { try { const b = store.backup(); console.log(`[common-front] backup written; ${b.pruned} expired backup(s) removed`); } catch (e) { console.error('[common-front] backup failed:', e.message); } };
     setInterval(runBackup, config.BACKUP_INTERVAL_HOURS * 3600e3).unref();
   }
-  const runSweep = () => { try { D.sweep(store); A.sweepAlerts(store); V.sweepVolunteers(store); RS.sweepResources(store); store.save(); } catch (e) { console.error('[common-front] sweep failed:', e.message); } };
+  const runSweep = () => { try { D.sweep(store); A.sweepAlerts(store); V.sweepVolunteers(store); RS.sweepResources(store); COV.pruneCoverage(store, Date.now()); store.save(); } catch (e) { console.error('[common-front] sweep failed:', e.message); } };
   runSweep();
   setInterval(runSweep, config.SWEEP_INTERVAL_MINUTES * 60e3).unref();
   M.startMirror(store);

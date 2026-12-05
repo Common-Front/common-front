@@ -284,3 +284,51 @@ test('social-only trusted orgs match by phone, never by a shared social host', (
   assert.equal(V.autoVerify({ host: 'instagram.com', scope: 'US-CA' }), null);
   assert.equal(V.autoVerify({ social: 'instagram.com', scope: 'US-CA' }), null);
 });
+
+test('website-only NATIONAL org in the dataset auto-stages with no phone (CAIR)', () => {
+  const s = freshStore();
+  V._resetTrustedIndex();
+  const sub = RS.createResourceSubmission(s, {
+    category: 'report', scope: 'national', threat: 'hate', name: 'submitter typed name',
+    url: 'https://www.cair.com/report-an-incident', email: 'info@cair.example',
+    sources: threeSrc, note: 'please add',
+  });
+  assert.equal(sub.status, 'autostaged');
+  const r = Object.values(s.data.communityResources)[0];
+  assert.equal(r.status, 'autostaged');
+  assert.equal(r.verified, false);
+  assert.equal(r.tel, null, 'a website-only org stages with no phone');
+  assert.equal(r.scope, 'national');
+  assert.ok(/CAIR/.test(r.name), 'stages the TRUSTED record, not the submitter string');
+});
+
+test('website-only STATE org auto-stages by host, served unverified (Mountain State Justice, WV)', () => {
+  const s = freshStore();
+  V._resetTrustedIndex();
+  const sub = RS.createResourceSubmission(s, {
+    category: 'legal', scope: 'US-WV', name: 'submitter typed',
+    url: 'https://mountainstatejustice.org', email: 'info@msj.example', sources: threeSrc,
+  });
+  assert.equal(sub.status, 'autostaged');
+  const r = Object.values(s.data.communityResources)[0];
+  assert.equal(r.tel, null);
+  assert.equal(r.name, 'Mountain State Justice');
+  const e = (RS.communityDirectory(s).states['US-WV'] || []).find((x) => x.id === r.id);
+  assert.ok(e, 'served in the WV directory');
+  assert.equal(e.verified, false, 'with the unverified badge');
+});
+
+test('isReverifyDue flags a stale published resource; markReverified resets the clock', () => {
+  const s = freshStore();
+  RS.createResourceSubmission(s, { category: 'report', scope: 'US-CA', name: 'add santa clara',
+    phone: '408-290-1144', url: 'https://www.amigoscenter.com/rapidresponsenetwork', sources: threeSrc });
+  const r = Object.values(s.data.communityResources)[0];
+  RS.confirmAutostage(s, alice, r);
+  assert.equal(r.status, 'published');
+  r.publishedAt = new Date(Date.now() - 400 * 86400e3).toISOString();   // ~400 days old → due
+  assert.equal(RS.isReverifyDue(r), true);
+  RS.markReverified(s, alice, r);
+  assert.equal(RS.isReverifyDue(r), false, 're-verify resets the staleness clock');
+  assert.ok(r.lastReverifiedAt);
+  assert.equal(RS.listCommunityResources(s).find((x) => x.id === r.id).reverifyDue, false);
+});

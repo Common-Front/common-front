@@ -294,3 +294,41 @@ export async function pushAlert(store, alert, fetchImpl = globalThis.fetch) {
   }
   return sent;
 }
+
+// ---- Reviewer device push: a content-free "come look" buzz to on-duty reviewers (console SW) ----
+export function reviewerSubscribe(store, username, { endpoint, keys } = {}) {
+  let u;
+  try { u = new URL(endpoint); } catch { throw new RuleError('Invalid subscription'); }
+  if (u.protocol !== 'https:' || !PUSH_HOSTS.some((re) => re.test(u.hostname))) throw new RuleError('Unsupported push service');
+  const existing = Object.values(store.data.reviewerPushSubs).find((s) => s.endpoint === endpoint);
+  const now = iso(Date.now());
+  if (existing) { existing.username = username; existing.keys = keys || existing.keys || null; existing.renewedAt = now; return existing; }
+  const s = { id: randomId(), endpoint, keys: keys || null, username, createdAt: now, renewedAt: now };
+  store.data.reviewerPushSubs[s.id] = s;
+  return s;
+}
+export function reviewerUnsubscribe(store, endpoint) {
+  for (const s of Object.values(store.data.reviewerPushSubs)) if (s.endpoint === endpoint) delete store.data.reviewerPushSubs[s.id];
+}
+/** Payload-less push to every ON-DUTY reviewer's device. The console SW shows a generic
+ *  "review needed" notification with vibrate — no content ever leaves the server in the push. */
+export async function pushToReviewers(store, fetchImpl = globalThis.fetch) {
+  const subs = Object.values(store.data.reviewerPushSubs || {}).filter((s) => store.data.reviewers[s.username]?.onDuty);
+  const sendOne = async (s) => {
+    try {
+      const res = await fetchImpl(s.endpoint, {
+        method: 'POST',
+        headers: { Authorization: vapidAuth(s.endpoint), TTL: String(config.REVIEWER_PUSH_TTL_MINUTES * 60), Urgency: 'high', 'Content-Length': '0' },
+      });
+      if (res.status === 404 || res.status === 410) { delete store.data.reviewerPushSubs[s.id]; return 0; }
+      return res.ok ? 1 : 0;
+    } catch { return 0; }
+  };
+  let sent = 0;
+  const n = Math.max(1, config.PUSH_FANOUT_CONCURRENCY);
+  for (let i = 0; i < subs.length; i += n) {
+    const results = await Promise.all(subs.slice(i, i + n).map(sendOne));
+    sent += results.reduce((a, b) => a + b, 0);
+  }
+  return sent;
+}

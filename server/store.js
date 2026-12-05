@@ -17,6 +17,7 @@ const EMPTY = () => ({
   holds: {},       // id -> legal hold
   alerts: {},      // id -> ephemeral real-time alert (deleted 24h after expiry)
   pushSubs: {},    // id -> { endpoint, regions[], createdAt, renewedAt }
+  reviewerPushSubs: {}, // id -> { endpoint, keys, username, createdAt } — reviewer device push for the on-duty buzz
   volunteers: {},  // id -> reviewer application (contact details encrypted), short retention
   resourceSubmissions: {}, // id -> community resource suggestion awaiting review (default-deny)
   communityResources: {},  // id -> published, reviewer-verified community resource (public directory)
@@ -28,6 +29,7 @@ const EMPTY = () => ({
   recordMeta: { seq: 0, head: '0000000000000000000000000000000000000000000000000000000000000000', checkpoint: null, keys: [] },
   mirror: {},      // federation: read-only mirror of peers' records, keyed `${nodeId}:${seq}`
   mirrorMeta: {},  // nodeId -> { url, recordKey, seq, head, checkpoint, pinned, problems, lastPulledAt }
+  coverageLog: [],  // reviewer-coverage uptime: [{ at, on }] staffed-boolean transitions only (no identities)
 });
 
 export class Store {
@@ -77,7 +79,7 @@ export class Store {
 // =====================================================================================
 import { createRequire } from 'node:module';
 
-const KEYED = ['reports', 'evidence', 'summaries', 'appeals', 'reviewers', 'sessions', 'holds', 'alerts', 'pushSubs', 'volunteers', 'resourceSubmissions', 'communityResources', 'record', 'mirror'];
+const KEYED = ['reports', 'evidence', 'summaries', 'appeals', 'reviewers', 'sessions', 'holds', 'alerts', 'pushSubs', 'reviewerPushSubs', 'volunteers', 'resourceSubmissions', 'communityResources', 'record', 'mirror'];
 
 function loadSqlite() {
   try {
@@ -158,7 +160,7 @@ export class SqliteStore extends Store {
       // Mirror retention: the sweep drops old audit entries from memory; drop them on disk too.
       const oldest = this.data.audit[0]?.at;
       if (oldest) this.db.prepare('DELETE FROM audit WHERE at < ?').run(oldest); else this.db.exec('DELETE FROM audit');
-      for (const k of ['counters', 'subjects', 'denylist', 'recordMeta', 'mirrorMeta']) {
+      for (const k of ['counters', 'subjects', 'denylist', 'recordMeta', 'mirrorMeta', 'coverageLog']) {
         const v = JSON.stringify(this.data[k]);
         if (this.lastMeta[k] !== v) {
           this.db.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(k, v);

@@ -573,3 +573,25 @@ ol.steps-list { padding-inline-start: 22px; } ol.steps-list li { margin: 8px 0; 
 .sigkeyfull .sigfam{margin:0 0 6px}
 .sigkeyfull h3{margin:14px 0 2px;font-size:15px}
 .sigkeyfull .sigbody{padding:0}
+
+/* Printable offline one-pager (#/print). The visibility trick hides all app chrome without
+   depending on its class names, so only .onepager reaches the page. */
+.printbar { display: flex; gap: 8px; margin: 8px 0 16px; }
+.onepager .pt-legal { border: 1px solid var(--ink); border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
+.onepager .pt-res { list-style: none; padding: 0; }
+.onepager .pt-res li { margin: 0 0 8px; }
+.onepager .pt-type { font-size: .85em; color: var(--muted, #5b6472); }
+.onepager .pt-contact { font-weight: 600; }
+.onepager .pt-note { font-size: .9em; color: var(--muted, #5b6472); }
+.onepager .pt-foot { margin-top: 14px; font-size: .9em; color: var(--muted, #5b6472); }
+@media print {
+  body { background: #fff; }
+  body * { visibility: hidden !important; }
+  .onepager, .onepager * { visibility: visible !important; }
+  .onepager { position: absolute; inset: 0; width: 100%; color: #000; font-size: 11pt; }
+  .onepager a { color: #000; text-decoration: none; }
+  .onepager h1 { font-size: 18pt; }
+  .onepager h2 { font-size: 13pt; margin: 12pt 0 4pt; border-bottom: 1px solid #000; }
+  .onepager .pt-type, .onepager .pt-note, .onepager .pt-foot { color: #333; }
+  .pt-res { columns: 2; column-gap: 24px; }
+}

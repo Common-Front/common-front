@@ -82,10 +82,10 @@ function setupQuickExit() {
 const ROUTES = {
   '': viewHome, alerts: quickAlerts, help: viewHelp, map: viewMap, live: () => viewMap('now'), record: () => viewMap('record'), summary: viewSummary,
   report: viewReport, status: viewStatus, join: viewJoin, volunteer: () => viewJoin('volunteer'), support: () => viewJoin('donate'),
-  about: viewAbout, terms: viewTerms, press: viewPress, install: viewInstall, how: viewHow, details: viewDetails, kyr: viewKyr, suggest: viewSuggest,
+  about: viewAbout, terms: viewTerms, press: viewPress, install: viewInstall, how: viewHow, details: viewDetails, kyr: viewKyr, suggest: viewSuggest, print: viewPrint,
 };
 // Which of the four main places each screen belongs to.
-const SECTION = { help: 'help', kyr: 'help', how: 'help', suggest: 'help', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', press: '-', install: 'join' };
+const SECTION = { help: 'help', kyr: 'help', how: 'help', suggest: 'help', print: 'help', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', press: '-', install: 'join' };
 // Navigate without pushing a new history entry, so the app stays a single entry
 // and Quick Exit (which replaces it with a decoy) can't be walked back into.
 function go(hash) { if (hash && hash !== location.hash) history.replaceState(null, '', hash); route(); }
@@ -146,9 +146,11 @@ const live = {
       this.cachedAt = Date.now(); this._save();
       const where = this.matchWatched(a);
       if (where) {
+        const vibe = a.status === 'retracted' ? [120] : [300, 120, 300];
+        try { if (navigator.vibrate) navigator.vibrate(vibe); } catch { /* vibration unsupported */ }
         const msg = tt('notif.body', { status: tt(`st.${a.status}`), subject: a.subject.label, category: catLabel(a.category), area: where.name });
         if (document.hidden && Notification?.permission === 'granted') {
-          navigator.serviceWorker?.ready.then((r) => r.showNotification(tt('notif.title'), { body: msg, tag: a.id, renotify: isNew, data: { url: '/#/live' } }));
+          navigator.serviceWorker?.ready.then((r) => r.showNotification(tt('notif.title'), { body: msg, tag: a.id, renotify: isNew, vibrate: vibe, data: { url: '/#/live' } }));
         } else toast(msg);
       }
       this.update();
@@ -651,6 +653,7 @@ async function viewHelp(arg) {
       <h2>${t('kyr.link')} \u2192</h2>
       <p>${t('kyr.lede')}</p>
     </a>
+    <a class="btn secondary block" href="#/print/${helpState || ''}">${t('print.cta')}</a>
     ${sigKey('trust')}
     ${installNudge('install.nudge.help')}
     <p class="small muted">${t('help.disclaimer', { _email: `<a href="mailto:${esc(META.contacts.admin)}">${esc(META.contacts.admin)}</a>` })}</p>
@@ -1267,6 +1270,45 @@ function viewKyr() {
 }
 
 // ------------------------------------------------------------------------------- About
+async function viewPrint(arg) {
+  const K = KYR || await api('/data/kyr-resources.json').catch(() => null);
+  const state = arg && /^US-[A-Z]{2}$/.test(arg) ? arg : '';
+  const code = state ? state.replace('US-', '') : '';
+  const resItem = (r) => {
+    const contact = r.tel ? esc(r.display || r.tel)
+      : r.url ? esc(r.url.replace(/^https?:\/\//, ''))
+      : r.social ? esc(r.social.replace(/^https?:\/\//, ''))
+      : (r.email ? esc(r.email) : '');
+    return `<li><strong>${esc(r.name)}</strong> <span class="pt-type">${esc(t('kyr.type.' + r.type))}</span>${contact ? `<br><span class="pt-contact">${contact}</span>` : ''}${r.note ? `<br><span class="pt-note">${esc(r.note)}</span>` : ''}</li>`;
+  };
+  const natl = (K && K.national) ? K.national : [];
+  const stateRes = (state && K && K.states && K.states[state]) ? K.states[state] : [];
+  app.innerHTML = `
+    <div class="printbar noprint"><button class="btn" id="doprint">${t('print.btn')}</button><a class="btn secondary" href="#/help">${t('print.back')}</a></div>
+    <div class="onepager">
+      <h1>${t('kyr.h1')}</h1>
+      <p class="pt-lede">${t('kyr.lede')}</p>
+      <div class="pt-legal">${t('kyr.legal')}</div>
+      <h2>${t('kyr.s1.h')}</h2>
+      <ol>
+        <li><strong>${t('kyr.s1.a.h')}</strong> ${t('kyr.s1.a.p')}</li>
+        <li><strong>${t('kyr.s1.b.h')}</strong> ${t('kyr.s1.b.p')}</li>
+        <li><strong>${t('kyr.s1.c.h')}</strong> ${t('kyr.s1.c.p')}</li>
+        <li><strong>${t('kyr.s1.d.h')}</strong> ${t('kyr.s1.d.p')}</li>
+        <li><strong>${t('kyr.s1.e.h')}</strong> ${t('kyr.s1.e.p')}</li>
+      </ol>
+      <h2>${t('kyr.s2.h')}</h2>
+      <ul><li>${t('kyr.s2.a')}</li><li>${t('kyr.s2.b')}</li><li>${t('kyr.s2.c')}</li></ul>
+      <h2>${t('kyr.s3.h')}</h2>
+      <ul><li>${t('kyr.s3.a')}</li><li>${t('kyr.s3.b')}</li><li>${t('kyr.s3.c')}</li></ul>
+      <h2>${t('print.national')}</h2>
+      <ul class="pt-res">${natl.map(resItem).join('')}</ul>
+      ${state ? `<h2>${t('print.state', { state: code })}</h2><ul class="pt-res">${stateRes.length ? stateRes.map(resItem).join('') : `<li class="pt-note">${t('help.cov.none', { state: code })}</li>`}</ul>` : ''}
+      <p class="pt-foot">${t('print.foot')}</p>
+    </div>`;
+  const b = document.getElementById('doprint'); if (b) b.onclick = () => window.print();
+}
+
 async function viewAbout() {
   const tr = await api('/api/transparency').catch(() => null);
   app.innerHTML = `<div class="page-mark">${brandMark()}</div><h1>${t('about.h1')}</h1>
@@ -1281,6 +1323,8 @@ async function viewAbout() {
     <div class="card"><h3>${t('about.values.solidarity.h')}</h3><p>${t('about.values.solidarity.p')}</p></div>
     <div class="card"><h3>${t('about.values.safety.h')}</h3><p>${t('about.values.safety.p')}</p></div>
     <div class="card"><h3>${t('about.values.trust.h')}</h3><p>${t('about.values.trust.p')}</p></div>
+    ${tr && tr.coverage ? `<p class="muted small">${t('about.coverage', { pct: tr.coverage.pct, days: tr.coverage.days })}</p>` : ''}
+    ${tr && tr.recordActivity && (tr.recordActivity.published + tr.recordActivity.corrected + tr.recordActivity.retracted) ? `<p class="muted small">${t('about.recordactivity', { days: tr.recordActivity.days, pub: tr.recordActivity.published, cor: tr.recordActivity.corrected, ret: tr.recordActivity.retracted })}</p>` : ''}
 
     <h2>${t('about.vision.h')}</h2>
     <p>${t('about.vision.p')}</p>

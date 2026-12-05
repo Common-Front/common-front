@@ -456,7 +456,7 @@
  "about.values.safety.h": "An toàn",
  "about.values.safety.p": "Chúng ta giữ an toàn cho nhau. Ứng dụng giúp mọi người tránh nguy hiểm và ghi lại trung thực những gì xảy ra — không bao giờ để theo dõi, dò xét hay trừng phạt ai.",
  "about.values.trust.h": "Tin cậy",
- "about.values.trust.p": "Mỗi cảnh báo đều được một người kiểm tra trước khi được tin dùng, và chúng tôi nói rõ điều gì chưa được xác nhận. Hồ sơ công khai có khả năng chống giả mạo — được ký và chỉ thêm — nên bất kỳ ai cũng có thể kiểm tra rằng nó không bị âm thầm thay đổi hay xóa bỏ. Mã nguồn của chúng tôi là công khai, nên bất kỳ ai cũng có thể xác minh những gì chúng tôi cam kết.",
+ "about.values.trust.p": "Mỗi cảnh báo đều được một người kiểm tra trước khi được tin dùng, và chúng tôi nói rõ điều gì chưa được xác nhận. Hồ sơ công khai có khả năng chống giả mạo và mã nguồn của chúng tôi được công khai, nên bất kỳ ai cũng có thể xác minh những gì chúng tôi cam kết.",
  "about.name": "Không ai phải canh chừng con phố một mình. Mặt trận chung là câu trả lời xưa cũ cho nỗi sợ đó—đủ nhiều người trông chừng cho nhau thì không ai bị phơi mình đơn độc. Ứng dụng này là một cách để trở thành một trong số họ.",
  "about.invite": "Bạn quyết định cách tham gia. Nhận cảnh báo. Loan tin cho khu phố của bạn. Giúp kiểm tra báo cáo, hoặc dịch chúng để gia đình kế tiếp hiểu được. Góp phần giữ cho máy chủ chạy, hoặc dựng một máy cho chính thị trấn của bạn. Với những gì bạn có, hãy chọn phần của mình trong mục Tham gia.",
  "about.defn.pos": "danh từ",
@@ -686,5 +686,13 @@
  "sug.email.hint": "Một email liên hệ của tổ chức.",
  "help.social": "Mạng xã hội",
  "help.suggest.h": "Thiếu một tài nguyên?",
- "help.more": "Hiện thêm {n}"
+ "help.more": "Hiện thêm {n}",
+ "about.coverage": "Một người kiểm duyệt đã trực khoảng {pct}% trong {days} ngày qua.",
+ "about.recordactivity": "Trong {days} ngày qua, hồ sơ công khai ghi nhận {pub} đã đăng, {cor} đã sửa, {ret} đã thu hồi.",
+ "print.cta": "In một tờ dùng khi không có mạng",
+ "print.btn": "In / Lưu dưới dạng PDF",
+ "print.back": "Quay lại trợ giúp",
+ "print.national": "Trợ giúp toàn quốc",
+ "print.state": "Trợ giúp tại {state}",
+ "print.foot": "Giữ ở nơi bạn có thể lấy mà không cần điện thoại. commonfront.app"
 }

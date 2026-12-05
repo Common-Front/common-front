@@ -68,7 +68,7 @@ self.addEventListener('push', (e) => {
       const label = a.status === 'retracted' ? 'Retracted' : a.status === 'verified' ? 'Verified' : 'Unconfirmed';
       shown.push(self.registration.showNotification(`${label}: near ${w.name}`, {
         body: `${a.subject.label} · ${a.size} people · ${a.reportCount} firsthand report(s). Do not go to the area.`,
-        tag: a.id, renotify: true, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: '/#/map' },
+        tag: a.id, renotify: true, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', vibrate: a.status === 'retracted' ? [120] : [300, 120, 300], data: { url: '/#/map' },
       }));
       seenTags.push(tag);
     }

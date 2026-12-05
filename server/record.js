@@ -156,3 +156,14 @@ export function verifyLive(entries, liveSummaries) {
   }
   return { ok: problems.length === 0, problems };
 }
+
+/** Aggregate public-record activity over the last `days` days: counts by event, no identities.
+ *  A plain count over the already-public record; powers the transparency display. */
+export function recentCounts(store, now = Date.now(), days = 30) {
+  const since = now - days * 86400e3;
+  const out = { published: 0, corrected: 0, retracted: 0, days };
+  for (const e of Object.values(store.data.record || {})) {
+    if (e && e.event in out && e.event !== 'days' && Date.parse(e.at) >= since) out[e.event]++;
+  }
+  return out;
+}

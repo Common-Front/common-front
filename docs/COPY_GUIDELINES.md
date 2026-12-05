@@ -144,6 +144,32 @@ As a safety net, body text, cards, and the footer use CSS `text-wrap: pretty` (a
 can use `text-wrap: balance`) so the renderer avoids short last lines — but write to avoid
 orphans anyway; the CSS is a backstop, not a license to ignore the line.
 
+### Parallel items hold a consistent length
+
+A set of sibling items shown together in the same visual frame — the "What we stand on"
+value cards (Solidarity / Safety / Trust), a row of feature cards, the steps of a
+how-it-works list — must be close to the same length. No single item should run noticeably
+longer than its siblings.
+
+This matters most for high-trust, safety-critical copy. When one card in a trust-focused set
+balloons to twice the length of the others, it reads as unbalanced and *less* trustworthy, not
+more — the eye catches the outlier as special pleading, and a frightened person skimming loses
+the parallel structure that made the set easy to scan. A calm, even rhythm is the goal;
+thoroughness is not.
+
+- **Match the sibling, not the maximum.** When editing one item in a set, hold it to the length
+  and sentence count of the others (the value cards run ~2 sentences / ~25-30 words each). If a
+  true claim won't fit, cut it to its core rather than letting the card grow — the longer detail
+  belongs in the Technical view or a dedicated section, never the summary card.
+- **Adding a claim is a change to the whole set.** Adding a sentence to one card means either
+  trimming it back or shortening the siblings to match. Never ship a set where one item is
+  visibly longer than the rest.
+- **This binds every language.** Check length parity in each locale (`public/i18n/*`), not just
+  English — a translation that runs long breaks the same rhythm the English set was balanced for.
+
+(Added after the Trust value card grew to ~48 words against ~27 for Solidarity and Safety, and
+had to be cut back to match — an imbalance that undercut the very trust the card is about.)
+
 ### Other
 
 - Sentence case for everything except proper nouns and the wordmark. No ALL-CAPS labels in body copy.

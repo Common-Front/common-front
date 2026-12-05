@@ -107,6 +107,9 @@ export const config = {
   RETAIN_AUDIT_DAYS: num('RETAIN_AUDIT_DAYS', 365),
   LEGAL_HOLD_MAX_DAYS: num('LEGAL_HOLD_MAX_DAYS', 180),
   SWEEP_INTERVAL_MINUTES: num('SWEEP_INTERVAL_MINUTES', 60),
+  COVERAGE_RETENTION_DAYS: num('COVERAGE_RETENTION_DAYS', 90),  // reviewer-coverage uptime log (server/coverage.js)
+  COVERAGE_PUBLIC_WINDOW_DAYS: num('COVERAGE_PUBLIC_WINDOW_DAYS', 30),  // public lagged-aggregate window
+  COVERAGE_PUBLIC_LAG_HOURS: num('COVERAGE_PUBLIC_LAG_HOURS', 24),      // ending this many hours ago, never live
   // Database backups (SQLite store). Deleted after this many days, so anything removed by
   // the retention policy is gone from backups too within this window.
   // Reviewer volunteer applications: deleted this many days after they arrive, or
@@ -137,10 +140,14 @@ export const config = {
   // Rejected/flagged suggestions are kept this long (so a reviewer can see history and
   // dedupe resubmissions), then swept. Published community resources are kept until retracted.
   RETAIN_RESOURCE_SUBMISSION_DAYS: num('RETAIN_RESOURCE_SUBMISSION_DAYS', 120),
+  RESOURCE_REVERIFY_DAYS: num('RESOURCE_REVERIFY_DAYS', 180),  // nudge reviewers to re-check a published resource after this long
   MAX_EVIDENCE_BYTES: num('MAX_EVIDENCE_BYTES', 25 * 1024 * 1024),
   MAX_EVIDENCE_FILES_PER_REPORT: num('MAX_EVIDENCE_FILES_PER_REPORT', 3),
   POW_DIFFICULTY_BITS: num('POW_DIFFICULTY_BITS', 18),
   SESSION_HOURS: num('SESSION_HOURS', 8),
+  REVIEWER_SESSION_DAYS: num('REVIEWER_SESSION_DAYS', 30),       // reviewer stays logged in while active; an UNUSED session expires after this
+  DUTY_PRESENCE_MINUTES: num('DUTY_PRESENCE_MINUTES', 15),       // on-duty reviewer counts as reachable if seen within this (or has a live push sub)
+  REVIEWER_PUSH_TTL_MINUTES: num('REVIEWER_PUSH_TTL_MINUTES', 30),
   // Reviewer two-factor: required by default in production.
   REQUIRE_TOTP: process.env.REQUIRE_TOTP ? process.env.REQUIRE_TOTP === '1' : process.env.NODE_ENV === 'production',
   // Per-connection limits (memory only, keyed by the daily-rotating source key).
