@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { esc, api, toast, verifiedIcon, alertStatus, ago, clock, solvePow, kvGet, kvSet, wipeLocal, size, dist } from './util.js';
 import { t, tt, LANGS, setLang, setGlobals, pickInitial, lang } from './i18n.js';
+import { FLAGS } from './flags.js';
 import { createMap } from './map.js';
 import { stripImage, kindOf, ACCEPTED } from './media.js';
 import { loadRegistry, routeBase, nodeForCell, streamBases } from './federation.js';
@@ -40,14 +41,47 @@ async function boot() {
     sel.innerHTML = LANGS.map((l) => `<option value="${l.code}" lang="${l.code}" ${l.code === lang() ? 'selected' : ''}>${esc(l.name)}</option>`).join('');
     sel.onchange = async () => { await setLang(sel.value, true); document.querySelectorAll('[data-lang]').forEach((x) => { x.value = sel.value; }); live.update(); route(); };
   });
-  const THEMES = ['rainbow', 'trans', 'panafrican'];
+  // ---- Solidarity & national-origin themes --------------------------------------------------
+  // Recolour the whole chrome (stripe, caution-tape banner, buttons, accents) to an identity flag
+  // or a country of origin. Opt-in via the picker; "CF Theme" clears it. Ink colours are computed
+  // for contrast so banner/button text stays legible on any flag colour.
+  const IDENTITY = {
+    rainbow: ['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#750787'],
+    trans: ['#5bcefa', '#f5a9b8', '#ffffff', '#f5a9b8', '#5bcefa'],
+    panafrican: ['#e31b23', '#000000', '#007a3d'],
+  };
+  const themeColors = (code) => IDENTITY[code] || FLAGS[code] || null;
   const curTheme = () => { try { return localStorage.getItem('cf-theme') || ''; } catch { return ''; } };
-  const applyTheme = (code) => { if (THEMES.includes(code)) document.documentElement.dataset.solidarity = code; else delete document.documentElement.dataset.solidarity; };
+  const relLum = (hex) => {
+    const n = parseInt(hex.slice(1), 16), f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    return 0.2126 * f((n >> 16) & 255) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255);
+  };
+  const inkOn = (hex) => { const L = relLum(hex), dk = (L + 0.05) / (relLum('#15171c') + 0.05), lt = 1.05 / (L + 0.05); return dk >= lt ? '#15171c' : '#ffffff'; };
+  const THEME_VARS = ['--cf-stripe', '--action', '--action-ink', '--live', '--live-ink', '--misreg', '--focus'];
+  const applyTheme = (code) => {
+    const el = document.documentElement, s = el.style, cols = code && themeColors(code);
+    if (!cols || !cols.length) { delete el.dataset.solidarity; THEME_VARS.forEach((p) => s.removeProperty(p)); return; }
+    el.dataset.solidarity = code;
+    const step = 100 / cols.length;
+    const stripe = 'linear-gradient(90deg,' + cols.map((c, i) => `${c} ${(i * step).toFixed(2)}% ${((i + 1) * step).toFixed(2)}%`).join(',') + ')';
+    const strong = cols.filter((c) => relLum(c) < 0.8);
+    const accent = strong[0] || cols[0], live = strong[1] || strong[0] || cols[0];
+    s.setProperty('--cf-stripe', stripe);
+    s.setProperty('--action', accent); s.setProperty('--action-ink', inkOn(accent));
+    s.setProperty('--live', live); s.setProperty('--live-ink', inkOn(live));
+    s.setProperty('--misreg', strong[1] || accent); s.setProperty('--focus', accent);
+  };
   applyTheme(curTheme());
+  const regionNames = (() => { try { return new Intl.DisplayNames([lang()], { type: 'region' }); } catch { return null; } })();
+  const countryName = (code) => { try { return (regionNames && regionNames.of(code)) || code; } catch { return code; } };
+  const countryOpts = Object.keys(FLAGS).map((c) => [c, countryName(c)]).sort((a, b) => a[1].localeCompare(b[1], lang()));
   document.querySelectorAll('[data-theme-sel]').forEach((sel) => {
-    const opts = [['', t('theme.off')], ['rainbow', t('theme.rainbow')], ['trans', t('theme.trans')], ['panafrican', t('theme.panafrican')]];
+    const opt = ([v, lbl]) => `<option value="${esc(v)}" ${v === curTheme() ? 'selected' : ''}>${esc(lbl)}</option>`;
+    const idOpts = [['rainbow', t('theme.rainbow')], ['trans', t('theme.trans')], ['panafrican', t('theme.panafrican')]];
     sel.setAttribute('aria-label', tt('theme.label'));
-    sel.innerHTML = opts.map(([v, lbl]) => `<option value="${v}" ${v === curTheme() ? 'selected' : ''}>${esc(lbl)}</option>`).join('');
+    sel.innerHTML = opt(['', t('theme.off')])
+      + `<optgroup label="${esc(tt('theme.group.solidarity'))}">${idOpts.map(opt).join('')}</optgroup>`
+      + `<optgroup label="${esc(tt('theme.group.national'))}">${countryOpts.map(opt).join('')}</optgroup>`;
     sel.onchange = () => { const v = sel.value; try { if (v) localStorage.setItem('cf-theme', v); else localStorage.removeItem('cf-theme'); } catch {} applyTheme(v); document.querySelectorAll('[data-theme-sel]').forEach((x) => { x.value = v; }); };
   });
   document.getElementById('source-link').href = META.sourceUrl;

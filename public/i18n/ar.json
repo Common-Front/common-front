@@ -696,8 +696,10 @@
  "print.state": "مساعدة محلية في {state}",
  "print.foot": "احتفظ بها في متناول يدك دون هاتف. commonfront.app",
  "theme.label": "سمة التضامن",
- "theme.off": "الألوان الافتراضية",
+ "theme.off": "CF Theme",
  "theme.rainbow": "الفخر",
  "theme.trans": "المتحوّلون",
- "theme.panafrican": "الوحدة الأفريقية"
+ "theme.panafrican": "الوحدة الأفريقية",
+ "theme.group.solidarity": "التضامن",
+ "theme.group.national": "حسب البلد"
 }

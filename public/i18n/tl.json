@@ -696,8 +696,10 @@
  "print.state": "Lokal na tulong sa {state}",
  "print.foot": "Itago kung saan maaabot nang walang telepono. commonfront.app",
  "theme.label": "Temang pagkakaisa",
- "theme.off": "Default na kulay",
+ "theme.off": "CF Theme",
  "theme.rainbow": "Pride",
  "theme.trans": "Trans",
- "theme.panafrican": "Pan-African"
+ "theme.panafrican": "Pan-African",
+ "theme.group.solidarity": "Pagkakaisa",
+ "theme.group.national": "Ayon sa bansa"
 }

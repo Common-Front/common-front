@@ -696,8 +696,10 @@
  "print.state": "በ{state} የአካባቢ እገዛ",
  "print.foot": "ስልክ ሳያስፈልግ ማግኘት በምትችልበት ስፍራ አስቀምጠው። commonfront.app",
  "theme.label": "የአብሮነት ገጽታ",
- "theme.off": "ነባሪ ቀለማት",
+ "theme.off": "CF Theme",
  "theme.rainbow": "ኩራት",
  "theme.trans": "ትራንስ",
- "theme.panafrican": "አፍሪካዊ አንድነት"
+ "theme.panafrican": "አፍሪካዊ አንድነት",
+ "theme.group.solidarity": "አንድነት",
+ "theme.group.national": "በአገር"
 }

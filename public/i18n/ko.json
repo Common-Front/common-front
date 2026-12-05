@@ -696,8 +696,10 @@
  "print.state": "{state} 지역 지원",
  "print.foot": "휴대폰 없이도 볼 수 있는 곳에 두세요. commonfront.app",
  "theme.label": "연대 테마",
- "theme.off": "기본 색상",
+ "theme.off": "CF Theme",
  "theme.rainbow": "프라이드",
  "theme.trans": "트랜스",
- "theme.panafrican": "범아프리카"
+ "theme.panafrican": "범아프리카",
+ "theme.group.solidarity": "연대",
+ "theme.group.national": "국가별"
 }

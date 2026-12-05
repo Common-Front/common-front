@@ -596,16 +596,9 @@ ol.steps-list { padding-inline-start: 22px; } ol.steps-list li { margin: 8px 0; 
   .pt-res { columns: 2; column-gap: 24px; }
 }
 
-/* Solidarity themes (opt-in, set via the footer picker → html[data-solidarity]). DECORATIVE ONLY:
-   a thin flag stripe + the headline offset color. Never touches the safety-critical vars
-   (--live, --action, --verified/--unconfirmed/--retracted, --ink), so the caution-tape banner,
-   call/report buttons, alert-status badges and trust badges keep full contrast in every theme. */
+/* Solidarity & national-origin themes (opt-in via the picker → html[data-solidarity]).
+   The picker's JS sets --cf-stripe plus --action/--live/--misreg/--focus (with contrast-safe ink)
+   on <html>, so the flag stripe, the caution-tape banner and the buttons all recolour together. */
 .solidarity-stripe { display: none; height: 6px; width: 100%; }
-html[data-solidarity] .solidarity-stripe { display: block; }
-html[data-solidarity="rainbow"] .solidarity-stripe { background: repeating-linear-gradient(90deg, #e40303 0 24px, #ff8c00 24px 48px, #ffed00 48px 72px, #008026 72px 96px, #004dff 96px 120px, #750787 120px 144px); }
-html[data-solidarity="trans"] .solidarity-stripe { background: repeating-linear-gradient(90deg, #5bcefa 0 28px, #f5a9b8 28px 56px, #ffffff 56px 84px, #f5a9b8 84px 112px, #5bcefa 112px 140px); }
-html[data-solidarity="panafrican"] .solidarity-stripe { background: repeating-linear-gradient(90deg, #ce1126 0 36px, #000000 36px 72px, #007a3d 72px 108px); }
-html[data-solidarity="rainbow"] { --misreg: #750787; }
-html[data-solidarity="trans"] { --misreg: #5bcefa; }
-html[data-solidarity="panafrican"] { --misreg: #007a3d; }
+html[data-solidarity] .solidarity-stripe { display: block; background: var(--cf-stripe, transparent); }
 .theme-sel { margin-inline-start: 6px; }

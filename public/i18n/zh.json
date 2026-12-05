@@ -696,8 +696,10 @@
  "print.state": "{state} 本地求助",
  "print.foot": "放在无需手机也能取用的地方。commonfront.app",
  "theme.label": "团结主题",
- "theme.off": "默认配色",
+ "theme.off": "CF Theme",
  "theme.rainbow": "骄傲",
  "theme.trans": "跨性别",
- "theme.panafrican": "泛非"
+ "theme.panafrican": "泛非",
+ "theme.group.solidarity": "团结",
+ "theme.group.national": "按国家"
 }

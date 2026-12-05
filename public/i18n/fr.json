@@ -696,8 +696,10 @@
  "print.state": "Aide locale dans {state}",
  "print.foot": "Gardez-la à portée de main, sans téléphone. commonfront.app",
  "theme.label": "Thème de solidarité",
- "theme.off": "Couleurs par défaut",
+ "theme.off": "CF Theme",
  "theme.rainbow": "Fierté",
  "theme.trans": "Trans",
- "theme.panafrican": "Panafricain"
+ "theme.panafrican": "Panafricain",
+ "theme.group.solidarity": "Solidarité",
+ "theme.group.national": "Par pays"
 }

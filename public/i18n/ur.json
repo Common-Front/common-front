@@ -696,8 +696,10 @@
  "print.state": "{state} میں مقامی مدد",
  "print.foot": "اسے ایسی جگہ رکھیں جہاں فون کے بغیر پہنچ سکیں۔ commonfront.app",
  "theme.label": "یکجہتی تھیم",
- "theme.off": "طے شدہ رنگ",
+ "theme.off": "CF Theme",
  "theme.rainbow": "پرائیڈ",
  "theme.trans": "ٹرانس",
- "theme.panafrican": "پین افریقن"
+ "theme.panafrican": "پین افریقن",
+ "theme.group.solidarity": "یکجہتی",
+ "theme.group.national": "ملک کے لحاظ سے"
 }
