@@ -54,7 +54,7 @@ About 2 hours.
 2. Enter your username, your password, and the current 6-digit code from your authenticator app. If you've lost your phone, type one of your **recovery codes** in that same field instead — it works once, then it's spent.
 3. Press **Sign in**.
 
-Sessions last 8 hours. When one runs out you'll be sent back to the sign-in screen. **Sign out** (top right) when you're done, especially on a phone.
+You stay signed in while you keep using the console — a session ends only when you **Sign out** or leave the device untouched for 30 days. Still **Sign out** (top right) when you're done, especially on a shared or personal phone.
 
 If you get 5 wrong attempts in a row, sign-in for that username is locked for 15 minutes. See [Troubleshooting](#14-troubleshooting).
 
@@ -93,14 +93,14 @@ It installs alongside the public app (they're separate), opens straight into the
 
 ## 5. A shift, step by step
 
-1. Sign in and open **Live alerts**. Press **Go on duty**. The yellow strip at the top of the public app now says reviewers are on duty, and the people reporting know someone is watching.
+1. Sign in and tap the **On duty** toggle in the header (it's on every tab). Allow notifications when asked, so your phone can buzz you about new reports even with the console closed. The yellow strip at the top of the public app now says reviewers are on duty, and the people reporting know someone is watching.
 2. **Live alerts first.** Deal with active alerts and anything eligible for screening. Aim to act within **10 minutes** of a report arriving.
 3. **Reports** next. Work oldest first.
 4. **Summaries**: approve other people's drafts, and write drafts for reports you verified.
 5. **Appeals**, if any are open and you weren't involved.
-6. Before leaving, press **Go off duty**, then **Sign out**.
+6. Before leaving, tap the header toggle to go **off duty**, then **Sign out**.
 
-Closing the tab ends duty on its own within 3 minutes. If the server restarts, everyone goes off duty, so press **Go on duty** again if the button shows you're off.
+Your duty status now sticks: it stays on through closing the console, a sleeping phone, and server restarts — so an on-duty reviewer with notifications on gets buzzed about new reports even when the console is closed. It only ends when you tap **off duty** or **Sign out**. One caveat: to the public you count as "on duty" only while you're *reachable* — notifications enabled, or the console opened recently. If notifications are off and the console has been closed a while, reopen it (or turn notifications on) to show as on duty again.
 
 ## 6. Live alerts: the 60-second check
 
@@ -229,7 +229,7 @@ If you lose your phone: sign in with a recovery code, then set up your authentic
 
 | What you see | What to do |
 |---|---|
-| You're on duty, but the public strip says no reviewers are on duty | Duty is kept alive by the open tab. If the tab was in the background, your phone slept, or the server restarted, duty may have ended. Open **Live alerts** and press **Go on duty** again. |
+| You're on duty, but the public strip says no reviewers are on duty | You count publicly only while *reachable*. If notifications are off and the console has been closed a while, you won't show until you reopen it or enable notifications. Your duty toggle itself stays on. |
 | "Too old to alert on; it will go through normal review" | The report started more than an hour ago. Review it from **Reports** instead. |
 | "Alert was retracted" | Someone already retracted it. Refresh. |
 | "Give a short public reason" | Type a reason before pressing **Retract**. |
@@ -278,5 +278,5 @@ When you report a problem to an admin, say what you clicked, the exact message, 
 - **Verify a fact** only with evidence, independent reports, or public record.
 - **Summary:** conduct not people, neutral verbs, no identifiers, general area only.
 - **Two-person rule:** you never approve your own work.
-- **Session:** 8 hours. **Lockout:** 5 failures, 15 minutes.
+- **Session:** stays active while you use the console; expires after 30 days unused. **Lockout:** 5 failures, 15 minutes.
 - **Never** download, screenshot or share evidence.

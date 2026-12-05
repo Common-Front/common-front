@@ -120,7 +120,7 @@ Every operator command runs through `cf`, with `sudo`:
 
 Usernames are 3–32 characters: lowercase letters, numbers, `_ . -`.
 
-**Commands that change data restart the app** so the change takes effect right away, which takes about 2 seconds. Reviewers on duty need to press **Go on duty** again afterwards. `list-reviewers`, `backup` and `transparency-report` don't restart anything.
+**Commands that change data restart the app** so the change takes effect right away, which takes about 2 seconds. On-duty reviewers stay on duty across the restart — their status is stored, not held in memory. `list-reviewers`, `backup` and `transparency-report` don't restart anything.
 
 **Typing passwords:** the password prompt shows what you type. To keep it hidden and out of your shell history, type it into `read -rs` first and pass it in:
 
@@ -209,9 +209,19 @@ The settings you're most likely to change:
 
 Every value in [server/config.js](../server/config.js) can be set here by name, including all retention periods and rate limits. Change retention only after updating the [retention policy](RETENTION.md) you publish.
 
+**Reviewer duty & notifications.** These default sensibly; change them in `env` only if you need to:
+
+| Setting | What | Default |
+|---|---|---|
+| `REVIEWER_SESSION_DAYS` | A reviewer stays signed in while active; an unused session expires after this many days. | `30` |
+| `DUTY_PRESENCE_MINUTES` | An on-duty reviewer counts as reachable — and shows on the public "reviewers on duty" strip — if seen within this, or while they have a live notification subscription. | `15` |
+| `REVIEWER_PUSH_TTL_MINUTES` | How long the push service holds a reviewer buzz for a phone that's currently offline. | `30` |
+| `RESOURCE_REVERIFY_DAYS` | A published community resource is flagged in the console for re-verification after this long. | `180` |
+| `COVERAGE_RETENTION_DAYS` | How long the identity-free reviewer-coverage uptime log is kept. | `90` |
+
 **Wrap values containing spaces in quotes**, for example `SERVICE_AREA_NAME="the Washington–Baltimore region"`. Never put a space around `=`.
 
-**What a restart does:** it takes about 2 seconds. While it's down, people watching the map reconnect on their own. Everyone goes **off duty** (tell on-duty reviewers to press **Go on duty** again). Sign-in lockouts and the per-connection daily report limits reset. Nothing stored is lost.
+**What a restart does:** it takes about 2 seconds. While it's down, people watching the map reconnect on their own. On-duty reviewers stay on duty across the restart (their status is stored). Sign-in lockouts and the per-connection daily report limits reset. Nothing stored is lost.
 
 ## 9. Running the service
 
@@ -448,7 +458,7 @@ Reviewers can't dispatch help, and neither can the app. Decide quickly whether c
 | Person lost their phone **and** their recovery codes | Both factors gone. | `sudo cf enroll-totp <name>`, hand the new setup and codes over in person. |
 | "Too many attempts" | 5 failures lock that username for 15 minutes. | Wait. A restart also clears it, but find out first who made the attempts. |
 | "Two-factor sign-in is required" | The account has no two-factor. | `sudo cf enroll-totp <name>` |
-| Constantly signed out | Sessions last 8 hours (`SESSION_HOURS`). A password change or reset also ends sessions. | Expected. Raise `SESSION_HOURS` only if you must. |
+| Constantly signed out | Reviewer sessions stay active while the console is in use and expire only after 30 days unused (`REVIEWER_SESSION_DAYS`). A password change or reset also ends sessions. | Rarely needed now; a device untouched for 30 days signs in again. |
 | A report is stuck, claimed by someone who isn't around | — | Open it in the console and press **Take over this report**. Admins can do this any time; other reviewers 24 hours after the claim. The takeover is logged. |
 | A `cf` change didn't take effect | The app wasn't restarted (for example, it was stopped when you ran the command). | `sudo systemctl restart common-front` |
 
@@ -459,7 +469,7 @@ Reviewers can't dispatch help, and neither can the app. Decide quickly whether c
 | New alerts don't appear on the map until people reload | `sudo journalctl -u caddy -n 50` | The live stream (`/api/alerts/stream`) needs Caddy's no-buffering block. Re-run `setup.sh` to restore the Caddyfile. Some VPNs and corporate networks cut long connections; the app reconnects. |
 | Phone notifications don't arrive | On the phone: notifications allowed for the site; on iPhone, installed to the Home Screen (iOS 16.4+) | Make sure the phone is watching an area that contains the alert. Check the logs: `sudo journalctl -u common-front \| grep -i push`. |
 | Notifications stopped for everyone | `sudo ls -l /var/lib/common-front/vapid.json` | If the file was deleted or replaced, old subscriptions no longer work. Everyone has to turn alerts off and on again. Never delete this file. |
-| The yellow strip says no reviewers on duty when someone is | Duty is kept in memory and refreshed by the reviewer's open tab. | A restart or a sleeping phone ends it. Have them press **Go on duty** again. |
+| The yellow strip says no reviewers on duty when someone is | Duty is persistent, but a reviewer counts publicly only while *reachable* (notifications on, or console opened recently). | Have them open the console and allow notifications; their duty toggle itself stays on. |
 
 ### Reports and submissions
 

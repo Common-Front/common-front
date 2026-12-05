@@ -43,10 +43,7 @@ async function route() {
 function viewAlerts() {
   const byId = Object.fromEntries(Q.reports.map((r) => [r.id, r]));
   app.innerHTML = `<h1>Live alerts</h1>
-    <div class="card row" style="justify-content:space-between">
-      <span><span class="dot ${Q.me.onDuty ? '' : 'off'}"></span> <strong>${Q.me.onDuty ? 'You are on duty' : 'You are off duty'}</strong>
-        <span class="muted small"> · ${Q.staffed ? 'The public sees: reviewers on duty' : 'The public sees: no reviewers on duty'}</span></span>
-      <button class="btn ${Q.me.onDuty ? 'secondary' : ''}" id="duty">${Q.me.onDuty ? 'Go off duty' : 'Go on duty'}</button></div>
+    <p class="muted small">${Q.staffed ? 'The public sees: reviewers on duty.' : 'The public sees: no reviewers on duty.'} Use the duty toggle in the header to go on or off duty.</p>
     <p class="muted small">Reviewer coverage (internal, not public): ${Q.coverage ? (Q.coverage['1'].pct + '% today · ' + Q.coverage['7'].pct + '% 7-day · ' + Q.coverage['30'].pct + '% 30-day') : '—'}. Goal: a reviewer on duty across local daytime hours.</p>
     <p class="muted">Speed matters here, but so does restraint. Screen a single report only if it is plausible, firsthand, recent, and not an obvious attempt to draw people somewhere. Retract anything that looks false; retractions are pushed to devices.</p>
     <h2>Active alerts</h2>
@@ -61,7 +58,6 @@ function viewAlerts() {
     ${Q.alertable.length ? Q.alertable.map((id) => { const r = byId[id]; return `<div class="card row" style="justify-content:space-between">
       <span><a href="#queue/${esc(id)}">${esc(subjLabel(r.unit))} — ${esc(catLabel(r.category))}</a> <span class="muted small">${ago(r.occurredAt)} · ${esc(r.jurisdiction)} · ${r.evidence} file(s)</span></span>
       <button class="btn secondary" data-screen="${esc(id)}">Release as unconfirmed alert</button></div>`; }).join('') : '<p class="muted">None.</p>'}`;
-  document.getElementById('duty').onclick = () => setDuty(!Q.me.onDuty).then(route);
   app.querySelectorAll('[data-verify]').forEach((b) => b.onclick = () => act(`/api/review/alerts/${b.dataset.verify}/verify`, {}, 'Alert verified'));
   app.querySelectorAll('[data-retract]').forEach((b) => b.onclick = () => act(`/api/review/alerts/${b.dataset.retract}/retract`, { reason: app.querySelector(`[data-reason="${b.dataset.retract}"]`).value }, 'Alert retracted'));
   app.querySelectorAll('[data-screen]').forEach((b) => b.onclick = () => { if (confirm('Release this single report as an Unconfirmed area alert now?')) act(`/api/review/reports/${b.dataset.screen}/screen-alert`, {}, 'Alert released'); });
