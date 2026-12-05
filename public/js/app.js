@@ -9,6 +9,10 @@ import { scrub } from '/shared/scrub.js';
 import { encode, coarsen, center, areaAround, WATCH_RADIUS_KM, bounds as geoBounds } from '/shared/geohash.js';
 
 const app = document.getElementById('app');
+// One-time cleanup: a short-lived "Remember my topics on this phone" option (Dec 5, 2026) could
+// save the reader's Your safety topics here. Erase any saved copy on every start, whether or not
+// the reader ever opens Help. Keep this line for good: phones that come back later still need it.
+try { localStorage.removeItem('cf-sec-topics'); } catch {}
 let META, JURIS, KYR;
 const catLabel = (id) => tt(`cat.${id}`);
 const eqLabel = (id) => tt(`eq.${id}`);
@@ -656,28 +660,14 @@ function safetyBody() {
 }
 
 // Opt-in topics on the "Your safety" tab. Nothing beyond the basics shows until the reader
-// picks a topic. Picks live in memory for this visit only, unless the reader turns on
-// "Remember my topics on this phone" (off by default): a saved list of topics could itself
-// say something about a person if someone else looks through the phone. Picks are never
-// sent anywhere, and Exit (wipeLocal) erases the saved list with the rest of localStorage.
+// picks a topic. Picks live in memory only: never written to the device, never sent anywhere,
+// gone when the app closes or Exit is tapped. A saved list of topics ("agents at the door",
+// "crossing a border", "someone checking your phone") would be evidence about the person on a
+// seized or searched phone, so there is no "remember" option, by design. See docs/SAFETY.md.
 const SEC_TOPICS = ['protest', 'door', 'plan', 'record', 'online', 'phone', 'border', 'chats'];
 const SEC_TOPIC_LINES = 4;
-const SEC_KEY = 'cf-sec-topics';
-let secPicks = null; // Set of topic ids for this visit; loaded lazily so a saved list is read once.
-function secLoad() {
-  if (secPicks) return secPicks;
-  secPicks = new Set();
-  try {
-    const saved = JSON.parse(localStorage.getItem(SEC_KEY) || '[]');
-    if (Array.isArray(saved)) saved.filter((id) => SEC_TOPICS.includes(id)).forEach((id) => secPicks.add(id));
-  } catch {}
-  return secPicks;
-}
-const secRemembered = () => { try { return localStorage.getItem(SEC_KEY) !== null; } catch { return false; } };
-function secSave() {
-  if (!secRemembered()) return;
-  try { localStorage.setItem(SEC_KEY, JSON.stringify([...secPicks])); } catch {}
-}
+const secPicks = new Set(); // this visit only
+const secLoad = () => secPicks;
 function safetyTopicsBody() {
   const picks = secLoad();
   const chips = SEC_TOPICS.map((id) => `<button type="button" data-sec-topic="${id}" aria-pressed="${picks.has(id)}" aria-controls="sec-t-${id}">${t(`sec.t.${id}.h`)}</button>`).join('');
@@ -691,7 +681,6 @@ function safetyTopicsBody() {
       <div class="topicpick" role="group" aria-labelledby="sec-pick-h">${chips}</div>
       <p class="muted small" id="sec-pick-none"${picks.size ? ' hidden' : ''}>${t('sec.pick.none')}</p>
       <div class="sectopics">${cards}</div>
-      <label class="secremember"><input type="checkbox" id="sec-remember"${secRemembered() ? ' checked' : ''}> ${t('sec.pick.remember')}</label>
       <p class="muted small">${t('sec.pick.privacy')}</p>
     </section>`;
 }
@@ -705,15 +694,7 @@ function wireSafetyTopics() {
     else { picks.add(id); card.hidden = false; card.open = true; } // a fresh pick opens, so the tap shows its result
     b.setAttribute('aria-pressed', String(picks.has(id)));
     if (none) none.hidden = picks.size > 0;
-    secSave();
   });
-  const rem = document.getElementById('sec-remember');
-  if (rem) rem.onchange = () => {
-    try {
-      if (rem.checked) localStorage.setItem(SEC_KEY, JSON.stringify([...picks]));
-      else localStorage.removeItem(SEC_KEY);
-    } catch {}
-  };
 }
 // #/safety is a shortcut; it lands on the Help page's "Your safety" tab.
 function viewSafety() { go('#/help/safety'); }

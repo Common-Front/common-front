@@ -11,6 +11,19 @@ Common Front exists to document and warn, never to direct people toward confront
 - **Report only what you saw yourself.** Ask other witnesses to make their own reports; independent reports are what make verification possible.
 - **Protect your device.** Leave "remember receipt" off if someone else might see your phone. **Exit** (or Esc three times) wipes Common Front's data on the device and leaves the site.
 
+## What the app keeps on a phone
+
+A phone can be taken at a raid or a stop, searched at a border, or looked through by someone at home. Anything Common Front leaves on it can be used against the person holding it.
+
+- **Never keep anything that reveals a person's situation.** That means the topics they picked, the help they looked for, the pages they read, or anything that hints at their status, identity or fears. This is not a setting: there is no opt-in for it either. A "remember this" switch hands a risk decision to a frightened person, and a saved list is evidence.
+- **Personal choices live in memory only.** They are gone when the app closes or Exit is tapped. Picking again on the next visit is the cost, and we accept it.
+- **Only what a feature cannot work without is stored**, kept when the person sets up that feature, and erased by Exit: watched areas (needed for alerts) and report receipts (needed to correct or delete a report, off unless turned on).
+- **Choices about what someone reads are never sent to the server either.**
+- **Removing a stored item means erasing it from phones too**, on every start, not just no longer writing it.
+- **Display preferences** (language, theme, Plain/Technical) are kept on the device by deliberate decision (Dec 5, 2026). Any new stored key must be justified against this section; `tests/device-storage.test.js` fails on any key not on its allow-list.
+
+(Added after a "Remember my topics on this phone" option shipped on the Your safety tab on Dec 5, 2026. It was removed the same day, and the app now erases any saved copy on start.)
+
 ## Why alerts look the way they do
 
 | Alert includes | Alert excludes, and why |
