@@ -29,6 +29,14 @@ function refreshInstall() {
   const btn = document.getElementById('install');
   if (btn) btn.hidden = !deferredPrompt || installed();
 }
+// Manual add-to-home instructions by platform. On Android the one-tap prompt may not fire when the
+// main Common Front app is already installed (its scope covers /console/), so name the menu path.
+function installHintText() {
+  const ua = navigator.userAgent || '';
+  if (/iPhone|iPad|iPod/.test(ua)) return 'On iPhone or iPad, open this page in Safari, tap the Share button, then \u201cAdd to Home Screen\u201d.';
+  if (/Android/.test(ua)) return 'On Android, open your browser menu (\u22ee) and tap \u201cInstall app\u201d or \u201cAdd to Home screen\u201d. If the main Common Front app is already installed, the one-tap button above may not appear \u2014 use the menu.';
+  return 'In your browser\u2019s menu, choose \u201cInstall\u201d or \u201cAdd to Home screen\u201d.';
+}
 
 async function boot() {
   try { await api('/api/review/me'); loadConsole(); }
@@ -52,7 +60,7 @@ function renderLogin() {
       <h2 style="margin-top:0;font-size:1rem">Install the console app</h2>
       <p class="muted small">Add Common Front Console to this device for a dedicated, full-screen app with its own icon. It only works for signed-in reviewers.</p>
       <button class="btn secondary" id="install" hidden>Install console app</button>
-      <p class="muted small" id="installhint">On iPhone or iPad, open this page in Safari, tap the Share button, then “Add to Home Screen”.</p>
+      <p class="muted small" id="installhint">${installHintText()}</p>
     </div>`;
   document.getElementById('lf').onsubmit = async (e) => {
     e.preventDefault();

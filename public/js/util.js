@@ -70,6 +70,13 @@ export async function kvSet(k, v) {
   const d = await db();
   return new Promise((res) => { const t = d.transaction(OS, 'readwrite'); t.objectStore(OS).put(v, k); t.oncomplete = res; });
 }
+
+/** Ask the browser not to evict this origin's data (watched areas, saved receipts). Best-effort,
+ *  idempotent; Android/Chromium can clear best-effort storage under pressure without this. */
+export async function persistStorage() {
+  try { if (navigator.storage?.persist && !(await navigator.storage.persisted())) return await navigator.storage.persist(); } catch {}
+  return false;
+}
 export async function wipeLocal() {
   try { localStorage.clear(); sessionStorage.clear(); } catch {}
   try { await new Promise((r) => { const q = indexedDB.deleteDatabase(DB); q.onsuccess = q.onerror = q.onblocked = r; }); } catch {}

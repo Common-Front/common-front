@@ -86,7 +86,7 @@ function setDutyUI(on) {
   if (d) { d.hidden = false; d.textContent = on ? '● On duty' : 'Go on duty'; d.className = 'btn' + (on ? ' danger' : ''); d.dataset.on = on ? '1' : ''; }
 }
 async function setDuty(on) {
-  if (on) { const r = await enableReviewerPush(); if (!r.ok && r.reason === 'denied') toast('Allow notifications to be buzzed while the console is closed'); }
+  if (on) { const r = await enableReviewerPush(); if (!r.ok && r.reason === 'denied') toast(typeof Notification !== 'undefined' && Notification.permission === 'denied' ? 'Notifications are blocked for this site. Open your browser site settings (the lock or info icon in the address bar) -> Permissions -> Notifications -> Allow, then toggle duty again.' : 'Allow notifications to be buzzed while the console is closed'); }
   try {
     const res = await api('/api/review/duty', { method: 'POST', body: { on } });
     setDutyUI(res.onDuty);
