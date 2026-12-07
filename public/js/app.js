@@ -658,7 +658,7 @@ function safetyBody() {
       <ul><li>${t('sec.stop.1')}</li><li>${t('sec.stop.2')}</li></ul></div>
     <p class="muted">${t('sec.limits')}</p>
     ${safetyTopicsBody()}
-    <p class="muted small">${t('sec.more', { _eff: `<a href="https://ssd.eff.org" target="_blank" rel="noopener noreferrer">Surveillance Self-Defense</a>` })}</p>`;
+    <p class="muted small">${t('sec.more', { _eff: `<a href="/go/eff" target="_blank" rel="noopener noreferrer">Surveillance Self-Defense</a>` })}</p>`;
 }
 
 // Opt-in topics on the "Your safety" tab. Nothing beyond the basics shows until the reader
