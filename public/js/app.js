@@ -88,7 +88,9 @@ async function boot() {
   const setChrome = (c) => { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', c); };
   const THEME_VARS = ['--cf-stripe', '--action', '--action-ink', '--live', '--live-ink', '--misreg', '--accent-text'];
   const applyTheme = (code) => {
-    const el = document.documentElement, s = el.style, cols = code && themeColors(code);
+    const el = document.documentElement, s = el.style;
+    el.classList.toggle('low-sensory', code === 'low');
+    const cols = code && code !== 'low' && themeColors(code);
     if (!cols || !cols.length) { delete el.dataset.solidarity; THEME_VARS.forEach((p) => s.removeProperty(p)); setChrome(DEFAULT_CHROME); return; }
     el.dataset.solidarity = code;
     const step = 100 / cols.length;
@@ -111,7 +113,7 @@ async function boot() {
     const opt = ([v, lbl]) => `<option value="${esc(v)}" ${v === curTheme() ? 'selected' : ''}>${esc(lbl)}</option>`;
     const idOpts = [['rainbow', t('theme.rainbow')], ['progress', t('theme.progress')], ['trans', t('theme.trans')], ['nonbinary', t('theme.nonbinary')], ['bi', t('theme.bi')], ['lesbian', t('theme.lesbian')], ['pan', t('theme.pan')], ['ace', t('theme.ace')], ['intersex', t('theme.intersex')], ['panafrican', t('theme.panafrican')], ['disability', t('theme.disability')]];
     sel.setAttribute('aria-label', tt('theme.label'));
-    sel.innerHTML = opt(['', t('theme.off')])
+    sel.innerHTML = opt(['', t('theme.off')]) + opt(['low', t('theme.lowsensory')])
       + `<optgroup label="${esc(tt('theme.group.national'))}">${countryOpts.map(opt).join('')}</optgroup>`
       + `<optgroup label="${esc(tt('theme.group.solidarity'))}">${idOpts.map(opt).join('')}</optgroup>`;
     sel.onchange = () => { const v = sel.value; try { if (v) localStorage.setItem('cf-theme', v); else localStorage.removeItem('cf-theme'); } catch {} applyTheme(v); document.querySelectorAll('[data-theme-sel]').forEach((x) => { x.value = v; }); };
