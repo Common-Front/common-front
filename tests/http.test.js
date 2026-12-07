@@ -106,6 +106,13 @@ test('reviewer presence: count-only, needs a session, never exposed publicly', a
   await fetch(base + '/api/review/duty', { method: 'POST', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify({ on: false }) });
 });
 
+test('/go/<key> redirects to an allowlisted URL; unknown key 404s', async () => {
+  const eff = await fetch(base + '/go/eff', { redirect: 'manual' });
+  assert.equal(eff.status, 302);
+  assert.equal(eff.headers.get('location'), 'https://ssd.eff.org');
+  assert.equal((await fetch(base + '/go/nope', { redirect: 'manual' })).status, 404);
+});
+
 test('browser proof-of-work hash matches node sha256', async () => {
   const src = fs.readFileSync(new URL('../public/js/pow-worker.js', import.meta.url), 'utf8');
   const posted = [];

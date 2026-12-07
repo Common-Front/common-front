@@ -710,6 +710,13 @@ export function createServer(store = openStore()) {
     let urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (urlPath === '/' || urlPath === '') urlPath = '/index.html';
     // The reviewer console is now its own installable app at /console/.
+    if (urlPath.startsWith('/go/')) {
+      // Same-origin proxy for the few outbound links, so no third-party origin ships in client code.
+      // Fixed allowlist only — never an arbitrary target, so this can't become an open redirect.
+      const dest = { '/go/eff': 'https://ssd.eff.org', '/go/translate': 'https://github.com/Common-Front/common-front/blob/main/docs/TRANSLATING.md' }[urlPath];
+      if (dest) { res.writeHead(302, { ...securityHeaders, Location: dest }); return res.end(); }
+      res.writeHead(404, securityHeaders); return res.end();
+    }
     if (urlPath === '/review' || urlPath === '/review/' || urlPath === '/review.html') { res.writeHead(302, { ...securityHeaders, Location: '/console/' }); return res.end(); }
     if (urlPath === '/console' || urlPath === '/console/') urlPath = '/console/index.html';
     const prefix = urlPath.startsWith('/shared/') ? '/shared/' : '/';
