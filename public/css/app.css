@@ -19,6 +19,10 @@
   --action: #e0115f;       /* report and other "do it" buttons (white text 4.8:1) */
   --action-ink: #ffffff;
   --misreg: #ff3d7f;       /* the offset second ink on headlines */
+  /* Knockout-halo "misprint": a paper-coloured band separates the navy fill from the offset
+     echo, so the two saturated inks never share an edge (removes the chromostereopsis shimmer). */
+  --misprint: 1px 1px 0 var(--paper), 2px 2px 0 var(--paper), 3px 3px 0 var(--paper), 4px 4px 0 var(--misreg), 5px 5px 0 var(--misreg);
+  --misprint-rtl: -1px 1px 0 var(--paper), -2px 2px 0 var(--paper), -3px 3px 0 var(--paper), -4px 4px 0 var(--misreg), -5px 5px 0 var(--misreg);
   --live: #ffd84d;         /* caution tape: anything happening now */
   --live-ink: #1b2a6b;
   --verified: #1b2a6b; --verified-bg: #e4e9f7;
@@ -113,7 +117,7 @@ a[href^="tel:"]:not(.btn), .nowrap { white-space: nowrap; }
 
 /* --- type ----------------------------------------------------------------- */
 h1, .display { font: 400 clamp(36px, 8vw, 52px)/.98 var(--display); color: var(--ink); letter-spacing: .005em; margin: 4px 0 12px;
-  text-shadow: 2px 2px 0 var(--misreg); }
+  text-shadow: var(--misprint); }
 h2 { font: 400 clamp(22px, 3.2vw, 26px)/1.1 var(--display); color: var(--ink); letter-spacing: .01em; margin: 28px 0 8px; }
 h3 { font-size: 17px; font-weight: 700; margin: 16px 0 6px; color: var(--ink); }
 :lang(zh) :is(h1, h2, .display), :lang(ko) :is(h1, h2, .display), :lang(ar) :is(h1, h2, .display),
@@ -124,7 +128,7 @@ p { margin: 8px 0; }
 code, .mono { font-family: var(--mono); }
 
 /* --- home ------------------------------------------------------------------- */
-.hero h1 { font-size: clamp(52px, 15vw, 104px); line-height: .95; margin: 10px 0 16px; text-shadow: 2px 2px 0 var(--misreg); }
+.hero h1 { font-size: clamp(52px, 15vw, 104px); line-height: .95; margin: 10px 0 16px; text-shadow: var(--misprint); }
 .hero h1 span { display: block; }
 .hero .lede { margin-bottom: 18px; font-size: 17px; color: var(--muted); }
 .cta { display: grid; gap: 8px; margin: 18px 0 10px; max-width: 420px; }
@@ -274,6 +278,14 @@ textarea { min-height: 110px; resize: vertical; }
 .dot.off { background: var(--muted); animation: none; }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, #46c23a 60%, transparent); } 70% { box-shadow: 0 0 0 8px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
 @media (prefers-reduced-motion: reduce) { .dot { animation: none; } .btn:active { transform: none; } .toast { transition: none; } }
+/* Low-sensory mode: chosen in the theme picker. Flattens the misprint to a single calm ink,
+   warms the page to cut glare, and stops the pulsing/glowing live dot. */
+html.low-sensory { --misprint: none; --misprint-rtl: none; background: #faf8f3; }
+html.low-sensory body { background: #faf8f3; }
+html.low-sensory .dot { animation: none; }
+html.low-sensory .live-banner .dot:not(.off) { filter: none; }
+/* OS "increase contrast" always flattens the decorative misprint, whatever theme is set. */
+@media (prefers-contrast: more) { :root { --misprint: none; --misprint-rtl: none; } }
 
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th, td { text-align: start; padding: 8px; border-bottom: 1px solid var(--hair); vertical-align: top; }
@@ -295,7 +307,7 @@ details[open] > summary { border-bottom: 1px solid var(--hair); margin-bottom: 8
 
 /* --- right-to-left ------------------------------------------------------------------- */
 [dir="rtl"] .map-wrap, [dir="rtl"] .receipt, [dir="rtl"] input[type=datetime-local], [dir="rtl"] #rcpt { direction: ltr; }
-[dir="rtl"] h1, [dir="rtl"] .display { text-shadow: -3px 3px 0 var(--misreg); }
+[dir="rtl"] h1, [dir="rtl"] .display { text-shadow: var(--misprint-rtl); }
 @media (max-width: 720px) {
   .split { margin: -22px -16px 12px; border-width: 0 0 2px; border-radius: 0; }
   .map-full, #pane > #map { margin-inline: -16px; }
@@ -320,7 +332,7 @@ details[open] > summary { border-bottom: 1px solid var(--hair); margin-bottom: 8
   .top .nav a.go { font-weight: 700; }
   main { padding-top: 20px; }
   .split { margin-top: -20px; }
-  .hero h1 { font-size: 64px; line-height: .95; text-shadow: 3px 3px 0 var(--misreg); margin: 4px 0 16px; }
+  .hero h1 { font-size: 64px; line-height: .95; text-shadow: var(--misprint); margin: 4px 0 16px; }
   .hero .lede { font-size: 16px; color: #3a3f4c; margin: 0 0 18px; }
   .cta { max-width: none; gap: 10px; }
   .cta .btn { border-radius: 14px; padding: 14px; font-size: 17px; }
@@ -364,7 +376,7 @@ details[open] > summary { border-bottom: 1px solid var(--hair); margin-bottom: 8
 @media (max-width: 720px) { .hero h1 { font-size: 66px; line-height: .96; } .hero h1 span + span { margin-top: 12px; } }
 @media (max-width: 720px) { .hero h1 { font-size: 72px; } }
 /* the line under the name: smaller, balanced into an even block */
-.hero h1 span + span { font-size: .6em; line-height: 1.02; text-wrap: balance; margin-top: 10px; text-shadow: 2px 2px 0 var(--misreg); }
+.hero h1 span + span { font-size: .6em; line-height: 1.02; text-wrap: balance; margin-top: 10px; text-shadow: var(--misprint); }
 .hero h1 .fit { display: block; width: max-content; font-weight: 400; white-space: nowrap; line-height: 1.04; }
 .hero h1 span + span:has(.fit) { font-size: inherit; }
 
