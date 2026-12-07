@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { esc, api, toast, verifiedIcon, alertStatus, ago, clock, solvePow, kvGet, kvSet, wipeLocal, size, dist } from './util.js';
+import { esc, api, toast, verifiedIcon, alertStatus, ago, clock, solvePow, kvGet, kvSet, wipeLocal, size, dist, persistStorage } from './util.js';
 import { t, tt, LANGS, setLang, setGlobals, pickInitial, lang } from './i18n.js';
 import { FLAGS } from './flags.js';
 import { createMap } from './map.js';
@@ -267,6 +267,7 @@ const live = {
   },
   async saveWatched() {
     await kvSet('watched', this.watched);
+    persistStorage();
     this._sync();
     this.update();
     const reg = await navigator.serviceWorker?.getRegistration();
@@ -331,6 +332,7 @@ async function enablePush() {
     sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
   }
   await pushSubscribe(sub);
+  persistStorage();
   return true;
 }
 
@@ -502,6 +504,7 @@ function viewLive(pane) {
     const card = document.getElementById('push-card');
     const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
     if (!supported) { card.innerHTML = `<strong>${t('push.h')}</strong><p class="muted">${t('push.unsupported')}</p>`; return; }
+    if (Notification.permission === 'denied') { card.innerHTML = `<strong>${t('push.h')}</strong><p class="muted">${t('push.blocked')}</p>`; return; }
     const reg = await navigator.serviceWorker.ready;
     const sub = await reg.pushManager.getSubscription();
     card.innerHTML = `<strong>${t('push.h')}</strong>
@@ -512,6 +515,7 @@ function viewLive(pane) {
         if (sub) { await api('/api/push/unsubscribe', { method: 'POST', body: { endpoint: sub.endpoint } }); await sub.unsubscribe(); }
         else {
           if (!live.watched.length) return toast(tt('push.needarea'));
+          if (Notification.permission === 'denied') return toast(tt('push.blocked'));
           if (await Notification.requestPermission() !== 'granted') return toast(tt('push.denied'));
           const key = Uint8Array.from(atob(META.vapidPublicKey.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
           const s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });

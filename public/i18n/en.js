@@ -175,6 +175,7 @@ export default { "nav.report": "+ Report",
   "push.off": "Off. Turn on to hear about alerts when the app is closed.",
   "push.turnoff": "Turn off", "push.turnon": "Turn on notifications",
   'push.needarea': 'Add a watched area first', 'push.denied': 'Notifications were not allowed',
+  'push.blocked': 'Notifications are blocked for this site. Open your browser\'s site settings — tap the lock or info icon in the address bar, then Permissions, then Notifications, and choose Allow — then come back and turn them on.',
   'legend.watched': 'Watched area', 'legend.unconfirmed': 'Unconfirmed', 'legend.verified': 'Verified', 'legend.reported': 'Reported area', 'legend.record': 'Verified incident area', 'legend.density': 'Incident density',
   'notif.title': 'Common Front alert', 'notif.body': '{status}: {subject} — {category} near {area}',
 
