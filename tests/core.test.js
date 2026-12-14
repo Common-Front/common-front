@@ -282,3 +282,30 @@ test('H4: public arrival times are floored to the store window; logic/reviewer t
   D.claimReport(s, carol, report, { conflictDeclaration: true });
   assert.ok(Date.now() - Date.parse(report.review.claimedAt) < 60e3, 'claimedAt stays exact for staleness logic');
 });
+
+test('scrubber catches uncued and lowercase names, keeps agencies/places/common words', () => {
+  const out = (t) => scrub(t).text;
+  const caught = (t) => /\[name removed\]/.test(scrub(t).text);
+  // Recall: names the old title-only rule missed.
+  for (const t of [
+    'named maria lopez outside',          // cue + lowercase name
+    'Maria Lopez said they ran',          // uncued, capitalized
+    'maria lopez said they ran',          // uncued, lowercase
+    'spoke to John Smith briefly',        // uncued mid-sentence
+    'his name is David Chen',             // "name is X"
+    'goes by Hector that night',          // "goes by X"
+    'a man, Maria Kowalski, filmed it',   // known given + unknown surname
+  ]) assert.ok(caught(t), `should catch a name in: ${t}`);
+  assert.ok(!out('maria lopez said they ran').includes('lopez'), 'surname actually removed');
+  // Precision: must not redact agencies, place names, directions, or common words.
+  for (const t of [
+    'Group marched north toward the park.',
+    'ICE agents at Federal Plaza',
+    'North Gate near downtown',
+    'Mason County sheriff office',
+    'Grace Church on the corner',
+    'two vans by Thomas Street',
+    'Victoria Park at noon',
+    'a blue Honda sedan',
+  ]) assert.ok(!caught(t), `should NOT redact: ${t}`);
+});
