@@ -75,7 +75,7 @@ async function route() {
   try {
     Q = await api('/api/review/queue');
     setPresence(Q.onDutyCount);
-    ({ dashboard: viewDashboard, alerts: viewAlerts, queue: id ? () => viewReport(id) : viewQueue, summaries: viewSummaries, resources: viewResources, appeals: viewAppeals, admin: viewAdmin }[tab] || viewQueue)();
+    ({ dashboard: viewDashboard, alerts: viewAlerts, queue: id ? () => viewReport(id) : viewQueue, summaries: viewSummaries, resources: viewResources, appeals: viewAppeals, admin: viewAdmin, status: viewStatus }[tab] || viewQueue)();
   } catch (e) { if (/Sign in|expired|\(401\)/.test(e.message)) location.reload(); else app.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
 }
 
@@ -138,6 +138,47 @@ function viewDashboard() {
       <p class="${me.twoFactor ? 'muted' : 'error'}">Two-factor: ${me.twoFactor ? 'on' : 'OFF — enable it from Account & admin.'}</p>
       ${me.recoveryCodesLeft != null ? `<p class="${lowCodes ? 'error' : 'muted'}">Recovery codes left: ${me.recoveryCodesLeft}${lowCodes ? ' — regenerate a fresh set soon.' : ''}</p>` : ''}
     </div>`;
+}
+
+// ------------------------------------------------------------------------------- status
+// Project / security status (dashboard C). Admin-only: it names known, still-open security
+// gaps, so it must never be public. Reads /api/review/status (admin-gated) = the live running
+// build plus the committed audit-status manifest.
+async function viewStatus() {
+  if (Q.me.role !== 'admin') { app.innerHTML = '<h1>Status</h1><p class="muted">Admins only.</p>'; return; }
+  let d;
+  try { d = await api('/api/review/status'); }
+  catch (e) { app.innerHTML = `<h1>Status</h1><p class="error">${esc(e.message)}</p>`; return; }
+  const st = d.status || {};
+  const pill = (txt) => `<span class="tag" style="background:var(--muted)">${esc(txt)}</span>`;
+  const shipped = (st.shipped || []).map((x) => `<tr><td class="mono small">${esc(x.id)}</td><td>${esc(x.title)}</td><td style="text-align:right">${x.pr ? '#' + esc(String(x.pr)) : '—'}</td></tr>`).join('');
+  const decided = (st.decided || []).map((x) => `<div class="card quiet"><strong class="mono small">${esc(x.id)}</strong> ${esc(x.title)} — <strong>${esc(x.decision || 'decided')}</strong><div class="muted small">${esc(x.note || '')}</div></div>`).join('');
+  const open = (st.open || []).map((x) => `<tr><td class="mono small">${esc(x.id)}</td><td>${esc(x.title)}</td><td style="text-align:right">${pill(x.status || 'open')}</td></tr>`).join('');
+  const low = (st.low || []).map((x) => `<li>${esc(x)}</li>`).join('');
+
+  app.innerHTML = `<h1>Status</h1>
+    <p class="muted small">Admin-only. Lists known security gaps, so it is never shown publicly. The public transparency page is at <a href="/transparency">/transparency</a>.</p>
+
+    <div class="grid">
+      <div class="card"><div style="font:400 clamp(26px,5vw,38px)/1 var(--display);color:var(--ink)">${esc(d.version || '?')}</div><div style="font-weight:700;margin-top:6px">App version</div></div>
+      <div class="card"><div class="mono" style="font-size:18px;color:var(--ink);word-break:break-all">${esc(d.commit || 'dev')}</div><div style="font-weight:700;margin-top:6px">Running build</div><div class="muted small">Stamped at deploy</div></div>
+    </div>
+
+    ${st.summary ? `<p class="lede" style="font-size:16px">${esc(st.summary)}</p>` : ''}
+
+    <h2>Shipped <span class="muted small" style="font-weight:400">(audit ${esc(st.audit || '')})</span></h2>
+    <div class="card"><table style="width:100%"><thead><tr><th style="text-align:left">Item</th><th style="text-align:left">What</th><th style="text-align:right">PR</th></tr></thead><tbody>${shipped || '<tr><td class="muted">None.</td></tr>'}</tbody></table></div>
+
+    <h2>Decided — deliberately no code change</h2>
+    ${decided || '<p class="muted">None.</p>'}
+
+    <h2>Still open</h2>
+    <div class="card"><table style="width:100%"><tbody>${open || '<tr><td class="muted">None.</td></tr>'}</tbody></table></div>
+
+    <h2>Low-severity backlog</h2>
+    <div class="card quiet"><ul style="margin:0;padding-left:20px">${low || '<li class="muted">None.</li>'}</ul></div>
+
+    <p class="muted small" style="margin-top:20px">Manifest updated ${esc(st.updated || '?')} · generated ${esc((d.generatedAt || '').slice(0, 19).replace('T', ' '))}. Edit <code>docs/project-status.json</code> to update this page.</p>`;
 }
 
 // ------------------------------------------------------------------------------- alerts
