@@ -9,6 +9,41 @@ points at the commit where the full implementation lives, so resuming is one ste
 Full detail, evidence and fixes in [SECURITY_AUDIT_2026-12-05.md](../SECURITY_AUDIT_2026-12-05.md).
 In priority order. Each item is a separate change with its own test.
 
+### Status as of 2026-12-14 — audit backlog essentially closed
+
+Shipped to `main` this cycle (each its own PR, full suite green):
+
+- H1 tiles lockdown (live) · H4 coarsen arrival times (#6) · M3 name scrubbing (#7)
+- H3 deploy-key path, laptop DB copies deleted, SSH key moved to `~/.ssh` (#8)
+- H5 reviewer-session hardening (#9) · M1 + M9 image stripping (#10)
+- M4 delete-every-status retention (#11) · M2 sign-in throttle by source (#12)
+- M6 per-source alert-stream cap (#13) · M7 ffmpeg no-network (#14)
+- M5 actions pinned to commit SHAs (#15) **and required-checks branch protection enabled**;
+  the asset-origin CSP and the `review.html` removal (an old path now 302s to `/console/`)
+  were already in place, so all three M5 parts are satisfied
+- M8a unlisted-group reports never auto-alert (#16)
+
+Decisions taken this cycle (deliberately **no** code change):
+
+- **M8b** — publish the *exact* report count: **kept**, for the corroboration signal; the
+  real-time-inference risk was judged the acceptable trade.
+- **M8c** — two-person-to-open raw evidence, and a probation tier for new reviewers:
+  **declined**, to keep time-sensitive verification unblocked by a lone on-duty reviewer. The
+  step-up code, stated-reason logging and admin audit view remain the controls.
+- **M8d** — publishing aggregate evidence-open counts: **declined**; they stay internal in the
+  admin audit view.
+
+Remaining:
+
+- **Deploy** M4, M2, M6, M7 and M8a to the server — merged but not yet deployed (M5 is CI-only,
+  no deploy). Command: `ssh -i ~/.ssh/cf_commonfront root@80.78.26.229 'bash /root/common-front/deploy/deploy.sh'`.
+- **H2** live master-key handling — deferred.
+- **H3 last step** — move the registry signing key (`~/.common-front/registry-key.json`) offline.
+  Owner-only; never read or touched by tooling.
+- **Low items L1–L10** and the **onion service**, below.
+
+The per-item notes below are kept as implementation references.
+
 **Do first (days):**
 
 1. **H1 — Lock down `/tiles/`.** Done in `deploy/Caddyfile` (Dec 5): only tile images pass, with a
@@ -40,9 +75,10 @@ In priority order. Each item is a separate change with its own test.
     test that walks every status.
 11. **M6 — Per-source cap on live-alert streams.**
 12. **M7 — No network for ffmpeg** (`systemd-run --scope -p PrivateNetwork=yes`).
-13. **M8 — Red-team items:** unlisted-group reports never auto-alert; publish "2 or more" instead of
-    exact report counts; two-person approval to open raw evidence and a probation tier for new
-    reviewers; public counts of evidence opens.
+13. **M8 — Red-team items (resolved).** M8a unlisted-group reports never auto-alert — **shipped**
+    (#16). M8b publish a coarse count instead of the exact one — **declined**, exact count kept.
+    M8c two-person approval to open raw evidence + probation tier for new reviewers — **declined**.
+    M8d public counts of evidence opens — **declined**, kept internal. See the status block above.
 14. **Low items:** drop usernames from reviewer push records (L1); decide whether to hold auto-alerts
     when nobody is on duty (L2); a separate browser profile or transcoding for evidence viewing (L3);
     reject scripts and event handlers in translation files (L4); verify the registry signature at
