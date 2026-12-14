@@ -124,6 +124,11 @@ export const config = {
   // RETAIN_VOLUNTEER_AFTER_DECISION_DAYS after an admin accepts or declines, whichever is first.
   RETAIN_VOLUNTEER_DAYS: num('RETAIN_VOLUNTEER_DAYS', 90),
   RETAIN_VOLUNTEER_AFTER_DECISION_DAYS: num('RETAIN_VOLUNTEER_AFTER_DECISION_DAYS', 14),
+  // Surveillance-camera map layer (ALPR/Flock, face recognition, traffic enforcement, CCTV).
+  // Community submissions awaiting review are dropped after this many days; rejected ones too.
+  RETAIN_CAMERA_PENDING_DAYS: num('RETAIN_CAMERA_PENDING_DAYS', 60),
+  RETAIN_CAMERA_REJECTED_DAYS: num('RETAIN_CAMERA_REJECTED_DAYS', 30),
+  CAMERA_DEDUPE_METERS: num('CAMERA_DEDUPE_METERS', 30), // a new point this close to a same-type one is a duplicate
   BACKUP_RETENTION_DAYS: num('BACKUP_RETENTION_DAYS', 7),
   BACKUP_INTERVAL_HOURS: num('BACKUP_INTERVAL_HOURS', 24),
 

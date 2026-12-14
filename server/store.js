@@ -21,6 +21,7 @@ const EMPTY = () => ({
   volunteers: {},  // id -> reviewer application (contact details encrypted), short retention
   resourceSubmissions: {}, // id -> community resource suggestion awaiting review (default-deny)
   communityResources: {},  // id -> published, reviewer-verified community resource (public directory)
+  cameras: {},     // id -> surveillance camera (ALPR/face/traffic/CCTV): OSM-seeded or community-submitted, reviewer-verified
   denylist: { blockedNumbers: [], blockedDomains: [] }, // numbers/domains a reviewer flagged as malicious
   audit: [],       // { at, actor, action, target } — never content
   counters: {},    // transparency counters, e.g. { 'reports.received': 12 }
@@ -85,7 +86,7 @@ export class Store {
 // =====================================================================================
 import { createRequire } from 'node:module';
 
-const KEYED = ['reports', 'evidence', 'summaries', 'appeals', 'reviewers', 'sessions', 'holds', 'alerts', 'pushSubs', 'reviewerPushSubs', 'volunteers', 'resourceSubmissions', 'communityResources', 'record', 'mirror'];
+const KEYED = ['reports', 'evidence', 'summaries', 'appeals', 'reviewers', 'sessions', 'holds', 'alerts', 'pushSubs', 'reviewerPushSubs', 'volunteers', 'resourceSubmissions', 'communityResources', 'cameras', 'record', 'mirror'];
 
 function loadSqlite() {
   try {
