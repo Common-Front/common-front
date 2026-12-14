@@ -182,6 +182,7 @@ export function sweepAlerts(store, now = Date.now()) {
 // =====================================================================================
 
 const streams = new Set();
+const streamsPerSource = new Map(); // sourceKey -> open count (audit M6)
 export const streamCount = () => streams.size;
 
 // Everyone who connects in the same moment gets the same opening snapshot, so we serialize
@@ -196,7 +197,7 @@ function snapshotStr(store) {
 
 const jitterMs = () => Math.round(config.SSE_RETRY_MIN_MS + Math.random() * (config.SSE_RETRY_MAX_MS - config.SSE_RETRY_MIN_MS));
 
-export function openStream(req, res, store, headers) {
+export function openStream(req, res, store, headers, src = '') {
   // Shed load before the process reaches its systemd memory ceiling and is OOM-killed
   // (which would drop every open stream at once). A rejected client backs off and retries.
   if (streams.size >= config.MAX_STREAMS) {
@@ -204,12 +205,29 @@ export function openStream(req, res, store, headers) {
     res.end('Busy — retry shortly');
     return;
   }
+  // Per-source cap so one connection can't hold every slot and starve everyone else (audit M6).
+  const perSrc = streamsPerSource.get(src) || 0;
+  if (src && perSrc >= config.MAX_STREAMS_PER_SOURCE) {
+    res.writeHead(429, { ...headers, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': String(Math.round(jitterMs() / 1000)) });
+    res.end('Too many streams from this connection — retry shortly');
+    return;
+  }
   res.writeHead(200, { ...headers, 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
   // Jittered retry hint so a restart doesn't bring every client back in the same instant.
   res.write(`retry: ${jitterMs()}\nevent: snapshot\ndata: ${snapshotStr(store)}\n\n`);
   streams.add(res);
-  const ping = setInterval(() => { try { res.write(': ping\n\n'); } catch { clearInterval(ping); streams.delete(res); } }, 25e3);
-  req.on('close', () => { clearInterval(ping); streams.delete(res); });
+  if (src) streamsPerSource.set(src, perSrc + 1);
+  let ping;
+  let closed = false;
+  const cleanup = () => {
+    if (closed) return;
+    closed = true;
+    clearInterval(ping);
+    streams.delete(res);
+    if (src) { const n = (streamsPerSource.get(src) || 1) - 1; if (n <= 0) streamsPerSource.delete(src); else streamsPerSource.set(src, n); }
+  };
+  ping = setInterval(() => { try { res.write(': ping\n\n'); } catch { cleanup(); } }, 25e3);
+  req.on('close', cleanup);
 }
 export function broadcast(alert) {
   const msg = `event: alert\ndata: ${JSON.stringify(publicAlert(alert))}\n\n`;

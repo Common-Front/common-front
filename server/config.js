@@ -88,6 +88,9 @@ export const config = {
   // 503 + Retry-After, instead of running to the systemd MemoryMax and being OOM-killed
   // (which drops every open stream at once). Raise after load-testing shows the real ceiling.
   MAX_STREAMS: num('MAX_STREAMS', 15000),
+  // Most a single connection may hold at once, so one source can't take every slot and starve the
+  // alert feed (audit M6). Generous for shared/NAT'd networks; raise it where many users share an IP.
+  MAX_STREAMS_PER_SOURCE: num('MAX_STREAMS_PER_SOURCE', 100),
   // Clients reconnect with jittered backoff; the server also advertises a jittered retry,
   // so a restart doesn't bring everyone back in the same instant (a thundering herd that
   // could re-crash the just-restarted process).

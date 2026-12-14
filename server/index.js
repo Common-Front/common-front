@@ -268,7 +268,7 @@ export function createServer(store = openStore()) {
   // Home-page numbers. Rounded down to the nearest 10 once past 10, so the count doesn't
   // tick up the moment one particular person subscribes.
   on('GET', '/api/pulse', () => pulseView());
-  on('GET', '/api/alerts/stream', (req, p, res) => { A.openStream(req, res, store, securityHeaders); });
+  on('GET', '/api/alerts/stream', (req, p, res) => { A.openStream(req, res, store, securityHeaders, sourceKey(clientIp(req))); });
   on('POST', '/api/push/subscribe', async (req) => {
     limit(req, 'push');
     const b = await json(req);
