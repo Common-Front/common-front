@@ -213,7 +213,9 @@ Every value in [server/config.js](../server/config.js) can be set here by name, 
 
 | Setting | What | Default |
 |---|---|---|
-| `REVIEWER_SESSION_DAYS` | A reviewer stays signed in while active; an unused session expires after this many days. | `30` |
+| `REVIEWER_IDLE_TIMEOUT_HOURS` | A reviewer session ends after this many hours with no activity. | `8` |
+| `REVIEWER_SESSION_MAX_DAYS` | A session cannot outlive this many days from sign-in, however active. | `7` |
+| `REVIEWER_EVIDENCE_UNLOCK_MINUTES` | After a fresh authenticator code, opening raw evidence stays unlocked for this many minutes. | `10` |
 | `DUTY_PRESENCE_MINUTES` | An on-duty reviewer counts as reachable — and shows on the public "reviewers on duty" strip — if seen within this, or while they have a live notification subscription. | `15` |
 | `REVIEWER_PUSH_TTL_MINUTES` | How long the push service holds a reviewer buzz for a phone that's currently offline. | `30` |
 | `RESOURCE_REVERIFY_DAYS` | A published community resource is flagged in the console for re-verification after this long. | `180` |
@@ -458,7 +460,7 @@ Reviewers can't dispatch help, and neither can the app. Decide quickly whether c
 | Person lost their phone **and** their recovery codes | Both factors gone. | `sudo cf enroll-totp <name>`, hand the new setup and codes over in person. |
 | "Too many attempts" | 5 failures lock that username for 15 minutes. | Wait. A restart also clears it, but find out first who made the attempts. |
 | "Two-factor sign-in is required" | The account has no two-factor. | `sudo cf enroll-totp <name>` |
-| Constantly signed out | Reviewer sessions stay active while the console is in use and expire only after 30 days unused (`REVIEWER_SESSION_DAYS`). A password change or reset also ends sessions. | Rarely needed now; a device untouched for 30 days signs in again. |
+| Constantly signed out | A session ends after 8 hours idle (`REVIEWER_IDLE_TIMEOUT_HOURS`) or 7 days after sign-in (`REVIEWER_SESSION_MAX_DAYS`), whichever comes first; a password change, reset, or “Sign out everywhere” also ends sessions. | Expected: a break under 8 hours keeps the session; longer gaps re-prompt. Loosen the knobs if reviewers find it too frequent. |
 | A report is stuck, claimed by someone who isn't around | — | Open it in the console and press **Take over this report**. Admins can do this any time; other reviewers 24 hours after the claim. The takeover is logged. |
 | A `cf` change didn't take effect | The app wasn't restarted (for example, it was stopped when you ran the command). | `sudo systemctl restart common-front` |
 

@@ -18,10 +18,45 @@ const subjLabel = (u) => u.kind === 'agency' ? META.subjects.agencies.find((a) =
 
 const val = (id) => document.getElementById(id)?.value;
 
+// Step-up for raw evidence (audit H5): ask for a current authenticator code, resolve it, or
+// null if cancelled. Self-contained overlay (no extra CSS).
+function freshCode() {
+  return new Promise((resolve) => {
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:1000';
+    ov.innerHTML = '<div style="background:var(--bg,#fff);color:var(--ink,#111);padding:16px;border-radius:8px;max-width:340px;width:90%">'
+      + '<p style="margin:0 0 8px">Enter a current code from your authenticator to open raw evidence.</p>'
+      + '<input type="text" inputmode="numeric" autocomplete="one-time-code" id="cf-code" placeholder="6-digit code" style="width:100%;box-sizing:border-box">'
+      + '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn secondary" id="cf-code-cancel" type="button">Cancel</button><button class="btn" id="cf-code-ok" type="button">Unlock</button></div></div>';
+    document.body.appendChild(ov);
+    const done = (v) => { ov.remove(); resolve(v); };
+    const input = ov.querySelector('#cf-code');
+    ov.querySelector('#cf-code-cancel').onclick = () => done(null);
+    ov.querySelector('#cf-code-ok').onclick = () => done(input.value.trim() || null);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); done(input.value.trim() || null); } if (e.key === 'Escape') done(null); });
+    input.focus();
+  });
+}
+
+// Fetch raw evidence; if the server asks for a fresh code, prompt once, unlock, and retry.
+async function openRawEvidence(eid, why) {
+  const u = `/api/review/evidence/${eid}?reason=${encodeURIComponent(why)}`;
+  try { return await api(u); }
+  catch (e) {
+    if (e.message !== 'evidence_unlock_required') throw e;
+    const code = await freshCode();
+    if (!code) return null;
+    await api('/api/review/evidence-unlock', { method: 'POST', body: { code } });
+    return api(u);
+  }
+}
+
 function start() {
   document.getElementById('tabs').hidden = false;
   const lo = document.getElementById('logout'); lo.hidden = false;
   lo.onclick = async () => { await api('/api/review/logout', { method: 'POST' }); location.reload(); };
+  const loa = document.getElementById('logout-all');
+  if (loa) { loa.hidden = false; loa.onclick = async () => { if (confirm('Sign out of every device, including this one?')) { await api('/api/review/logout-all', { method: 'POST' }); location.reload(); } }; }
   const duty = document.getElementById('duty');
   if (duty) { duty.onclick = () => setDuty(duty.dataset.on !== '1'); api('/api/review/me').then((me) => setDutyUI(!!me.onDuty)).catch(() => {}); }
   // Live reviewer presence (count only). Refreshes on navigation (from the queue payload) and on a
@@ -171,7 +206,8 @@ async function viewReport(id) {
   app.querySelectorAll('[data-open]').forEach((b) => b.onclick = async () => {
     const eid = b.dataset.open, why = app.querySelector(`[data-why="${eid}"]`).value;
     try {
-      const blob = await api(`/api/review/evidence/${eid}?reason=${encodeURIComponent(why)}`);
+      const blob = await openRawEvidence(eid, why);
+      if (!blob) return;
       const url = URL.createObjectURL(blob), box = app.querySelector(`[data-view="${eid}"]`);
       const k = b.dataset.kind;
       box.innerHTML = k === 'image' ? `<img src="${url}" alt="Evidence" style="max-width:100%;margin-top:8px">${META.policy.publishImages && pendingFor(r).length ? `<button class="btn secondary" id="redact-${eid}" style="margin-top:8px">Redact for a summary…</button>` : ''}`

@@ -120,18 +120,26 @@ export function createServer(store = openStore()) {
     return req.socket.remoteAddress;
   }
 
+  function sessionOf(req) {
+    const m = /(?:^|;\s*)cf_rev=([A-Za-z0-9_-]+)/.exec(req.headers.cookie || '');
+    return m ? store.data.sessions[hashToken(m[1])] : null;
+  }
+
   function reviewer(req) {
     const m = /(?:^|;\s*)cf_rev=([A-Za-z0-9_-]+)/.exec(req.headers.cookie || '');
     if (!m) throw new D.RuleError('Sign in required', 401);
     const s = store.data.sessions[hashToken(m[1])];
-    if (!s || Date.parse(s.expiresAt) < Date.now()) throw new D.RuleError('Session expired', 401);
+    // A session ends at whichever comes first: idle for REVIEWER_IDLE_TIMEOUT_HOURS, or
+    // REVIEWER_SESSION_MAX_DAYS since login regardless of activity (audit H5).
+    if (!D.sessionLive(s)) throw new D.RuleError('Session expired', 401);
     const r = store.data.reviewers[s.username];
     if (!r || !r.active) throw new D.RuleError('Account disabled', 403);
-    // Sliding session: an active reviewer is never logged out; the write is throttled to ~5 min.
-    const _now = Date.now(), _seen = Date.parse(r.lastSeenAt || 0);
+    // Slide the idle window forward on activity (throttled ~5 min); the absolute cap is NOT slid.
+    // Keeps r.lastSeenAt fresh for presence too.
+    const _now = Date.now(), _seen = Date.parse(s.lastSeenAt || 0);
     if (!_seen || _now - _seen > 5 * 60e3) {
       r.lastSeenAt = new Date(_now).toISOString();
-      s.expiresAt = new Date(_now + config.REVIEWER_SESSION_DAYS * 86400e3).toISOString();
+      D.touchSession(s, _now);
       store.save();
     }
     // CSRF: state-changing reviewer requests must carry a custom header (cookie is SameSite=Strict too).
@@ -456,12 +464,12 @@ export function createServer(store = openStore()) {
     }
     loginFailures.delete(u);
     const token = randomId(32);
-    store.data.sessions[hashToken(token)] = { username: u, expiresAt: new Date(Date.now() + config.REVIEWER_SESSION_DAYS * 86400e3).toISOString() };
+    store.data.sessions[hashToken(token)] = D.newSession(u);
     r.lastSeenAt = new Date().toISOString();
     store.audit(u, 'session.login', '-'); store.save();
     const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
     send(res, 200, { username: u, role: r.role }, {
-      'Set-Cookie': `cf_rev=${token}; HttpOnly; SameSite=Strict; Path=/api/review; Max-Age=${config.REVIEWER_SESSION_DAYS * 86400}${secure}`,
+      'Set-Cookie': `cf_rev=${token}; HttpOnly; SameSite=Strict; Path=/api/review; Max-Age=${D.sessionCookieMaxAge()}${secure}`,
     });
   });
   on('POST', '/api/review/logout', (req, p, res) => {
@@ -475,6 +483,33 @@ export function createServer(store = openStore()) {
     staffed(); // records a coverage transition if this ended the last on-duty reviewer
     store.save();
     send(res, 200, { ok: true }, { 'Set-Cookie': 'cf_rev=; Path=/api/review; Max-Age=0' });
+  });
+  on('POST', '/api/review/logout-all', (req, p, res) => {
+    const me = reviewer(req);
+    const n = D.revokeSessions(store, me.username);
+    if (me.onDuty) { me.onDuty = false; store.audit(me.username, 'duty.off', 'logout-all'); }
+    store.audit(me.username, 'session.logout_all', `${n} session(s)`);
+    staffed(); store.save();
+    send(res, 200, { ok: true, ended: n }, { 'Set-Cookie': 'cf_rev=; Path=/api/review; Max-Age=0' });
+  });
+  // Step-up re-auth before raw evidence (audit H5): a fresh TOTP code (or password if the
+  // reviewer has no TOTP) unlocks raw-evidence viewing for REVIEWER_EVIDENCE_UNLOCK_MINUTES.
+  on('POST', '/api/review/evidence-unlock', async (req, p, res) => {
+    const me = reviewer(req);
+    const s = sessionOf(req);
+    const code = String((await json(req)).code || '');
+    let ok = false;
+    if (me.totpSecret) {
+      let step = -1;
+      try { step = verifyTotp(decryptSmall(me.totpSecret), code, me.totpLastStep ?? -1); } catch { step = -1; }
+      if (step >= 0) { me.totpLastStep = step; ok = true; } // single-use, like login
+    } else {
+      ok = verifyPassword(code, me.passwordHash);
+    }
+    if (!ok) { store.audit(me.username, 'evidence.unlock_failed', '-'); store.save(); throw new D.RuleError('Wrong code', 403); }
+    D.unlockEvidence(s);
+    store.audit(me.username, 'evidence.unlock', '-'); store.save();
+    return { ok: true, until: s.evidenceUnlockedUntil };
   });
   on('GET', '/api/review/me', (req) => { const r = reviewer(req); return { username: r.username, role: r.role, onDuty: !!r.onDuty, twoFactor: !!r.totpSecret, recoveryCodesLeft: D.recoveryCodesLeft(r) }; });
   // Live reviewer presence for the console header. GET → the auth path refreshes the caller's
@@ -584,6 +619,9 @@ export function createServer(store = openStore()) {
     const me = reviewer(req);
     const reason = new URL(req.url, 'http://x').searchParams.get('reason') || '';
     if (reason.length < 3) throw new D.RuleError('Give a reason for opening raw evidence; it is logged', 400);
+    // Raw evidence needs a fresh authenticator code within the unlock window (audit H5). The
+    // console catches this marker and prompts for a code, then retries.
+    if (!D.evidenceUnlocked(sessionOf(req))) throw new D.RuleError('evidence_unlock_required', 403);
     const ev = store.data.evidence[p.id]; if (!ev || !ev.wrappedKey) throw new D.RuleError('Not found or already deleted', 404);
     store.audit(me.username, 'evidence.open', `${p.id}:${reason.slice(0, 80)}`); store.save();
     send(res, 200, decryptEvidence(store.readEvidence(p.id), ev.wrappedKey), {

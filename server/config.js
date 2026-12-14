@@ -148,7 +148,13 @@ export const config = {
   MAX_EVIDENCE_BYTES: num('MAX_EVIDENCE_BYTES', 25 * 1024 * 1024),
   MAX_EVIDENCE_FILES_PER_REPORT: num('MAX_EVIDENCE_FILES_PER_REPORT', 3),
   POW_DIFFICULTY_BITS: num('POW_DIFFICULTY_BITS', 18),
-  REVIEWER_SESSION_DAYS: num('REVIEWER_SESSION_DAYS', 30),       // reviewer stays logged in while active; an UNUSED session expires after this
+  // Reviewer sessions (audit H5). A session ends at whichever comes first: no activity for
+  // REVIEWER_IDLE_TIMEOUT_HOURS, or REVIEWER_SESSION_MAX_DAYS since login regardless of activity.
+  // Opening raw evidence needs a fresh authenticator code, which unlocks it for
+  // REVIEWER_EVIDENCE_UNLOCK_MINUTES; after that, the next raw open asks for a new code.
+  REVIEWER_IDLE_TIMEOUT_HOURS: num('REVIEWER_IDLE_TIMEOUT_HOURS', 8),
+  REVIEWER_SESSION_MAX_DAYS: num('REVIEWER_SESSION_MAX_DAYS', 7),
+  REVIEWER_EVIDENCE_UNLOCK_MINUTES: num('REVIEWER_EVIDENCE_UNLOCK_MINUTES', 10),
   DUTY_PRESENCE_MINUTES: num('DUTY_PRESENCE_MINUTES', 15),       // on-duty reviewer counts as reachable if seen within this (or has a live push sub)
   REVIEWER_PUSH_TTL_MINUTES: num('REVIEWER_PUSH_TTL_MINUTES', 30),
   // Reviewer two-factor: required by default in production.

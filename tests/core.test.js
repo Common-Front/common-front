@@ -309,3 +309,30 @@ test('scrubber catches uncued and lowercase names, keeps agencies/places/common 
     'a blue Honda sedan',
   ]) assert.ok(!caught(t), `should NOT redact: ${t}`);
 });
+
+test('H5: reviewer sessions expire on idle and at the hard cap; evidence unlock is time-boxed', () => {
+  const t0 = Date.parse('2026-06-01T00:00:00Z');
+  const hr = 3600e3, day = 86400e3, min = 60e3;
+  const idle = config.REVIEWER_IDLE_TIMEOUT_HOURS, cap = config.REVIEWER_SESSION_MAX_DAYS, unlock = config.REVIEWER_EVIDENCE_UNLOCK_MINUTES;
+  const s = D.newSession('alice', t0);
+  assert.equal(s.username, 'alice');
+  assert.ok(D.sessionLive(s, t0 + hr), 'live while fresh');
+  assert.ok(D.sessionLive(s, t0 + (idle - 0.5) * hr), 'live just before idle timeout');
+  assert.ok(!D.sessionLive(s, t0 + idle * hr), 'idle timeout ends the session');
+  // Activity slides the idle window.
+  D.touchSession(s, t0 + (idle - 1) * hr);
+  assert.ok(D.sessionLive(s, t0 + (idle + 0.5) * hr), 'activity extended the idle window');
+  // ...but never past the absolute cap.
+  D.touchSession(s, t0 + cap * day - min);
+  assert.ok(!D.sessionLive(s, t0 + cap * day), 'absolute cap ends the session despite activity');
+  // Evidence step-up window.
+  assert.ok(!D.evidenceUnlocked(s, t0), 'raw evidence locked by default');
+  D.unlockEvidence(s, t0);
+  assert.ok(D.evidenceUnlocked(s, t0 + (unlock - 1) * min), 'unlocked within the window');
+  assert.ok(!D.evidenceUnlocked(s, t0 + unlock * min), 'relocks after the window');
+  // Sign out everywhere revokes all of one reviewer's sessions, not others'.
+  const store = freshStore();
+  store.data.sessions = { a1: { username: 'alice' }, a2: { username: 'alice' }, b1: { username: 'bob' } };
+  assert.equal(D.revokeSessions(store, 'alice'), 2);
+  assert.deepEqual(Object.keys(store.data.sessions), ['b1']);
+});
