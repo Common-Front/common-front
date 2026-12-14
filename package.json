@@ -15,7 +15,8 @@
     "sweep": "node server/cli.js sweep",
     "backup": "node server/cli.js backup",
     "transparency": "node server/cli.js transparency-report",
-    "loadtest": "node scripts/loadtest.mjs"
+    "loadtest": "node scripts/loadtest.mjs",
+    "preflight": "bash scripts/preflight.sh"
   },
   "dependencies": {},
   "devDependencies": {}
