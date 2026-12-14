@@ -238,6 +238,27 @@ test('old reports never alert; reviewer screening releases a single report', () 
   assert.equal(A.activeAlerts(s, Date.now() + (config.ALERT_TTL_MINUTES + 1) * 60e3).length, 0);
 });
 
+test('unlisted-group reports never auto-alert, even when independent reports agree (M8a)', () => {
+  const s = freshStore();
+  const mk = (src) => {
+    const { report } = D.createReport(s, input({ salute: { ...input().salute,
+      unit: { kind: 'group', subjectId: 'unlisted' },
+      activity: { category: 'hate-rally', description: 'About twenty people marched with banners and chanted slogans.' } } }));
+    A.noteReportSource(report.id, src);
+    return report;
+  };
+  // Three reports from three distinct connections in the same cell/category/window:
+  // this would auto-alert for a listed subject, but must not for an unlisted group.
+  const r1 = mk('u-1'); assert.equal(A.evaluateReport(s, r1), null);
+  const r2 = mk('u-2'); assert.equal(A.evaluateReport(s, r2), null);
+  const r3 = mk('u-3'); assert.equal(A.evaluateReport(s, r3), null);
+  assert.equal(A.activeAlerts(s).length, 0);
+  // A reviewer can still promote one by hand.
+  const a = A.screenForAlert(s, carol, r3);
+  assert.equal(a.reportCount, 1);
+  assert.equal(A.publicAlert(a).screened, true);
+});
+
 test('push subscriptions store only a coarse region and reject non-push hosts', async () => {
   const s = freshStore();
   assert.throws(() => A.subscribe(s, { endpoint: 'https://evil.example/x', regions: ['dr5ru'] }), /Unsupported/);
