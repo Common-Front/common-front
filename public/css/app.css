@@ -28,6 +28,8 @@
   --verified: #1b2a6b; --verified-bg: #e4e9f7;
   --unconfirmed: #7a4b00; --unconfirmed-bg: #fff1b8;
   --retracted: #5b6070; --retracted-bg: #eceef3;
+  /* surveillance-camera map layer, by type. Distinct hues, readable on the light basemap. */
+  --cam-alpr: #c4122f; --cam-face: #7b2fb5; --cam-traffic: #0a7d3b; --cam-cctv: #0d6ea8; --cam-other: #5b6070;
   --danger: #c4122f; --focus: #e0115f;
   --radius: 12px;
   --display: "Anton", Impact, "Arial Narrow Bold", system-ui, sans-serif;
@@ -44,6 +46,8 @@
     --verified: #afc0ff; --verified-bg: #233070;
     --unconfirmed: #ffd84d; --unconfirmed-bg: #3a3212;
     --retracted: #a7aec4; --retracted-bg: #232a4d;
+    /* brighter camera hues for the dark basemap */
+    --cam-alpr: #ff6b7d; --cam-face: #c89bf0; --cam-traffic: #4ec77f; --cam-cctv: #5bb8e8; --cam-other: #a7aec4;
     --danger: #ff6b7d; --focus: #ffd84d;
   }
 }
@@ -241,6 +245,14 @@ textarea { min-height: 110px; resize: vertical; }
 .map-controls button { width: 38px; height: 38px; border-radius: 10px; border: 2px solid var(--line); background: var(--paper); color: var(--ink); font-size: 18px; font-weight: 700; cursor: pointer; }
 .map-legend { position: absolute; left: 8px; bottom: 8px; background: color-mix(in srgb, var(--paper) 92%, transparent); border-radius: 8px; padding: 6px 10px; font-size: 12px; display: flex; gap: 12px; flex-wrap: wrap; }
 .map-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 4px; }
+.camctl { margin-top: 10px; border: 1px solid var(--hair); border-radius: var(--radius); padding: 10px 12px; }
+.camctl > summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 8px; }
+.camctl > summary::-webkit-details-marker { display: none; }
+.camctl > summary::after { content: '+'; margin-left: auto; color: var(--muted); font-weight: 700; }
+.camctl[open] > summary::after { content: '\2212'; }
+.camtypes { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 6px; }
+.camtypes label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.swatch { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--ink); display: inline-block; flex: none; }
 .map-attrib { position: absolute; right: 8px; bottom: 6px; font-size: 11px; color: var(--muted); }
 
 .rows { margin-top: 4px; }
