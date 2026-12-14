@@ -58,6 +58,11 @@ export const config = {
   PUBLIC_GEOHASH_PRECISION: num('PUBLIC_GEOHASH_PRECISION', 5),
   // Incident times are stored rounded to this many minutes.
   TIME_ROUNDING_MINUTES: num('TIME_ROUNDING_MINUTES', 15),
+  // Public ARRIVAL times (report/upload/correction/withdrawal/appeal/dispute submission, and
+  // 'public' audit entries) are floored to this window, so an exact server-arrival timestamp can't
+  // be matched against carrier/ISP/host connection logs to identify a reporter (audit H4). Logic
+  // that needs the real time (claim staleness, sessions, holds) and the incident time are separate.
+  STORE_TIME_ROUNDING_MINUTES: num('STORE_TIME_ROUNDING_MINUTES', 240),
 
   // ---- Publication ----------------------------------------------------------
   // Minimum delay between the incident and public visibility. This is what makes

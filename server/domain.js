@@ -18,6 +18,11 @@ const must = (cond, msg, status) => { if (!cond) throw new RuleError(msg, status
 const HOUR = 3600e3, DAY = 24 * HOUR;
 const now = () => Date.now();
 const iso = (t) => new Date(t).toISOString();
+// Public arrival time, floored to STORE_TIME_ROUNDING_MINUTES so the exact millisecond a report,
+// upload, correction, withdrawal, appeal or dispute reached the server can't be cross-referenced
+// with carrier/ISP/host connection logs to identify the reporter (audit H4). Logic that needs the
+// real time (claim staleness, sessions, holds) keeps now(); the incident time keeps roundTime().
+const storedAt = () => { const w = config.STORE_TIME_ROUNDING_MINUTES * 60e3; return iso(Math.floor(now() / w) * w); };
 
 // ---- Recovery codes (two-factor fallback) --------------------------------------
 // A reviewer who loses their authenticator can sign in by spending a one-time
@@ -130,7 +135,7 @@ export function createReport(store, input) {
   const report = {
     id,
     receiptHash: hashToken(receipt),
-    createdAt: iso(now()),
+    createdAt: storedAt(),
     status: 'submitted',
     jurisdiction: input.jurisdiction,
     occurredAt: iso(roundTime(occurred)),
@@ -230,7 +235,7 @@ export function addEvidence(store, report, { mime, buf, consentBasis, hasAudio, 
     id, reportId: report.id, kind, mime, bytes: buf.length, wrappedKey,
     consentBasis: audio ? consentBasis : 'no-audio',
     metadataStripped: !!metadataStripped,
-    createdAt: iso(now()),
+    createdAt: storedAt(),
     role: 'raw',
   };
   report.evidenceIds.push(id);
@@ -257,7 +262,7 @@ export function addCorrection(store, report, text) {
   must(!['withdrawn'].includes(report.status), 'This report was withdrawn');
   const t = scrub(String(text || '').slice(0, 1000));
   must(t.text.length >= 5, 'Write the correction');
-  report.corrections.push({ at: iso(now()), text: t.text });
+  report.corrections.push({ at: storedAt(), text: t.text });
   store.audit('public', 'report.correction', report.id);
   return t;
 }
@@ -271,7 +276,7 @@ export function withdrawReport(store, report) {
     s.sourceWithdrawn = (s.sourceWithdrawn || 0) + 1;
     if (s.reportIds.length === 0 && s.status !== 'withdrawn') {
       s.status = 'withdrawn';
-      s.corrections.push({ at: iso(now()), text: 'Withdrawn: the source report was withdrawn by its reporter.' });
+      s.corrections.push({ at: storedAt(), text: 'Withdrawn: the source report was withdrawn by its reporter.' });
     } else {
       s.needsRereview = true;
     }
@@ -502,7 +507,7 @@ export function openAppeal(store, { kind, summaryId, reportId, text, contact, re
   const a = {
     id: randomId(), kind, summaryId: summaryId || null, reportId: reportId || null,
     text: t.text, reason: why, contact: contact ? encryptSmall(String(contact).slice(0, 200)) : null,
-    status: 'open', createdAt: iso(now()), resolvedAt: null, resolvedBy: null, resolution: null,
+    status: 'open', createdAt: storedAt(), resolvedAt: null, resolvedBy: null, resolution: null,
   };
   store.data.appeals[a.id] = a;
   store.bump(`appeals.${kind}`);
@@ -526,7 +531,7 @@ export function resolveAppeal(store, reviewer, appeal, { outcome, resolution, co
     must(![s.draftedBy, s.approvedBy, ...s.verifiers].includes(reviewer.username), 'Disputes must be resolved by a reviewer not involved in the original summary');
     if (outcome === 'upheld') {
       must(correctionText && !hasIdentifiers(correctionText), 'Write a public correction without identifying details');
-      s.corrections.push({ at: iso(now()), text: correctionText.trim().slice(0, 600) });
+      s.corrections.push({ at: storedAt(), text: correctionText.trim().slice(0, 600) });
       recordAppend(store, 'corrected', s);
     }
     const others = Object.values(store.data.appeals).some((x) => x.id !== appeal.id && x.summaryId === s.id && x.status === 'open');

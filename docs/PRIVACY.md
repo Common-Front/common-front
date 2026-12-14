@@ -6,7 +6,8 @@ Principle: collect the minimum needed to verify **which agency or group, how man
 
 | Field | Form stored | Why |
 |---|---|---|
-| Time | Rounded to 15 minutes | Corroboration, summaries |
+| Time it happened | Rounded to 15 minutes | Corroboration, summaries |
+| Time it reached the server | Floored to a 4-hour window | So a stored timestamp can't be matched to a single connection |
 | Area | Geohash cell, ≈1.2 × 0.6 km, computed **on the device** | Corroboration; published at ≈5 km |
 | State | Two-letter code | Summaries and statistics |
 | Landmark (optional) | Scrubbed free text, 120 chars | Helps reviewers match reports |
