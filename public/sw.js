@@ -4,7 +4,7 @@
 const VERSION = 'cf-v49';
 const SHELL = [
   '/', '/index.html', '/css/app.css', '/js/app.js', '/js/util.js', '/js/i18n.js', '/i18n/en.js', '/i18n/es.json', '/i18n/zh.json', '/i18n/ko.json', '/i18n/vi.json', '/i18n/fr.json', '/i18n/ar.json', '/i18n/am.json', '/i18n/tl.json', '/i18n/ur.json', '/i18n/ru.json', '/js/map.js', '/js/media.js', '/js/pow-worker.js', '/js/federation.js',
-  '/shared/scrub.js', '/shared/geohash.js', '/data/jurisdictions.json', '/data/resources.json', '/data/communities.json', '/data/registry.json', '/manifest.webmanifest',
+  '/shared/scrub.js', '/shared/names.js', '/shared/geohash.js', '/data/jurisdictions.json', '/data/resources.json', '/data/communities.json', '/data/registry.json', '/manifest.webmanifest',
   '/icons/icon.svg', '/icons/icon-192.png', '/icons/icon-512.png', '/press/logo.svg', '/fonts/anton.woff', '/fonts/inter-400.woff', '/fonts/inter-600.woff',
 ];
 
