@@ -211,6 +211,7 @@ export function createServer(store = openStore()) {
     tileUrl: TILE_URL, sourceUrl: SOURCE_URL,
     contacts: { admin: config.CONTACT_ADMIN, legal: config.CONTACT_LEGAL, press: config.CONTACT_PRESS, donate: config.CONTACT_DONATE, volunteer: config.CONTACT_VOLUNTEER },
     serviceArea: { bounds: config.SERVICE_AREA, name: config.SERVICE_AREA_NAME, custom: !!process.env.SERVICE_AREA_NAME && !process.env.SERVICE_AREA_NAME.startsWith('the Washington–Baltimore'), jurisdictions: config.SERVICE_JURISDICTIONS },
+    cameraArea: { bounds: config.CAMERA_AREA, name: config.CAMERA_AREA_NAME },
     recordingGuideUrl: config.RECORDING_GUIDE_URL,
     donate: { openCollective: config.DONATE_OPEN_COLLECTIVE_URL, xmr: config.DONATE_XMR, btc: config.DONATE_BTC },
     volunteer: { languages: V.VOLUNTEER_LANGS, retainDays: config.RETAIN_VOLUNTEER_DAYS },
@@ -366,7 +367,15 @@ export function createServer(store = openStore()) {
   // Published, reviewer-verified community resources, merged with the seed JSON on the client.
   on('GET', '/api/resources/community', () => RS.communityDirectory(store));
   // Surveillance-camera map layer: published points, and a PoW-gated community submission.
-  on('GET', '/api/cameras', () => CAM.publicCameras(store));
+  // Viewport serving: the map asks for the box it's showing (?bbox=s,w,n,e), clamped to the camera
+  // area and capped, so a nationwide dataset never ships in one response.
+  const camBbox = (req) => {
+    const v = (new URL(req.url, 'http://x').searchParams.get('bbox') || '').split(',').map(Number);
+    if (v.length !== 4 || v.some((x) => !Number.isFinite(x))) return null;
+    const [as, aw, an, ae] = config.CAMERA_AREA;
+    return [Math.max(v[0], as), Math.max(v[1], aw), Math.min(v[2], an), Math.min(v[3], ae)];
+  };
+  on('GET', '/api/cameras', (req) => CAM.publicCameras(store, { bbox: camBbox(req) }));
   on('POST', '/api/cameras/suggest', async (req) => {
     limit(req, 'camera');
     const b = await json(req);
@@ -425,7 +434,7 @@ export function createServer(store = openStore()) {
   on('GET', '/api/v1/summaries/:id', (req, p) => { const s = D.visibleSummaries(store).find((x) => x.id === p.id); if (!s) throw new D.RuleError('Not found', 404); return s; });
   on('GET', '/api/v1/summaries/:id/image/:n', (req, p, res) => summaryImage(p, res, V1_CORS));
   on('GET', '/api/v1/resources/community', () => RS.communityDirectory(store));
-  on('GET', '/api/v1/cameras', () => CAM.publicCameras(store));
+  on('GET', '/api/v1/cameras', (req) => CAM.publicCameras(store, { bbox: camBbox(req) }));
   on('GET', '/api/v1/stats', () => D.stats(store));
   on('GET', '/api/v1/transparency', () => transparencyView());
   on('GET', '/api/v1/record/head', () => R.head(store));
@@ -735,7 +744,7 @@ export function createServer(store = openStore()) {
   // ------------------------------------------------------------------ community resources (reviewer)
   // Surveillance-camera review: pending community submissions, verify/reject (reject also takes
   // down a bad published point).
-  on('GET', '/api/review/cameras', (req) => { reviewer(req); return { pending: CAM.pendingCameras(store), published: CAM.publicCameras(store), counts: CAM.cameraCounts(store) }; });
+  on('GET', '/api/review/cameras', (req) => { reviewer(req); return { pending: CAM.pendingCameras(store), published: CAM.publicCameras(store, { limit: 200 }), counts: CAM.cameraCounts(store) }; });
   const cam = (p) => { const c = store.data.cameras[p.id]; if (!c) throw new D.RuleError('Not found', 404); return c; };
   on('POST', '/api/review/cameras/:id/verify', (req, p) => { const me = reviewer(req); CAM.verifyCamera(store, me, cam(p)); store.save(); return { ok: true }; });
   on('POST', '/api/review/cameras/:id/reject', async (req, p) => { const me = reviewer(req); const b = await json(req); CAM.rejectCamera(store, me, cam(p), b.reason); store.save(); return { ok: true }; });

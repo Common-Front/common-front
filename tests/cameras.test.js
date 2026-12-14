@@ -103,6 +103,28 @@ test('classifyOsmTags maps OSM surveillance tags; gunshot sensors are not camera
   assert.equal(CAM.classifyOsmTags({ amenity: 'bench' }), 'other');
 });
 
+test('nationwide: accepts points across the US; bbox and limit bound the response', () => {
+  const s = freshStore();
+  const dc = CAM.suggestCamera(s, { lat: 39.29, lon: -76.61, type: 'alpr' }, {});
+  const la = CAM.suggestCamera(s, { lat: 34.05, lon: -118.24, type: 'alpr' }, {}); // Los Angeles — now in area
+  CAM.verifyCamera(s, rev, dc); CAM.verifyCamera(s, rev, la);
+  assert.equal(CAM.publicCameras(s).length, 2, 'both coasts are published');
+  const near = CAM.publicCameras(s, { bbox: [38, -78, 40, -75] }); // a box around DC
+  assert.equal(near.length, 1);
+  assert.equal(near[0].lat, 39.29);
+  assert.equal(CAM.publicCameras(s, { limit: 1 }).length, 1, 'limit caps the result');
+});
+
+test('OSM import keeps distinct nearby nodes (dedupe is by OSM id, not distance)', () => {
+  const s = freshStore();
+  const r = CAM.importOsmCameras(s, [
+    { lat: 39.29000, lon: -76.61000, type: 'alpr', osmId: 'n1' },
+    { lat: 39.29003, lon: -76.61000, type: 'alpr', osmId: 'n2' }, // ~3 m away, a different node
+  ]);
+  assert.equal(r.added, 2, 'two real OSM nodes near each other both import');
+  assert.equal(CAM.publicCameras(s).length, 2);
+});
+
 test('HTTP: public list, PoW-gated suggest, reviewer-gated verify, publish round-trip', async () => {
   const store = freshStore();
   store.data.reviewers['boss'] = { username: 'boss', role: 'admin', active: true, passwordHash: 'x' };
@@ -128,5 +150,7 @@ test('HTTP: public list, PoW-gated suggest, reviewer-gated verify, publish round
     const pub = await (await get('/api/cameras')).json();
     assert.equal(pub.length, 1);
     assert.equal(pub[0].verified, true);
+    const faraway = await (await get('/api/cameras?bbox=33,-119,35,-117')).json(); // LA box, nothing there
+    assert.equal(faraway.length, 0, 'bbox query excludes points outside the box');
   } finally { server.close(); }
 });

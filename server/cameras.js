@@ -28,7 +28,7 @@ const iso = (t) => new Date(t).toISOString();
 const DAY = 86400e3;
 
 export function inArea(lat, lon) {
-  const [s, w, n, e] = config.SERVICE_AREA;
+  const [s, w, n, e] = config.CAMERA_AREA;
   return lat >= s && lat <= n && lon >= w && lon <= e;
 }
 
@@ -55,7 +55,7 @@ export function suggestCamera(store, input, { sourceHmac = '' } = {}, at = now()
   must(input && typeof input === 'object', 'Invalid submission');
   const lat = Number(input.lat), lon = Number(input.lon);
   must(validCoord(lat, lon), 'A valid location is required');
-  must(inArea(lat, lon), `This service covers ${config.SERVICE_AREA_NAME}. That location is outside it.`, 422);
+  must(inArea(lat, lon), `The camera map covers ${config.CAMERA_AREA_NAME}. That location is outside it.`, 422);
   const type = String(input.type || '');
   must(CAMERA_TYPES.includes(type), 'Choose a camera type');
   must(!nearDuplicate(store, lat, lon, type), 'A camera of that type is already mapped there (or is awaiting review).', 409);
@@ -92,7 +92,7 @@ export function importOsmCameras(store, items, at = now()) {
       existing.lat = round6(lat); existing.lon = round6(lon); existing.type = type;
       updated++; continue;
     }
-    if (nearDuplicate(store, lat, lon, type)) { skipped++; continue; }
+    if (!osmId && nearDuplicate(store, lat, lon, type)) { skipped++; continue; }
     const cam = {
       id: randomId(), lat: round6(lat), lon: round6(lon), type,
       source: 'osm', status: 'published', verified: false,
@@ -125,10 +125,10 @@ export function classifyOsmTags(tags) {
   if (st === 'camera' || camt || t.man_made === 'surveillance') return 'cctv';
   return 'other';
 }
-export function publicCameras(store) {
-  return Object.values(store.data.cameras)
-    .filter((c) => c.status === 'published')
-    .map((c) => ({ id: c.id, lat: c.lat, lon: c.lon, type: c.type, verified: c.verified, source: c.source, note: c.note || undefined }));
+export function publicCameras(store, { bbox = null, limit = config.CAMERA_MAX_RESULTS } = {}) {
+  let out = Object.values(store.data.cameras).filter((c) => c.status === 'published');
+  if (bbox) { const [s, w, n, e] = bbox; out = out.filter((c) => c.lat >= s && c.lat <= n && c.lon >= w && c.lon <= e); }
+  return out.slice(0, limit).map((c) => ({ id: c.id, lat: c.lat, lon: c.lon, type: c.type, verified: c.verified, source: c.source, note: c.note || undefined }));
 }
 
 export function pendingCameras(store) {
