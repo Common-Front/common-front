@@ -80,6 +80,13 @@ Jargon that makes someone feel they need expertise to stay safe is a safety fail
   default, never auto-shown, and never mixed into a plain paragraph. Seeing jargon is always a choice.
 - **Plain copy stands on its own.** A plain sentence never relies on the technical view to make sense.
   The technical view adds depth for those who want it; it is never required to understand the promise.
+- **The two views stay comparable in length.** Plain and Technical cover the same ground at
+  different depth; neither should dwarf the other. If the Technical list runs several times longer
+  than the Plain summary, either the Plain copy is underwritten — expand it to carry the real gist,
+  not a thin version — or the Technical copy has sprawled, and should be tightened and merged. Aim
+  for the Plain summary to be at least half the length of the Technical view; a plain reader who
+  never flips the toggle still deserves the whole promise. (Added after the privacy Plain summary
+  ran ~40 words against ~280 in the Technical list — a 7× gap that left the default view thin.)
 - **Translate the meaning, don't drop it.** When a technical fact matters to a layperson, say what it
   does *for them*, not how it's built:
   - "each file is locked with its own key; delete the key and the file is gone for good" — not AES-256-GCM / crypto-shredding

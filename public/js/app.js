@@ -1274,17 +1274,13 @@ function viewDetails() {
   try { level = localStorage.getItem('cf-priv') === 'tech' ? 'tech' : 'plain'; } catch {}
   const privVars = { days: R.rawEvidenceDays };
   const techDetail = `<ul>
-      <li><strong>No identity, by construction.</strong> Reporting takes no account. A proof-of-work check — not a login or CAPTCHA — throttles spam, so there's no credential to leak, phish or subpoena.</li>
-      <li><strong>Location is coarsened on your device.</strong> Your phone truncates coordinates to a coarse geohash cell (about ${area} across) before anything is sent. The precise point never leaves your device.</li>
-      <li><strong>Identifiers scrubbed before storage.</strong> As you type, your device previews exactly what will be removed, so you can take out anything sensitive; the server then strips names, plates and other identifiers before the report is stored.</li>
-      <li><strong>Connection addresses are never stored.</strong> Your IP becomes a daily-rotating salted hash, held in memory for rate limits, then gone.</li>
-      <li><strong>Evidence is encrypted per file (AES-256-GCM),</strong> each key wrapped by a master key. Scheduled deletion is crypto-shredding: destroy the key and the file is permanently unrecoverable.</li>
-      <li><strong>Payload-less push (VAPID).</strong> Notifications carry no content; the push service learns only that something happened, never what.</li>
-      <li><strong>Zero dependencies, AGPL-3.0.</strong> Nothing is pulled from npm, so the whole codebase is auditable in one sitting — and anyone running a modified server must publish their changes.</li>
-      <li><strong>Self-hosted map tiles.</strong> Even the map doesn't phone home: no Google or Mapbox request that reveals who's looking where.</li>
-      <li><strong>Built to shed load, not fall over.</strong> When more people try to connect at once than the server can carry — what a fast-spreading raid looks like — it caps new live connections and hands them a short retry signal instead of crashing, so everyone already receiving alerts keeps receiving them.</li>
-      <li><strong>Public transparency endpoint and append-only audit log.</strong> Counters and open legal holds are public; every reviewer action and every opening of raw evidence is logged, without its content.</li>
-      <li><strong>Cryptographically verifiable public record.</strong> Every publish, correction and retraction is written to an append-only, hash-chained, Ed25519-signed log of public-summary data only. Anyone can recompute the chain and check the signatures with a <a href="${esc(META.sourceUrl)}/blob/main/scripts/verify-record.mjs" rel="noreferrer noopener">standalone verifier</a> (or <a href="/verify.html">in your browser</a>), so a compromised operator can't silently rewrite or back-date the record. Head and signature are in <code>/api/transparency</code>; keys at <code>/api/record/key</code>.</li>
+      <li><strong>No identity, by construction.</strong> Reporting takes no account — a proof-of-work check, not a login or CAPTCHA, throttles spam, so there's no credential to leak, phish or subpoena.</li>
+      <li><strong>Location is coarsened on your device.</strong> Your phone truncates coordinates to a coarse geohash cell (about ${area} across) before anything is sent; the precise point never leaves it.</li>
+      <li><strong>Identifiers scrubbed before storage.</strong> Your device previews what will be removed as you type, and the server strips names, plates and other identifiers before storing the report.</li>
+      <li><strong>Connection addresses are never stored.</strong> Your IP becomes a daily-rotating salted hash, kept in memory for rate limits, then gone.</li>
+      <li><strong>Evidence is encrypted per file (AES-256-GCM)</strong> under its own key; scheduled deletion destroys the key — crypto-shredding — so the file is unrecoverable.</li>
+      <li><strong>Nothing phones home.</strong> Map tiles are self-hosted and push is payload-less (VAPID) — no Google, Mapbox or push service learns who is looking where, or what an alert said.</li>
+      <li><strong>Open and verifiable.</strong> Zero npm dependencies under AGPL-3.0, so the code is auditable in one sitting; every publish, correction and retraction goes to an append-only, Ed25519-signed record anyone can re-check with a <a href="${esc(META.sourceUrl)}/blob/main/scripts/verify-record.mjs" rel="noreferrer noopener">standalone verifier</a> (or <a href="/verify.html">in your browser</a>).</li>
     </ul>`;
   app.innerHTML = `<p><a href="#/how">${t('how.link')}</a></p>
     <h1>${t('details.h1')}</h1>
