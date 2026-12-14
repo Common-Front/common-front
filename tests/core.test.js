@@ -368,3 +368,28 @@ test('M4: the sweep eventually deletes a report in every terminal/abandoned stat
   D.sweep(a);
   assert.ok(a.data.reports.r && a.data.summaries.d && a.data.appeals.o, 'active report, draft and open appeal are kept');
 });
+
+test('M6: one source cannot hold more than MAX_STREAMS_PER_SOURCE alert streams', () => {
+  const store = freshStore();
+  const mk = () => {
+    let statusCode = 0, onClose = null;
+    const res = { writeHead: (s) => { statusCode = s; return res; }, write: () => {}, end: () => {} };
+    const req = { on: (ev, cb) => { if (ev === 'close') onClose = cb; } };
+    return { req, res, close: () => onClose && onClose(), get status() { return statusCode; } };
+  };
+  const cap = config.MAX_STREAMS_PER_SOURCE;
+  const open = [];
+  try {
+    for (let i = 0; i < cap; i++) { const c = mk(); A.openStream(c.req, c.res, store, {}, 'srcA'); assert.equal(c.status, 200); open.push(c); }
+    const over = mk(); A.openStream(over.req, over.res, store, {}, 'srcA');
+    assert.equal(over.status, 429, 'the one over the per-source cap is rejected');
+    const other = mk(); A.openStream(other.req, other.res, store, {}, 'srcB'); open.push(other);
+    assert.equal(other.status, 200, 'a different source is still allowed');
+    // Closing one from srcA frees a slot for srcA again.
+    open[0].close();
+    const again = mk(); A.openStream(again.req, again.res, store, {}, 'srcA'); open.push(again);
+    assert.equal(again.status, 200, 'a freed slot lets the source reconnect');
+  } finally {
+    for (const c of open) c.close(); // clear ping intervals so the test exits cleanly
+  }
+});
