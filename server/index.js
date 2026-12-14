@@ -31,7 +31,8 @@ const SOURCE_URL = process.env.SOURCE_URL || 'https://github.com/Common-Front/co
 export function createServer(store = openStore()) {
   const reportsToday = new Map(); // sourceKey -> count (memory only)
   let reportsDay = '';
-  const loginFailures = new Map();
+  const loginFailures = new Map(); // sourceKey -> { n, until }: failed sign-ins throttle the SOURCE,
+  // not the account, so an attacker can't lock a reviewer out by spamming their username (audit M2).
   // A throwaway password hash, computed once. Verifying against it on the
   // no-such-user / disabled-user path makes every sign-in attempt take the same
   // time, so response timing can't be used to enumerate valid usernames.
@@ -432,12 +433,15 @@ export function createServer(store = openStore()) {
     limit(req, 'login'); // per-connection cap, so one source can't brute-force or lock out accounts at will
     const b = await json(req);
     const u = String(b.username || '');
-    const f = loginFailures.get(u) || { n: 0, until: 0 };
-    if (f.until > Date.now()) throw new D.RuleError('Too many attempts. Try again later.', 429);
+    // Throttle failures by SOURCE, not by account (audit M2): a per-username lockout let an
+    // attacker lock out a real reviewer just by knowing their username and failing on purpose.
+    const src = sourceKey(clientIp(req));
+    const f = loginFailures.get(src) || { n: 0, until: 0 };
+    if (f.until > Date.now()) throw new D.RuleError('Too many attempts from this connection. Try again later.', 429);
     const r = store.data.reviewers[u];
     const fail = (msg = 'Invalid username, password or code') => {
       f.n++; if (f.n >= 5) { f.until = Date.now() + 15 * 60e3; f.n = 0; }
-      loginFailures.set(u, f);
+      loginFailures.set(src, f);
       throw new D.RuleError(msg, 401);
     };
     // Constant-time: always run exactly one password verification. When the user is
@@ -462,7 +466,7 @@ export function createServer(store = openStore()) {
     } else if (config.REQUIRE_TOTP) {
       throw new D.RuleError('Two-factor sign-in is required. Ask an admin to run: node server/cli.js enroll-totp ' + u, 403);
     }
-    loginFailures.delete(u);
+    loginFailures.delete(src);
     const token = randomId(32);
     store.data.sessions[hashToken(token)] = D.newSession(u);
     r.lastSeenAt = new Date().toISOString();
