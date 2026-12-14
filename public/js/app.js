@@ -165,9 +165,10 @@ const ROUTES = {
   '': viewHome, alerts: quickAlerts, help: viewHelp, safety: viewSafety, map: viewMap, live: () => viewMap('now'), record: () => viewMap('record'), summary: viewSummary,
   report: viewReport, status: viewStatus, join: viewJoin, volunteer: () => viewJoin('volunteer'), support: () => viewJoin('donate'),
   about: viewAbout, terms: viewTerms, press: viewPress, install: viewInstall, how: viewHow, details: viewDetails, kyr: viewKyr, suggest: viewSuggest, print: viewPrint,
+  'report-camera': viewReportCamera,
 };
 // Which of the four main places each screen belongs to.
-const SECTION = { help: 'help', kyr: 'help', how: 'help', suggest: 'help', print: 'help', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', press: '-', install: 'join' };
+const SECTION = { help: 'help', kyr: 'help', how: 'help', suggest: 'help', print: 'help', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', press: '-', install: 'join', 'report-camera': 'map' };
 // Navigate without pushing a new history entry, so the app stays a single entry
 // and Quick Exit (which replaces it with a decoy) can't be walked back into.
 function go(hash) { if (hash && hash !== location.hash) history.replaceState(null, '', hash); route(); }
@@ -450,6 +451,62 @@ function fitHeadline(h1) {
 window.addEventListener('resize', () => fitHeadline(document.querySelector('.hero h1')));
 
 // ------------------------------------------------------------------------------- Map (live + record)
+// ---------------------------------------------------------------- Surveillance cameras
+// A filterable overlay of already-public fixed-camera locations (OSM seed + community
+// submissions). Reports are never points; these are fixed infrastructure, not people.
+const CAM_TYPES = [['alpr', '--cam-alpr'], ['face', '--cam-face'], ['traffic', '--cam-traffic'], ['cctv', '--cam-cctv'], ['other', '--cam-other']];
+const CAM_COLOR = Object.fromEntries(CAM_TYPES);
+// Camera view preference is kept in memory for this session only — never written to the device.
+// What a person chose to look at (and which camera types) could reveal their situation on a seized
+// phone, so it must not persist (see tests/device-storage.test.js and docs/SAFETY.md).
+const camPrefs = { on: false, types: new Set(CAM_TYPES.map(([k]) => k)) };
+let camData = null; // cached published points for this session
+async function ensureCams() { if (!camData) { try { camData = await api('/api/cameras'); } catch { camData = []; } } return camData; }
+
+// Report a fixed camera. A mini-map picks a (rounded) point; a reviewer verifies before it shows.
+function viewReportCamera() {
+  let picked = null;
+  app.innerHTML = `<p><a href="#/map">${t('cam.rep.back')}</a></p>
+    <h1>${t('cam.rep.h1')}</h1>
+    <p class="lede">${t('cam.rep.lede')}</p>
+    <div class="notice">${t('cam.rep.how')}</div>
+    <form id="crf" novalidate>
+      <label for="crtype">${t('cam.rep.type')}</label>
+      <select id="crtype">${CAM_TYPES.map(([k]) => `<option value="${k}">${t('cam.type.' + k)}</option>`).join('')}</select>
+      <label>${t('cam.rep.loc')} <span class="hint">${t('cam.rep.loc.hint')}</span></label>
+      <div id="map"></div>
+      <div class="row">
+        <button type="button" class="btn secondary" id="cr-here">${t('cam.rep.here')}</button>
+        <span class="muted small">${t('cam.rep.tap')}</span>
+        <span id="cr-loc" class="small muted">${t('cam.rep.unset')}</span>
+      </div>
+      <label for="crnote">${t('cam.rep.note')} <span class="hint">${t('cam.rep.note.hint')}</span></label>
+      <textarea id="crnote" rows="2" maxlength="280"></textarea>
+      <p class="error" id="cre" role="alert"></p>
+      <button class="btn go big" id="crsub">${t('cam.rep.submit')}</button>
+    </form>${translationNote()}`;
+  const map = createMap(document.getElementById('map'), { tileUrl: META.tileUrl, home: META.serviceArea.bounds });
+  const draw = () => map.setLayers(picked ? [{ items: [{ point: picked, color: CAM_COLOR[document.getElementById('crtype').value] || '--cam-other' }] }] : []);
+  const setLoc = (lat, lon) => { picked = { lat: Math.round(lat * 1e6) / 1e6, lon: Math.round(lon * 1e6) / 1e6 }; document.getElementById('cr-loc').textContent = t('cam.rep.set'); draw(); };
+  map.onClick(({ lat, lon }) => setLoc(lat, lon));
+  document.getElementById('crtype').onchange = draw;
+  document.getElementById('cr-here').onclick = async () => { try { const a = await approxArea(); setLoc(a.lat, a.lon); } catch (e) { toast(e.message); } };
+  document.getElementById('crf').onsubmit = async (e) => {
+    e.preventDefault();
+    const err = document.getElementById('cre');
+    if (!picked) { err.textContent = tt('cam.rep.err.loc'); return; }
+    const [s, w, n, ee] = META.serviceArea.bounds;
+    if (picked.lat < s || picked.lat > n || picked.lon < w || picked.lon > ee) { err.textContent = tt('cam.rep.err.area'); return; }
+    const btn = document.getElementById('crsub'); btn.disabled = true; btn.textContent = tt('cam.rep.sending'); err.textContent = '';
+    try {
+      const pow = await solvePow();
+      await api('/api/cameras/suggest', { method: 'POST', body: { lat: picked.lat, lon: picked.lon, type: document.getElementById('crtype').value, note: document.getElementById('crnote').value.trim() || undefined, pow } });
+      app.innerHTML = `<h1>${t('cam.rep.done.h')}</h1><p class="lede">${t('cam.rep.done.p')}</p><p><a href="#/map">${t('cam.rep.back')}</a></p>`;
+      app.focus();
+    } catch (ex) { err.textContent = ex.message; btn.disabled = false; btn.textContent = tt('cam.rep.submit'); }
+  };
+}
+
 function viewMap(mode) {
   if (mode === 'communities') return viewCommunities();
   const toAreas = mode === 'areas';
@@ -477,6 +534,14 @@ function viewLive(pane) {
     <div id="alerts" class="rows"></div>
     ${sigKey('alert')}
     <p class="small muted">${t('live.cov.note')}</p>
+    <details class="camctl" id="camctl">
+      <summary>${t('cam.layer.h')}</summary>
+      <p class="muted small">${t('cam.layer.note')}</p>
+      <label class="check small"><input type="checkbox" id="cam-on"> ${t('cam.show')}</label>
+      <div class="camtypes" id="cam-types"></div>
+      <p class="muted small">${t('cam.hollow')}</p>
+      <p class="small linkrow"><a href="#/report-camera">${t('cam.report.link')}&nbsp;→</a></p>
+    </details>
     <label class="check small" style="margin-top:10px"><input type="checkbox" id="show-all"> ${t('live.showall')}</label>
     <p class="row small muted"><span class="dot ${live.connected ? '' : 'off'}" id="conn"></span><span id="conn-label"></span></p>
     <p id="staffing" class="small"></p>
@@ -503,6 +568,14 @@ function viewLive(pane) {
     try { await addArea(await approxArea()); } catch (e) { toast(e.message); }
   };
   document.getElementById('show-all').onchange = (e) => { showAll = e.target.checked; render(); };
+  const camCtl = () => {
+    const box = document.getElementById('cam-types');
+    box.innerHTML = CAM_TYPES.map(([k, v]) => `<label><input type="checkbox" data-camt="${k}" ${camPrefs.types.has(k) ? 'checked' : ''}><span class="swatch" style="background:var(${v})"></span>${t('cam.type.' + k)}</label>`).join('');
+    box.querySelectorAll('[data-camt]').forEach((c) => c.onchange = () => { c.checked ? camPrefs.types.add(c.dataset.camt) : camPrefs.types.delete(c.dataset.camt); render(); });
+    const on = document.getElementById('cam-on'); on.checked = camPrefs.on; document.getElementById('camctl').open = camPrefs.on;
+    on.onchange = async () => { camPrefs.on = on.checked; if (camPrefs.on) { await ensureCams(); } render(); };
+  };
+  camCtl(); if (camPrefs.on) { ensureCams().then(render); }
 
   async function renderPush() {
     const card = document.getElementById('push-card');
@@ -547,6 +620,7 @@ function viewLive(pane) {
       { legend: tt('legend.unconfirmed'), color: '--live', stroke: '--ink', fill: 0.5, dashed: true, items: shown.filter((a) => a.status === 'unconfirmed').map((a) => ({ cell: a.cell })) },
       { legend: tt('legend.verified'), color: '--live', stroke: '--ink', fill: 0.9, items: shown.filter((a) => a.status === 'verified').map((a) => ({ cell: a.cell })) },
       { color: '--retracted', fill: 0.1, dashed: true, items: shown.filter((a) => a.status === 'retracted').map((a) => ({ cell: a.cell })) },
+      ...(camPrefs.on && camData ? [{ items: camData.filter((c) => camPrefs.types.has(c.type)).map((c) => ({ point: { lat: c.lat, lon: c.lon }, color: CAM_COLOR[c.type] || '--cam-other', hollow: !c.verified })) }] : []),
     ]);
     // Zoom to the person's areas and alerts once they've loaded (they arrive after the page draws).
     const cells = [...live.watched.flatMap(cellsOf), ...shown.map((a) => a.cell)];

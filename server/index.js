@@ -15,6 +15,7 @@ import { stripAV } from './avstrip.js';
 import { stripImageMetadata } from './imgstrip.js';
 import * as V from './volunteers.js';
 import * as RS from './resources.js';
+import * as CAM from './cameras.js';
 import * as COV from './coverage.js';
 import { issueChallenge, verifyPow, sourceKey, hashToken, verifyPassword, hashPassword, decryptEvidence, decryptSmall, verifyTotp, randomId } from './crypto.js';
 
@@ -168,6 +169,7 @@ export function createServer(store = openStore()) {
       resourceSuggestions: Object.values(store.data.resourceSubmissions).filter((s) => ['pending', 'verified'].includes(s.status)).length,
     },
     communityResources: Object.values(store.data.communityResources).filter((r) => r.status === 'published').length,
+    cameras: CAM.cameraCounts(store).published,
     storedEvidenceFiles: Object.values(store.data.evidence).filter((e) => e.role === 'raw').length,
     coverage: COV.publicCoverage(store),
     recordActivity: R.recentCounts(store),
@@ -363,6 +365,15 @@ export function createServer(store = openStore()) {
   // ------------------------------------------------------------------ community resources
   // Published, reviewer-verified community resources, merged with the seed JSON on the client.
   on('GET', '/api/resources/community', () => RS.communityDirectory(store));
+  // Surveillance-camera map layer: published points, and a PoW-gated community submission.
+  on('GET', '/api/cameras', () => CAM.publicCameras(store));
+  on('POST', '/api/cameras/suggest', async (req) => {
+    limit(req, 'camera');
+    const b = await json(req);
+    if (!verifyPow(b.pow?.challenge, b.pow?.nonce)) throw new D.RuleError('Anti-spam check failed. Please try again.', 429);
+    CAM.suggestCamera(store, b, { sourceHmac: sourceKey(clientIp(req)) }); store.save();
+    return { ok: true };
+  });
   // Suggest a resource. Default-deny for new orgs: this enters the reviewer queue and nothing is
   // published until two reviewers confirm it. The exception is automated pre-verification: a unique
   // match to the vetted trusted-orgs dataset auto-stages with the unverified badge (server/verify.js).
@@ -414,6 +425,7 @@ export function createServer(store = openStore()) {
   on('GET', '/api/v1/summaries/:id', (req, p) => { const s = D.visibleSummaries(store).find((x) => x.id === p.id); if (!s) throw new D.RuleError('Not found', 404); return s; });
   on('GET', '/api/v1/summaries/:id/image/:n', (req, p, res) => summaryImage(p, res, V1_CORS));
   on('GET', '/api/v1/resources/community', () => RS.communityDirectory(store));
+  on('GET', '/api/v1/cameras', () => CAM.publicCameras(store));
   on('GET', '/api/v1/stats', () => D.stats(store));
   on('GET', '/api/v1/transparency', () => transparencyView());
   on('GET', '/api/v1/record/head', () => R.head(store));
@@ -721,6 +733,12 @@ export function createServer(store = openStore()) {
   });
 
   // ------------------------------------------------------------------ community resources (reviewer)
+  // Surveillance-camera review: pending community submissions, verify/reject (reject also takes
+  // down a bad published point).
+  on('GET', '/api/review/cameras', (req) => { reviewer(req); return { pending: CAM.pendingCameras(store), published: CAM.publicCameras(store), counts: CAM.cameraCounts(store) }; });
+  const cam = (p) => { const c = store.data.cameras[p.id]; if (!c) throw new D.RuleError('Not found', 404); return c; };
+  on('POST', '/api/review/cameras/:id/verify', (req, p) => { const me = reviewer(req); CAM.verifyCamera(store, me, cam(p)); store.save(); return { ok: true }; });
+  on('POST', '/api/review/cameras/:id/reject', async (req, p) => { const me = reviewer(req); const b = await json(req); CAM.rejectCamera(store, me, cam(p), b.reason); store.save(); return { ok: true }; });
   on('GET', '/api/review/resources', (req) => {
     reviewer(req);
     return { submissions: RS.listSubmissions(store), community: RS.listCommunityResources(store), denylist: RS.listDenylist(store) };
@@ -870,7 +888,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const runBackup = () => { try { const b = store.backup(); console.log(`[common-front] backup written; ${b.pruned} expired backup(s) removed`); } catch (e) { console.error('[common-front] backup failed:', e.message); } };
     setInterval(runBackup, config.BACKUP_INTERVAL_HOURS * 3600e3).unref();
   }
-  const runSweep = () => { try { D.sweep(store); A.sweepAlerts(store); V.sweepVolunteers(store); RS.sweepResources(store); COV.pruneCoverage(store, Date.now()); store.save(); } catch (e) { console.error('[common-front] sweep failed:', e.message); } };
+  const runSweep = () => { try { D.sweep(store); A.sweepAlerts(store); V.sweepVolunteers(store); RS.sweepResources(store); CAM.sweepCameras(store); COV.pruneCoverage(store, Date.now()); store.save(); } catch (e) { console.error('[common-front] sweep failed:', e.message); } };
   runSweep();
   setInterval(runSweep, config.SWEEP_INTERVAL_MINUTES * 60e3).unref();
   M.startMirror(store);

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Dependency-free canvas map. Draws coarse geohash cells, never points.
+// Dependency-free canvas map. Reports are drawn as coarse geohash cells, never as points,
+// so a sighting can't be pinned to a person. Fixed infrastructure that is already public —
+// a node's home base, a surveillance camera's location — may be drawn as a point.
 // Basemap tiles are optional and come only from the operator's TILE_URL
 // (self-hosting is recommended: any tile server learns which area you view).
 
@@ -94,6 +96,17 @@ export function createMap(container, { tileUrl = '', home = null } = {}) {
           ctx.globalAlpha = 1; ctx.fillStyle = css(item.color || layer.color || '--live'); ctx.fill();
           ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.strokeStyle = css(layer.stroke || '--ink'); ctx.stroke();
           if (item.label) { ctx.font = '600 12px system-ui'; ctx.fillStyle = css('--ink'); ctx.fillText(item.label, px + rO + 5, py + 4, 140); }
+          continue;
+        }
+        // A fixed, already-public point (a surveillance camera). Drawn as a small coloured dot
+        // with a halo so it reads on any basemap; a hollow dot marks an unverified point.
+        if (item.point) {
+          const px = lon2x(item.point.lon, st.z) - cx, py = lat2y(item.point.lat, st.z) - cy;
+          const col = (item.color || '').startsWith('--') ? css(item.color) : (item.color || css(layer.color));
+          ctx.beginPath(); ctx.arc(px, py, 5, 0, 2 * Math.PI);
+          ctx.globalAlpha = item.hollow ? 0.45 : 1; ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = 1;
+          ctx.lineWidth = 3; ctx.strokeStyle = css('--wash'); ctx.stroke();
+          ctx.lineWidth = 1.5; ctx.strokeStyle = col; ctx.stroke();
           continue;
         }
         // An item is a geohash cell, or a box [south, west, north, east] for whole service areas.

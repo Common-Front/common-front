@@ -124,6 +124,11 @@ export const config = {
   // RETAIN_VOLUNTEER_AFTER_DECISION_DAYS after an admin accepts or declines, whichever is first.
   RETAIN_VOLUNTEER_DAYS: num('RETAIN_VOLUNTEER_DAYS', 90),
   RETAIN_VOLUNTEER_AFTER_DECISION_DAYS: num('RETAIN_VOLUNTEER_AFTER_DECISION_DAYS', 14),
+  // Surveillance-camera map layer (ALPR/Flock, face recognition, traffic enforcement, CCTV).
+  // Community submissions awaiting review are dropped after this many days; rejected ones too.
+  RETAIN_CAMERA_PENDING_DAYS: num('RETAIN_CAMERA_PENDING_DAYS', 60),
+  RETAIN_CAMERA_REJECTED_DAYS: num('RETAIN_CAMERA_REJECTED_DAYS', 30),
+  CAMERA_DEDUPE_METERS: num('CAMERA_DEDUPE_METERS', 30), // a new point this close to a same-type one is a duplicate
   BACKUP_RETENTION_DAYS: num('BACKUP_RETENTION_DAYS', 7),
   BACKUP_INTERVAL_HOURS: num('BACKUP_INTERVAL_HOURS', 24),
 
@@ -167,6 +172,7 @@ export const config = {
     pow: [120, 3600e3], status: [120, 3600e3], push: [30, 3600e3], dispute: [5, 86400e3], evidence: [20, 3600e3], volunteer: [3, 86400e3], v1: [3600, 3600e3], // public read API: generous per-connection cap, throttles bulk scraping
     login: [10, 600e3], // per-connection cap on sign-in attempts; failures also throttle the source (audit M2)
     resource: [6, 86400e3], // community resource suggestions + dispute reports, per connection per day
+    camera: [10, 86400e3], // community surveillance-camera submissions, per connection per day
   },
 };
 
