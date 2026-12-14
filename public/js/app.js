@@ -21,6 +21,10 @@ const sizeLabel = (s) => (s === 'unknown' ? tt('size.unknown') : s);
 // A copy of Common Front for another city names its own area; the built-in translations name Greater Washington.
 const areaName = () => (META.serviceArea.custom ? META.serviceArea.name : tt('area.name'));
 const translationNote = () => (lang() === 'en' ? '' : `<p class="muted small">${t('translation.note')}</p>`);
+// Join short inline links/labels with a middot that never strands at a line edge: each
+// separator binds to the item that follows it, so a '\u00b7' never begins or ends a line.
+// See docs/COPY_GUIDELINES.md → Formatting → Line wrapping.
+const midrow = (parts) => parts.filter(Boolean).map((p, i) => (i ? `<span class="sep">\u00b7 ${p}</span>` : p)).join(' ');
 function renderOffline() {
   const el = document.getElementById('offline-note'); if (!el) return;
   const off = navigator.onLine === false;
@@ -591,7 +595,7 @@ async function viewCommunities() {
         <div class="community-head"><span class="community-swatch" aria-hidden="true"></span>
           <h3>${esc(c.name)}</h3>${mine ? `<span class="status verified">${t('com.here')}</span>` : ''}</div>
         <p class="community-meta">${meta}</p>
-        ${!mine && /^https:\/\//.test(c.url || '') ? `<p class="community-visit"><a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${t('com.visit')} ${esc(new URL(c.url).host)} →</a></p>` : ''}
+        ${!mine && /^https:\/\//.test(c.url || '') ? `<p class="community-visit"><a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${t('com.visit')} ${esc(new URL(c.url).host)}&nbsp;→</a></p>` : ''}
       </article>`;
     }).join('')}</div>
     <h2>${t('com.add.h')}</h2>
@@ -736,8 +740,8 @@ async function viewHelp(arg) {
       r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${t('help.web')}</a>` : '',
       r.social ? `<a href="${esc(r.social)}" target="_blank" rel="noopener noreferrer">${t('help.social')}</a>` : '',
       r.email ? `<a href="mailto:${esc(r.email)}">${t('help.email')}</a>` : '',
-    ].filter(Boolean).join(' \u00b7 ');
-    const note = [r.note ? esc(r.note) : '', links].filter(Boolean).join(' \u00b7 ');
+    ].filter(Boolean);
+    const note = midrow([r.note ? esc(r.note) : '', ...links]);
     return `<div class="hentry">
       <p class="hname">${trustBadge(r.verified !== false)}${esc(r.name)}</p>
       ${ph.map((pp) => `<a class="callbtn${loud ? '' : ' alt'}" href="tel:${esc(pp.number)}">${pp.label ? `<span class="cb-lbl">${esc(pp.label)}</span>` : ''}<span class="cb-num">${esc(pp.display)}</span></a>`).join('')}
@@ -790,7 +794,7 @@ async function viewHelp(arg) {
     ${localHtml}
     ${THREATS.map(natSection).join('')}
     <a class="kyr-cta" href="#/kyr">
-      <h2>${t('kyr.link')} \u2192</h2>
+      <h2>${t('kyr.link')}&nbsp;→</h2>
       <p>${t('kyr.lede')}</p>
     </a>
     <a class="btn secondary block" href="#/print/${helpState || ''}">${t('print.cta')}</a>
@@ -1255,7 +1259,7 @@ function viewHow() {
     </ol>
     <div class="card"><h2>${t('how.trust.h')}</h2><p>${t('how.trust.p')}</p></div>
     <div class="card"><h2>${t('how.fed.h')}</h2><p>${t('how.fed.p')}</p></div>
-    <a class="detail-link" href="#/details"><strong>${t('how.details')} →</strong><span>${t('how.details.p')}</span></a>
+    <a class="detail-link" href="#/details"><strong>${t('how.details')}&nbsp;→</strong><span>${t('how.details.p')}</span></a>
     <div class="cta">
       <a class="btn go" href="#/alerts">${t('home.cta.alerts')}</a>
       <a class="btn secondary" href="#/report">${t('home.cta.report')}</a>
@@ -1479,14 +1483,15 @@ async function viewAbout() {
 
     <h2>${t('about.vision.h')}</h2>
     <p>${t('about.vision.p')}</p>
-    <p>${t('about.vision.coverage')} <a href="#/details">${t('how.details')} →</a></p>
+    <p>${t('about.vision.coverage')} <a class="callforward" href="#/details">${t('how.details')}&nbsp;→</a></p>
 
     <h2>${t('about.contact.h')}</h2>
     <p>${t('about.contact', { _admin: `<a href="mailto:${esc(META.contacts.admin)}">${esc(META.contacts.admin)}</a>`, _volunteer: `<a href="mailto:${esc(META.contacts.volunteer)}">${esc(META.contacts.volunteer)}</a>`, _donate: `<a href="mailto:${esc(META.contacts.donate)}">${esc(META.contacts.donate)}</a>`, _legal: `<a href="mailto:${esc(META.contacts.legal)}">${esc(META.contacts.legal)}</a>`, _press: `<a href="mailto:${esc(META.contacts.press)}">${esc(META.contacts.press)}</a>` })}</p>
     <p class="muted small">${t('about.contact.note')}</p>
 
     <h2>${t('about.source.h')}</h2>
-    <p>${t('about.source', { _link: `<a href="${esc(META.sourceUrl)}">`, _end: '</a>' })} · <a href="#/how">${t('how.link')}</a> · <a href="#/terms">${t('foot.terms')}</a></p>
+    <p>${t('about.source', { _link: `<a href="${esc(META.sourceUrl)}">`, _end: '</a>' })}</p>
+    <p class="linkrow">${midrow([`<a href="#/how">${t('how.link')}</a>`, `<a href="#/terms">${t('foot.terms')}</a>`])}</p>
     ${lang() === 'en' ? '' : translationNote()}
 
     ${tr ? `<details><summary>${t('about.numbers')}</summary><table><tbody>${Object.entries(tr.counters).map(([k, v]) => `<tr><td class="mono">${esc(k)}</td><td>${v}</td></tr>`).join('')}
@@ -1814,12 +1819,12 @@ function viewPress() {
     <p class="muted small">Please don't publish anyone's home area, movements, or other operational details. The project protects reporters by not holding that information, and asks the same of coverage.</p>
 
     <h2>Logo and brand</h2>
-    <p>Download the mark: <a href="/press/logo.svg" download>SVG</a> · <a href="/icons/icon-512.png" download>PNG</a>.</p>
+    <p>Download the mark: ${midrow([`<a href="/press/logo.svg" download>SVG</a>`, `<a href="/icons/icon-512.png" download>PNG</a>`])}.</p>
     <p class="swatches"><span class="swatch" style="background:#1b2a6b"></span><code>#1b2a6b</code> indigo &nbsp; <span class="swatch" style="background:#e0115f"></span><code>#e0115f</code> ruby &nbsp; <span class="swatch" style="background:#ffd84d"></span><code>#ffd84d</code> gold</p>
     <p>Type: Anton (display), Inter (text).</p>
 
     <h2>More</h2>
-    <p><a href="#/how">How it works</a> · <a href="#/about">About</a> · <a href="${esc(META.sourceUrl)}" target="_blank" rel="noopener noreferrer">Source code</a></p>
+    <p>${midrow([`<a href="#/how">How it works</a>`, `<a href="#/about">About</a>`, `<a href="${esc(META.sourceUrl)}" target="_blank" rel="noopener noreferrer">Source code</a>`])}</p>
     </div>`;
 }
 

@@ -132,6 +132,11 @@ reintroduce the retired C-F-check monogram anywhere.
   piece out at its true size and proportion and check it there, not zoomed in.
 - **Solidarity, never a threat.** The visual read is neighbors looking out for each other — awareness
   and mutual aid, never surveillance or confrontation.
+- **Text wraps cleanly on a narrow screen.** Nothing strands at a line edge — no arrow, middot, or
+  single word alone on its own line. Arrows bond to their word with `&nbsp;`, short call-forward
+  links get `.callforward` (nowrap), and middot rows use the `.sep` binding so a `·` never starts or
+  ends a line. `text-wrap: pretty` (body, cards, footer) and `balance` (headings) are the backstop.
+  The authoring rules live in [COPY_GUIDELINES.md](COPY_GUIDELINES.md) → Formatting → Line wrapping.
 
 ## Bilingual by default (English ↔ Spanish)
 

@@ -174,6 +174,33 @@ As a safety net, body text, cards, and the footer use CSS `text-wrap: pretty` (a
 can use `text-wrap: balance`) so the renderer avoids short last lines — but write to avoid
 orphans anyway; the CSS is a backstop, not a license to ignore the line.
 
+### Line wrapping — nothing strands at a line edge
+
+A line must never break so that a separator, an arrow, or a single orphaned word is left
+hanging at the start or end of a line. On a narrow phone screen these stray fragments read as
+broken — and this app is read on narrow phone screens, under stress.
+
+- **Directional arrows and trailing glyphs bond to their word.** A `→` (or any trailing
+  glyph that belongs to a label) is written with a non-breaking space before it
+  (`The details&nbsp;→`), so the arrow can never drop to a line of its own and the word before
+  it is never stranded.
+- **Short “call-forward” links stay whole.** A brief link that invites the next step
+  (“The details →”, “Read the source”) must not break mid-label. Keep it short and give it
+  `white-space: nowrap` (the `.callforward` class) so the whole label wraps as one unit.
+- **Inline `·` separators bind to the item after them.** Where a middot row is allowed at all
+  (see above — short, same-kind nav labels only), each `·` is bound to the label that follows
+  it as one non-breaking unit, so a `·` never begins or ends a line. In the app this is the
+  `midrow()` helper and the `.sep` class; never hand-write a bare ` · ` between links.
+- **A clause is not a nav label.** A sentence like “Read the source.” never shares a `·` row
+  with nav links — give it its own line, then the nav links as a separate `midrow`.
+
+These are authoring rules, not just styling. `text-wrap: pretty` is a backstop that nudges the
+renderer away from short last lines; it does **not** bind an arrow or a separator. Write the
+`&nbsp;` and use the helper.
+
+(Added after links like “The details →” and rows like “Read the source. · How it works · Terms”
+were seen wrapping so the arrow, the middots, and stray words stranded on their own lines.)
+
 ### Parallel items hold a consistent length
 
 A set of sibling items shown together in the same visual frame — the "What we stand on"
