@@ -75,7 +75,7 @@ async function route() {
   try {
     Q = await api('/api/review/queue');
     setPresence(Q.onDutyCount);
-    ({ dashboard: viewDashboard, alerts: viewAlerts, queue: id ? () => viewReport(id) : viewQueue, summaries: viewSummaries, resources: viewResources, appeals: viewAppeals, admin: viewAdmin, status: viewStatus }[tab] || viewQueue)();
+    ({ dashboard: viewDashboard, alerts: viewAlerts, queue: id ? () => viewReport(id) : viewQueue, summaries: viewSummaries, resources: viewResources, cameras: viewCameras, appeals: viewAppeals, admin: viewAdmin, status: viewStatus }[tab] || viewQueue)();
   } catch (e) { if (/Sign in|expired|\(401\)/.test(e.message)) location.reload(); else app.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
 }
 
@@ -516,6 +516,43 @@ async function viewResources() {
   });
   app.querySelectorAll('[data-dln]').forEach((b) => b.onclick = () => act('/api/review/denylist/remove', { number: b.dataset.dln }, 'Removed'));
   app.querySelectorAll('[data-dld]').forEach((b) => b.onclick = () => act('/api/review/denylist/remove', { host: b.dataset.dld }, 'Removed'));
+}
+
+// Surveillance-camera review. Pending community submissions await verify/reject; OSM imports are
+// live-but-unverified and can be taken down. Reports are never cameras — these are fixed, public
+// infrastructure. Never publish a camera aimed inside a home or one that identifies a person.
+const CAM_LABEL = { alpr: 'License-plate reader (ALPR / Flock)', face: 'Face recognition', traffic: 'Red-light / speed', cctv: 'Fixed CCTV', other: 'Other fixed camera' };
+async function viewCameras() {
+  const { pending, published, counts } = await api('/api/review/cameras');
+  const loc = (c) => `${c.lat.toFixed(5)}, ${c.lon.toFixed(5)}`;
+  const osm = (c) => `https://www.openstreetmap.org/?mlat=${c.lat}&mlon=${c.lon}#map=19/${c.lat}/${c.lon}`;
+  const pendCard = (c) => `<div class="card">
+    <div class="row" style="justify-content:space-between"><strong>${esc(CAM_LABEL[c.type] || c.type)}</strong><span class="muted small">suggested ${esc(c.createdAt.slice(0, 10))}</span></div>
+    <p class="small muted">${loc(c)} · <a href="${osm(c)}" target="_blank" rel="noopener noreferrer">view location on OSM</a></p>
+    ${c.note ? `<p class="small">${esc(c.note)}</p>` : ''}
+    <p class="muted small">Confirm it is a fixed camera in plain public view. Do not publish anything aimed inside a home, or that identifies a person or vehicle.</p>
+    <div class="row"><button class="btn" data-camverify="${c.id}">Verify &amp; publish</button>
+      <input type="text" placeholder="Reason (optional)" data-camrr="${c.id}" style="max-width:240px">
+      <button class="btn secondary" data-camreject="${c.id}">Reject</button></div></div>`;
+  const pubCard = (c) => `<div class="card small">
+    <div class="row" style="justify-content:space-between"><strong>${c.verified ? verifiedIcon(true) + ' ' : ''}${esc(CAM_LABEL[c.type] || c.type)}</strong><span class="muted small">${esc(c.source)}${c.verified ? ' · verified' : ' · unverified'}</span></div>
+    <p class="small muted">${loc(c)}${c.note ? ` · ${esc(c.note)}` : ''} · <a href="${osm(c)}" target="_blank" rel="noopener noreferrer">OSM</a></p>
+    <div class="row"><input type="text" placeholder="Reason for takedown" data-camrr="${c.id}" style="max-width:260px"><button class="btn danger" data-camreject="${c.id}">Remove</button></div></div>`;
+  app.innerHTML = `<h1>Surveillance cameras</h1>
+    <p class="muted">Community-submitted and OpenStreetMap-imported fixed-camera locations for the public map. Pending submissions wait for review; OSM imports are already live with an “unverified” badge until a reviewer confirms them. Only publish cameras in plain public view — never one aimed inside a home or that identifies a person.</p>
+    <div class="card"><table class="facts" style="width:100%"><tbody>
+      <tr><th style="text-align:left">On the public map</th><td style="text-align:right">${counts.published}</td></tr>
+      <tr><th style="text-align:left">— from OpenStreetMap</th><td style="text-align:right">${counts.fromOsm}</td></tr>
+      <tr><th style="text-align:left">— community, verified</th><td style="text-align:right">${counts.communityVerified}</td></tr>
+      <tr><th style="text-align:left">Pending review</th><td style="text-align:right">${counts.pending}</td></tr>
+    </tbody></table></div>
+    <h2>Pending submissions</h2>
+    ${pending.length ? pending.map(pendCard).join('') : '<p class="muted">Nothing waiting.</p>'}
+    <h2>On the public map (${published.length})</h2>
+    <p class="muted small">Remove any that are wrong, gone, or should not be shown.</p>
+    ${published.length ? published.map(pubCard).join('') : '<p class="muted">None yet.</p>'}`;
+  app.querySelectorAll('[data-camverify]').forEach((b) => b.onclick = () => { if (confirm('Verify and publish this camera? It becomes visible on the public map.')) act(`/api/review/cameras/${b.dataset.camverify}/verify`, {}, 'Camera published'); });
+  app.querySelectorAll('[data-camreject]').forEach((b) => b.onclick = () => { if (confirm('Reject / remove this camera? It will not appear on the public map.')) act(`/api/review/cameras/${b.dataset.camreject}/reject`, { reason: app.querySelector(`[data-camrr="${b.dataset.camreject}"]`)?.value || undefined }, 'Done'); });
 }
 
 // ------------------------------------------------------------------------------- appeals

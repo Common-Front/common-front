@@ -734,7 +734,7 @@ export function createServer(store = openStore()) {
   // ------------------------------------------------------------------ community resources (reviewer)
   // Surveillance-camera review: pending community submissions, verify/reject (reject also takes
   // down a bad published point).
-  on('GET', '/api/review/cameras', (req) => { reviewer(req); return { pending: CAM.pendingCameras(store), counts: CAM.cameraCounts(store) }; });
+  on('GET', '/api/review/cameras', (req) => { reviewer(req); return { pending: CAM.pendingCameras(store), published: CAM.publicCameras(store), counts: CAM.cameraCounts(store) }; });
   const cam = (p) => { const c = store.data.cameras[p.id]; if (!c) throw new D.RuleError('Not found', 404); return c; };
   on('POST', '/api/review/cameras/:id/verify', (req, p) => { const me = reviewer(req); CAM.verifyCamera(store, me, cam(p)); store.save(); return { ok: true }; });
   on('POST', '/api/review/cameras/:id/reject', async (req, p) => { const me = reviewer(req); const b = await json(req); CAM.rejectCamera(store, me, cam(p), b.reason); store.save(); return { ok: true }; });
