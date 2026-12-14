@@ -129,6 +129,11 @@ export const config = {
   RETAIN_CAMERA_PENDING_DAYS: num('RETAIN_CAMERA_PENDING_DAYS', 60),
   RETAIN_CAMERA_REJECTED_DAYS: num('RETAIN_CAMERA_REJECTED_DAYS', 30),
   CAMERA_DEDUPE_METERS: num('CAMERA_DEDUPE_METERS', 30), // a new point this close to a same-type one is a duplicate
+  // Cameras cover a wider area than live alerts: a surveillance map is useful nationwide, while the
+  // alert/coverage model stays regional. Default envelope: CONUS + Alaska, Hawaii, Puerto Rico.
+  CAMERA_AREA: (process.env.CAMERA_AREA || '17.5,-170.0,72.0,-64.5').split(',').map(Number),
+  CAMERA_AREA_NAME: process.env.CAMERA_AREA_NAME || 'the United States',
+  CAMERA_MAX_RESULTS: num('CAMERA_MAX_RESULTS', 4000), // cap on points returned per /api/cameras request
   BACKUP_RETENTION_DAYS: num('BACKUP_RETENTION_DAYS', 7),
   BACKUP_INTERVAL_HOURS: num('BACKUP_INTERVAL_HOURS', 24),
 

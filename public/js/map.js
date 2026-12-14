@@ -27,7 +27,7 @@ export function createMap(container, { tileUrl = '', home = null } = {}) {
   const canvas = container.querySelector('canvas');
   const ctx = canvas.getContext('2d');
   const legend = container.querySelector('.map-legend');
-  const st = { lat: 39.5, lon: -98.35, z: 4, layers: [], onClick: null };
+  const st = { lat: 39.5, lon: -98.35, z: 4, layers: [], onClick: null, onMove: null };
   const tiles = new Map();
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
@@ -143,11 +143,12 @@ export function createMap(container, { tileUrl = '', home = null } = {}) {
       const y = lat2y(st.lat, st.z) - r.height / 2 + (e.clientY - r.top);
       st.onClick({ lat: y2lat(y, st.z), lon: x2lon(x, st.z), cellAt: (p) => encode(y2lat(y, st.z), x2lon(x, st.z), p) });
     }
+    if (drag && drag.moved && st.onMove) st.onMove();
     drag = null;
   });
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoom(e.deltaY < 0 ? 1 : -1); }, { passive: false });
   container.querySelectorAll('[data-z]').forEach((b) => b.addEventListener('click', () => zoom(Number(b.dataset.z))));
-  function zoom(d) { st.z = Math.max(2, Math.min(14, st.z + d)); draw(); }
+  function zoom(d) { st.z = Math.max(2, Math.min(14, st.z + d)); draw(); if (st.onMove) st.onMove(); }
   new ResizeObserver(draw).observe(canvas);
 
   function fitBounds([s, w, n, e]) {
@@ -159,13 +160,20 @@ export function createMap(container, { tileUrl = '', home = null } = {}) {
   }
   if (home) fitBounds(home);
   return {
-    fitBounds(b) { fitBounds(b); draw(); },
+    fitBounds(b) { fitBounds(b); draw(); if (st.onMove) st.onMove(); },
     setLayers(layers) { st.layers = layers; draw(); },
     onClick(fn) { st.onClick = fn; },
+    onMove(fn) { st.onMove = fn; },
+    // Current viewport as [south, west, north, east] — used to fetch map points by area.
+    bounds() {
+      const r = canvas.getBoundingClientRect();
+      const cx = lon2x(st.lon, st.z) - r.width / 2, cy = lat2y(st.lat, st.z) - r.height / 2;
+      return [y2lat(cy + r.height, st.z), x2lon(cx, st.z), y2lat(cy, st.z), x2lon(cx + r.width, st.z)];
+    },
     fitBoxes(boxes) {
       if (!boxes.length) { if (home) fitBounds(home); return draw(); }
       const all = [Math.min(...boxes.map((b) => b[0])), Math.min(...boxes.map((b) => b[1])), Math.max(...boxes.map((b) => b[2])), Math.max(...boxes.map((b) => b[3]))];
-      fitBounds(all); draw();
+      fitBounds(all); draw(); if (st.onMove) st.onMove();
     },
     fitCells(cells) {
       if (!cells.length) { if (home) fitBounds(home); return draw(); }
@@ -175,7 +183,7 @@ export function createMap(container, { tileUrl = '', home = null } = {}) {
       const r = canvas.getBoundingClientRect();
       let z = 14;
       while (z > 2 && (lon2x(e, z) - lon2x(w, z) > r.width * 0.8 || lat2y(s, z) - lat2y(n, z) > r.height * 0.8)) z--;
-      st.z = z; draw();
+      st.z = z; draw(); if (st.onMove) st.onMove();
     },
     redraw: draw,
   };

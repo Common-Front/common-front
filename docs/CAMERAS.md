@@ -43,6 +43,16 @@ and a per-connection anti-abuse HMAC (`srcKey`) — never the reporter's own pos
    PoW-gated, rate-limited). A submission is **pending** and invisible to the public until a
    reviewer **verifies** it.
 
+## Coverage and serving
+
+Cameras cover a **wider area than live alerts**. A surveillance map is useful anywhere, so the
+camera area defaults to the whole United States (`CAMERA_AREA`), independent of the regional
+alert/coverage model. Disk cost is small (a camera record is tiny), but a nationwide dataset is
+too big to ship in one response, so the public map uses **viewport serving**: `GET /api/cameras`
+takes a `?bbox=south,west,north,east` and returns only the published points in that box (clamped
+to `CAMERA_AREA` and capped at `CAMERA_MAX_RESULTS`). The app refetches, debounced, as the map is
+panned or zoomed. A request with no `bbox` returns the first `CAMERA_MAX_RESULTS` points.
+
 ## Lifecycle
 
 ```
@@ -73,9 +83,26 @@ osmium export cams.osm.pbf -o cams.geojson --overwrite
 node server/cli.js cameras:import cams.geojson
 ```
 
-`cameras:import` also accepts a plain JSON array of `{ lat, lon, type, osmId }` if you prefer to
-build the list another way. Tag→category mapping lives in `classifyOsmTags()` in
-`server/cameras.js` (and is unit-tested in `tests/cameras.test.js`).
+### Seed the whole country from the Overpass API
+
+`cameras:import` also reads **Overpass JSON** directly, so a nationwide seed is one query plus one
+import, run on the server (which has network access):
+
+```bash
+# All surveillance nodes + speed cameras in the US bounding box, as Overpass JSON
+curl -s 'https://overpass-api.de/api/interpreter' --data-urlencode 'data=[out:json][timeout:900];
+( node["man_made"="surveillance"](17.5,-170.0,72.0,-64.5);
+  node["highway"="speed_camera"](17.5,-170.0,72.0,-64.5); );
+out;' > cams-us.json
+
+node server/cli.js cameras:import cams-us.json
+```
+
+The importer maps each node's OSM tags to a category, upserts by OSM id (re-run it to refresh),
+skips points outside `CAMERA_AREA`, and never resurrects a reviewer-rejected point. OSM points
+land **published but unverified** (hollow dots) for a reviewer to confirm. `cameras:import` also
+accepts a plain JSON array of `{ lat, lon, type, osmId }`. Tag→category mapping lives in
+`classifyOsmTags()` in `server/cameras.js` (unit-tested in `tests/cameras.test.js`).
 
 ## Reviewer workflow
 
@@ -91,6 +118,9 @@ one aimed inside a home, or that identifies a person or a vehicle.
 | `RETAIN_CAMERA_PENDING_DAYS` | 60 | Pending submissions older than this are swept |
 | `RETAIN_CAMERA_REJECTED_DAYS` | 30 | Rejected records older than this are swept |
 | `CAMERA_DEDUPE_METERS` | 30 | A new point of the same type within this distance is treated as a duplicate |
+| `CAMERA_AREA` | `17.5,-170.0,72.0,-64.5` | Lat/lon box (s,w,n,e) cameras may be mapped in — US-wide by default |
+| `CAMERA_AREA_NAME` | `the United States` | Shown when a submission falls outside `CAMERA_AREA` |
+| `CAMERA_MAX_RESULTS` | 4000 | Max points returned per `/api/cameras` request |
 
 ## API
 

@@ -164,16 +164,27 @@ switch (cmd) {
     break;
   }
   case 'cameras:import': {
-    // Accepts either a plain array of { lat, lon, type, osmId } or a GeoJSON FeatureCollection
-    // as produced by `osmium export` of man_made=surveillance / highway=speed_camera nodes.
+    // Accepts three shapes, so a nationwide seed can run straight from the Overpass API:
+    //   1. Overpass JSON  { elements: [ { type:'node', id, lat, lon, tags } ] }
+    //   2. GeoJSON FeatureCollection (e.g. `osmium export` of surveillance nodes)
+    //   3. a plain array of { lat, lon, type, osmId }
     // OSM tags are mapped to our five categories; see docs/CAMERAS.md for the full pipeline.
     const classify = CAM.classifyOsmTags;
     const raw = JSON.parse(fs.readFileSync(args[0], 'utf8'));
-    const feats = Array.isArray(raw) ? raw : (raw.features || []);
+    const feats = Array.isArray(raw) ? raw : (raw.elements || raw.features || []);
     const items = [];
     for (const f of feats) {
-      if (f && f.lat != null && f.lon != null) { items.push({ lat: f.lat, lon: f.lon, type: f.type || 'other', osmId: f.osmId ?? null, note: f.note }); continue; }
-      const g = f && f.geometry;
+      if (!f) continue;
+      // Overpass element (node, or way/relation with a computed `center`): has tags + a coordinate.
+      if (f.tags) {
+        const ll = f.lat != null ? f : f.center;
+        if (ll && ll.lat != null && ll.lon != null) { items.push({ lat: ll.lat, lon: ll.lon, type: classify(f.tags), osmId: f.id != null ? `n${f.id}` : null }); }
+        continue;
+      }
+      // Plain pre-built item.
+      if (f.lat != null && f.lon != null && !f.geometry) { items.push({ lat: f.lat, lon: f.lon, type: f.type || 'other', osmId: f.osmId ?? null, note: f.note }); continue; }
+      // GeoJSON Point feature.
+      const g = f.geometry;
       if (!g || g.type !== 'Point' || !Array.isArray(g.coordinates)) continue;
       const [lon, lat] = g.coordinates;
       const tags = f.properties || {};

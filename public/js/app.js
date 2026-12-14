@@ -461,7 +461,6 @@ const CAM_COLOR = Object.fromEntries(CAM_TYPES);
 // phone, so it must not persist (see tests/device-storage.test.js and docs/SAFETY.md).
 const camPrefs = { on: false, types: new Set(CAM_TYPES.map(([k]) => k)) };
 let camData = null; // cached published points for this session
-async function ensureCams() { if (!camData) { try { camData = await api('/api/cameras'); } catch { camData = []; } } return camData; }
 
 // Report a fixed camera. A mini-map picks a (rounded) point; a reviewer verifies before it shows.
 function viewReportCamera() {
@@ -495,7 +494,7 @@ function viewReportCamera() {
     e.preventDefault();
     const err = document.getElementById('cre');
     if (!picked) { err.textContent = tt('cam.rep.err.loc'); return; }
-    const [s, w, n, ee] = META.serviceArea.bounds;
+    const [s, w, n, ee] = (META.cameraArea || META.serviceArea).bounds;
     if (picked.lat < s || picked.lat > n || picked.lon < w || picked.lon > ee) { err.textContent = tt('cam.rep.err.area'); return; }
     const btn = document.getElementById('crsub'); btn.disabled = true; btn.textContent = tt('cam.rep.sending'); err.textContent = '';
     try {
@@ -568,14 +567,28 @@ function viewLive(pane) {
     try { await addArea(await approxArea()); } catch (e) { toast(e.message); }
   };
   document.getElementById('show-all').onchange = (e) => { showAll = e.target.checked; render(); };
+  // Cameras are fetched for the current map view only (viewport serving), so a nationwide dataset
+  // never loads at once. Refetch (debounced) whenever the map moves while the layer is on.
+  let camBox = null, camTimer = null;
+  const fetchCams = async () => {
+    if (!camPrefs.on) return;
+    const b = map.bounds();
+    const key = b.map((x) => x.toFixed(3)).join(',');
+    if (key === camBox) return; // same view already loaded
+    camBox = key;
+    try { camData = await api(`/api/cameras?bbox=${b.map((x) => x.toFixed(5)).join(',')}`); } catch { camData = []; }
+    render();
+  };
+  const scheduleCams = () => { clearTimeout(camTimer); camTimer = setTimeout(fetchCams, 300); };
+  map.onMove(() => { if (camPrefs.on) scheduleCams(); });
   const camCtl = () => {
     const box = document.getElementById('cam-types');
     box.innerHTML = CAM_TYPES.map(([k, v]) => `<label><input type="checkbox" data-camt="${k}" ${camPrefs.types.has(k) ? 'checked' : ''}><span class="swatch" style="background:var(${v})"></span>${t('cam.type.' + k)}</label>`).join('');
     box.querySelectorAll('[data-camt]').forEach((c) => c.onchange = () => { c.checked ? camPrefs.types.add(c.dataset.camt) : camPrefs.types.delete(c.dataset.camt); render(); });
     const on = document.getElementById('cam-on'); on.checked = camPrefs.on; document.getElementById('camctl').open = camPrefs.on;
-    on.onchange = async () => { camPrefs.on = on.checked; if (camPrefs.on) { await ensureCams(); } render(); };
+    on.onchange = () => { camPrefs.on = on.checked; camBox = null; if (camPrefs.on) fetchCams(); else render(); };
   };
-  camCtl(); if (camPrefs.on) { ensureCams().then(render); }
+  camCtl(); if (camPrefs.on) fetchCams();
 
   async function renderPush() {
     const card = document.getElementById('push-card');
