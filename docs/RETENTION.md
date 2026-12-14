@@ -9,9 +9,10 @@ A sweep runs at startup and every `SWEEP_INTERVAL_MINUTES` (default 60). `node s
 | Reports never reviewed | 30 days after submission |
 | Reports withdrawn by the reporter | Immediately, with their evidence |
 | Source reports behind a published summary | 90 days after publication. The summary keeps only counts. |
+| Unapproved draft summaries | 30 days if never approved or rejected; their source reports return to the rules above (audit M4) |
 | Live alerts | Expire after 2 h; deleted 24 h after expiry |
 | Push subscriptions | 90 days without renewal, or when the push service rejects them |
-| Disputes and appeals | 365 days after resolution. Optional contact is erased on resolution. |
+| Disputes and appeals | 365 days after resolution; an abandoned **open** appeal is also swept after 365 days, releasing any report left parked in appeal (audit M4). Optional contact is erased on resolution. |
 | Audit log (no content) | 365 days |
 | Reviewer sessions | On expiry (8 h) or sign-out |
 | Rate-limit and source keys | Memory only; rotate daily; lost on restart |
