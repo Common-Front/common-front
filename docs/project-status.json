@@ -1,0 +1,40 @@
+{
+  "audit": "2026-12-05",
+  "updated": "2026-12-14",
+  "summary": "Security-audit backlog essentially closed. Every High/Medium item has shipped except H2 (deferred) and the owner-only registry-key move.",
+  "shipped": [
+    { "id": "H1", "title": "Lock down /tiles/" },
+    { "id": "H4", "title": "Coarsen stored arrival times", "pr": 6 },
+    { "id": "M3", "title": "Name scrubbing in reports", "pr": 7 },
+    { "id": "H3", "title": "Deploy-key path, laptop DB cleanup, SSH key to ~/.ssh", "pr": 8 },
+    { "id": "H5", "title": "Reviewer-session hardening", "pr": 9 },
+    { "id": "M1+M9", "title": "Image metadata stripping", "pr": 10 },
+    { "id": "M4", "title": "Delete-every-status retention", "pr": 11 },
+    { "id": "M2", "title": "Sign-in throttle by source, not account", "pr": 12 },
+    { "id": "M6", "title": "Per-source live-alert stream cap", "pr": 13 },
+    { "id": "M7", "title": "ffmpeg runs with no network", "pr": 14 },
+    { "id": "M5", "title": "Actions pinned to commit SHAs + required checks", "pr": 15 },
+    { "id": "M8a", "title": "Unlisted-group reports never auto-alert", "pr": 16 }
+  ],
+  "decided": [
+    { "id": "M8b", "title": "Publish a coarse count instead of the exact one", "decision": "declined", "note": "Exact count kept for the corroboration signal." },
+    { "id": "M8c", "title": "Two-person-to-open raw evidence + probation tier", "decision": "declined", "note": "Keeps time-sensitive verification unblocked by a lone reviewer." },
+    { "id": "M8d", "title": "Publish aggregate evidence-open counts", "decision": "declined", "note": "Kept internal, in the admin audit view." }
+  ],
+  "open": [
+    { "id": "H2", "title": "Decide how the live master key is held", "status": "deferred" },
+    { "id": "registry-key", "title": "Move the registry signing key offline", "status": "owner task" }
+  ],
+  "low": [
+    "L1 - drop usernames from reviewer push records",
+    "L2 - hold auto-alerts when nobody is on duty",
+    "L3 - separate browser profile / transcode for evidence viewing",
+    "L4 - reject scripts & event handlers in translation files",
+    "L5 - verify the registry signature at runtime",
+    "L6 - throttle the older public endpoints",
+    "L7 - tell users what Quick Exit can't erase",
+    "L8 - written decision on withdrawals under legal hold",
+    "L9 - align SSH docs with whether root login is disabled",
+    "L10 - pin the Node install"
+  ]
+}

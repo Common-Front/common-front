@@ -708,6 +708,17 @@ export function createServer(store = openStore()) {
     if (me.role !== 'admin') throw new D.RuleError('Admins only', 403);
     return store.data.audit.slice(-500).reverse();
   });
+  // Admin-only project / security status (dashboard C). Combines the live running build
+  // (version + the deploy-stamped commit from sw.js) with the committed audit-status manifest.
+  // Admin-gated on purpose: it enumerates known, still-open security gaps, which must never be public.
+  on('GET', '/api/review/status', (req) => {
+    admin(req);
+    let version = 'unknown', commit = 'dev', status = null;
+    try { version = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version; } catch { /* keep default */ }
+    try { const sw = fs.readFileSync(path.join(ROOT, 'public', 'sw.js'), 'utf8'); commit = (sw.match(/const VERSION = '(cf-[0-9A-Za-z]+)'/) || [])[1] || 'dev'; } catch { /* keep default */ }
+    try { status = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'project-status.json'), 'utf8')); } catch { /* manifest optional */ }
+    return { version, commit, status, generatedAt: new Date().toISOString() };
+  });
 
   // ------------------------------------------------------------------ community resources (reviewer)
   on('GET', '/api/review/resources', (req) => {

@@ -307,3 +307,37 @@ test('operator dashboard: the console bundle carries it, stays reviewer-gated, a
     }
   } finally { server.close(); }
 });
+
+test('project/security status is admin-only, carries the running build, and is never public', async () => {
+  const { createServer } = await import('../server/index.js');
+  const { hashToken } = await import('../server/crypto.js');
+  const store = new SqliteStore(fs.mkdtempSync(path.join(os.tmpdir(), 'cf-status-')));
+  store.data.reviewers['boss'] = { username: 'boss', role: 'admin', active: true, passwordHash: hashPassword('x-long-password') };
+  store.data.reviewers['rev'] = { username: 'rev', role: 'reviewer', active: true, passwordHash: hashPassword('x-long-password') };
+  store.data.sessions[hashToken('boss-token')] = D.newSession('boss');
+  store.data.sessions[hashToken('rev-token')] = D.newSession('rev');
+  const server = createServer(store);
+  await new Promise((r) => server.listen(0, r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const as = (tok, p) => fetch(base + p, { headers: { Cookie: `cf_rev=${tok}`, 'X-Common-Front': '1' } });
+  try {
+    // Not public, and not for ordinary reviewers.
+    assert.equal((await fetch(base + '/api/review/status')).status, 401, 'no session -> 401');
+    assert.equal((await as('rev-token', '/api/review/status')).status, 403, 'non-admin -> 403');
+
+    // Admin gets the live build + the manifest.
+    const r = await as('boss-token', '/api/review/status');
+    assert.equal(r.status, 200);
+    const d = await r.json();
+    assert.ok(typeof d.version === 'string');
+    assert.match(d.commit, /^(cf-[0-9A-Za-z]+|dev)$/);
+    assert.ok(Array.isArray(d.status.shipped) && d.status.shipped.length > 0);
+    assert.ok(d.status.shipped.some((x) => x.pr), 'shipped items carry PR numbers');
+    assert.ok(Array.isArray(d.status.open), 'open items present');
+
+    // The admin console bundle carries the view and routes to it.
+    const js = await (await as('boss-token', '/api/review/app.js')).text();
+    assert.match(js, /async function viewStatus\(/);
+    assert.match(js, /status: viewStatus/);
+  } finally { server.close(); }
+});
