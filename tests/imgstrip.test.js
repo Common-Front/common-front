@@ -64,3 +64,63 @@ test('fails closed on malformed or unsupported input', () => {
   assert.throws(() => stripImageMetadata(Buffer.from([0xff, 0xd8, 0xff, 0xe1, 0x00, 0x40]), 'image/jpeg')); // truncated segment
   assert.throws(() => stripImageMetadata(Buffer.from('nope'), 'image/gif')); // unsupported type
 });
+
+test('JPEG: data appended after the EOI marker is dropped (M1)', () => {
+  const seg = (marker, payload) => {
+    const len = Buffer.alloc(2); len.writeUInt16BE(payload.length + 2);
+    return Buffer.concat([Buffer.from([0xff, marker]), len, payload]);
+  };
+  const jpeg = Buffer.concat([
+    Buffer.from([0xff, 0xd8]),
+    seg(0xe0, Buffer.from('JFIF\0\u0001\u0001\0\0\u0001\0\u0001\0\0', 'latin1')),
+    Buffer.from([0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 0x00]),
+    Buffer.from([0x12, 0x34, 0x56]),
+    Buffer.from([0xff, 0xd9]),                       // EOI
+    Buffer.from('CF_SECRET_APPENDED', 'latin1'),     // trailing data a viewer would ignore
+  ]);
+  assert.ok(jpeg.includes(Buffer.from('CF_SECRET_APPENDED')));
+  const out = stripImageMetadata(jpeg, 'image/jpeg');
+  assert.ok(!out.includes(Buffer.from('CF_SECRET_APPENDED')), 'trailing data after EOI dropped');
+  assert.ok(out[out.length - 2] === 0xff && out[out.length - 1] === 0xd9, 'output ends exactly at EOI');
+  assert.ok(out.includes(Buffer.from([0x12, 0x34, 0x56])), 'scan data kept');
+});
+
+test('PNG: unknown and iCCP chunks dropped by the allow-list (M1)', () => {
+  const sig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(1, 0); ihdr.writeUInt32BE(1, 4); ihdr[8] = 8; ihdr[9] = 2;
+  const idat = zlib.deflateSync(Buffer.from([0, 0, 0, 0]));
+  const png = Buffer.concat([
+    sig, pngChunk('IHDR', ihdr),
+    pngChunk('iCCP', Buffer.from('profile\0\0CF_SECRET_ICC', 'latin1')),
+    pngChunk('prVt', Buffer.from('CF_SECRET_PRIV', 'latin1')),
+    pngChunk('IDAT', idat), pngChunk('IEND', Buffer.alloc(0)),
+  ]);
+  const out = stripImageMetadata(png, 'image/png');
+  assert.ok(!out.includes(Buffer.from('CF_SECRET_ICC')), 'iCCP (ICC profile) removed');
+  assert.ok(!out.includes(Buffer.from('CF_SECRET_PRIV')), 'unknown private chunk removed');
+  assert.ok(out.includes(Buffer.from('IHDR')) && out.includes(Buffer.from('IDAT')) && out.includes(Buffer.from('IEND')), 'image chunks kept');
+});
+
+test('WebP: EXIF and unknown chunks dropped, VP8 kept, VP8X flags cleared (M1)', () => {
+  const chunk = (fourcc, data) => {
+    const h = Buffer.alloc(8); h.write(fourcc, 0, 'latin1'); h.writeUInt32LE(data.length, 4);
+    return Buffer.concat([h, data, data.length & 1 ? Buffer.from([0]) : Buffer.alloc(0)]);
+  };
+  const vp8x = Buffer.alloc(10); vp8x[0] = 0x08 | 0x20; // EXIF + ICC flags set
+  const body = Buffer.concat([
+    chunk('VP8X', vp8x),
+    chunk('EXIF', Buffer.from('CF_SECRET_EXIF', 'latin1')),
+    chunk('prVt', Buffer.from('CF_SECRET_PRIV', 'latin1')),
+    chunk('VP8 ', Buffer.from([0x00, 0x01, 0x02, 0x03])),
+  ]);
+  const img = Buffer.alloc(12 + body.length);
+  img.write('RIFF', 0, 'latin1'); img.writeUInt32LE(4 + body.length, 4); img.write('WEBP', 8, 'latin1'); body.copy(img, 12);
+  const out = stripImageMetadata(img, 'image/webp');
+  assert.ok(!out.includes(Buffer.from('CF_SECRET_EXIF')), 'EXIF removed');
+  assert.ok(!out.includes(Buffer.from('CF_SECRET_PRIV')), 'unknown chunk removed');
+  assert.ok(out.includes(Buffer.from('VP8 ', 'latin1')), 'VP8 image data kept');
+  assert.equal(out.subarray(0, 4).toString('latin1'), 'RIFF');
+  assert.equal(out.subarray(8, 12).toString('latin1'), 'WEBP');
+  const vi = out.indexOf(Buffer.from('VP8X', 'latin1'));
+  assert.equal(out[vi + 8] & 0x2c, 0, 'EXIF/XMP/ICC flag bits cleared');
+});

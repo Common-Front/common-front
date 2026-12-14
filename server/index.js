@@ -650,8 +650,13 @@ export function createServer(store = openStore()) {
   on('POST', '/api/review/summaries/:id/image', async (req, p) => {
     const me = reviewer(req);
     const s = store.data.summaries[p.id]; if (!s) throw new D.RuleError('Not found', 404);
-    const buf = await readBody(req, 5 * 1024 * 1024 + 1024);
-    D.addRedactedImage(store, me, s, buf, String(req.headers['content-type'] || '').split(';')[0], req.headers['x-source-evidence']);
+    const mime = String(req.headers['content-type'] || '').split(';')[0];
+    let buf = await readBody(req, 5 * 1024 * 1024 + 1024);
+    // This image gets PUBLISHED, so strip its metadata server-side too (audit M9); never trust the
+    // console's canvas re-encode. Fail closed if the bytes can't be confidently stripped.
+    try { buf = stripImageMetadata(buf, mime); }
+    catch { throw new D.RuleError("Couldn't strip hidden data from the redacted image; re-export it as PNG or JPEG.", 422); }
+    D.addRedactedImage(store, me, s, buf, mime, req.headers['x-source-evidence']);
     store.save(); return { ok: true };
   });
   on('POST', '/api/review/summaries/:id/approve', (req, p) => {
