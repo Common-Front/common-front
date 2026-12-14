@@ -45,5 +45,23 @@ else
   exit 1
 fi
 
+# Apply the Caddyfile if it changed. deploy.sh otherwise never touches Caddy, so a Caddyfile
+# change (e.g. the audit H1 /tiles/ lockdown) would ship to APP_DIR but never reach the running
+# proxy. Validate first and keep the running config on any failure, so a bad Caddyfile can't take
+# the site down; only reload when it actually changed.
+if ! cmp -s "$APP_DIR/deploy/Caddyfile" /etc/caddy/Caddyfile; then
+  CF_DOMAIN=$(sed -n 's/^Environment=CF_DOMAIN=//p' /etc/systemd/system/caddy.service.d/domain.conf 2>/dev/null)
+  if [ -z "$CF_DOMAIN" ]; then
+    echo "[deploy] WARN: Caddyfile changed but CF_DOMAIN is unknown; not reloading Caddy. Re-run setup.sh."
+  elif CF_DOMAIN="$CF_DOMAIN" caddy validate --config "$APP_DIR/deploy/Caddyfile" --adapter caddyfile >/tmp/cf-caddy-validate.log 2>&1; then
+    install -m 0644 "$APP_DIR/deploy/Caddyfile" /etc/caddy/Caddyfile
+    systemctl reload caddy
+    echo "[deploy] Caddyfile changed -> validated, installed, reloaded caddy"
+  else
+    echo "[deploy] ERROR: new Caddyfile did not validate; kept the running config. Details:"
+    tail -n 20 /tmp/cf-caddy-validate.log
+  fi
+fi
+
 echo "[deploy] live version: $(grep -oE "cf-[0-9A-Za-z]+" "$APP_DIR/public/sw.js" | head -1)"
 echo "[deploy] done"
