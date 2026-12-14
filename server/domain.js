@@ -24,6 +24,34 @@ const iso = (t) => new Date(t).toISOString();
 // real time (claim staleness, sessions, holds) keeps now(); the incident time keeps roundTime().
 const storedAt = () => { const w = config.STORE_TIME_ROUNDING_MINUTES * 60e3; return iso(Math.floor(now() / w) * w); };
 
+// --- Reviewer sessions (audit H5) --------------------------------------------
+// A session dies at whichever comes first: idle for REVIEWER_IDLE_TIMEOUT_HOURS, or
+// REVIEWER_SESSION_MAX_DAYS old regardless of activity. Opening raw evidence needs a
+// fresh authenticator code, good for REVIEWER_EVIDENCE_UNLOCK_MINUTES. Pure helpers so
+// the rules can be unit-tested away from the HTTP layer.
+const idleMs = () => config.REVIEWER_IDLE_TIMEOUT_HOURS * 3600e3;
+const capMs = () => config.REVIEWER_SESSION_MAX_DAYS * 86400e3;
+const unlockMs = () => config.REVIEWER_EVIDENCE_UNLOCK_MINUTES * 60e3;
+
+export function newSession(username, t = now()) {
+  return { username, createdAt: iso(t), lastSeenAt: iso(t), expiresAt: iso(t + idleMs()) };
+}
+export function sessionLive(s, t = now()) {
+  if (!s) return false;
+  if (Date.parse(s.expiresAt) <= t) return false;                          // idle timeout
+  if (t - Date.parse(s.createdAt || s.expiresAt) >= capMs()) return false; // absolute cap
+  return true;
+}
+export function touchSession(s, t = now()) { if (!s.createdAt) s.createdAt = iso(t); s.lastSeenAt = iso(t); s.expiresAt = iso(t + idleMs()); }
+export function unlockEvidence(s, t = now()) { s.evidenceUnlockedUntil = iso(t + unlockMs()); }
+export function evidenceUnlocked(s, t = now()) { return !!(s && s.evidenceUnlockedUntil) && Date.parse(s.evidenceUnlockedUntil) > t; }
+export function revokeSessions(store, username) {
+  let n = 0;
+  for (const [k, s] of Object.entries(store.data.sessions)) if (s.username === username) { delete store.data.sessions[k]; n++; }
+  return n;
+}
+export const sessionCookieMaxAge = () => config.REVIEWER_SESSION_MAX_DAYS * 86400;
+
 // ---- Recovery codes (two-factor fallback) --------------------------------------
 // A reviewer who loses their authenticator can sign in by spending a one-time
 // recovery code. We store only hashes; the plaintext is shown once at generation.
