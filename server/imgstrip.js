@@ -23,7 +23,28 @@ function stripJpeg(buf) {
     const marker = buf[j + 1];
     i = j;
     if (marker === 0xd9) { out.push(buf.subarray(i, i + 2)); break; }      // EOI
-    if (marker === 0xda) { out.push(buf.subarray(i)); break; }             // SOS — copy entropy data to the end
+    if (marker === 0xda) {
+      // SOS: copy the scan header, then the entropy-coded data up to (but not including) the
+      // next real marker. 0xFF00 is byte-stuffing and 0xFFD0..D7 are restart markers inside the
+      // scan; the first other marker (EOI, or DHT/SOS of a later progressive scan) ends it. This
+      // never copies past the end-of-image, so data appended after EOI is dropped.
+      if (i + 4 > buf.length) throw new Error('truncated JPEG SOS');
+      const segLen = buf.readUInt16BE(i + 2);
+      if (segLen < 2 || i + 2 + segLen > buf.length) throw new Error('bad JPEG SOS length');
+      let k = i + 2 + segLen;
+      while (k < buf.length) {
+        if (buf[k] === 0xff && k + 1 < buf.length) {
+          const nb = buf[k + 1];
+          if (nb === 0x00 || (nb >= 0xd0 && nb <= 0xd7)) { k += 2; continue; } // stuffing / RSTn
+          if (nb === 0xff) { k += 1; continue; }                              // fill byte
+          break;                                                              // next real marker
+        }
+        k += 1;
+      }
+      out.push(buf.subarray(i, k));
+      i = k;
+      continue;
+    }
     if (marker >= 0xd0 && marker <= 0xd7) { out.push(buf.subarray(i, i + 2)); i += 2; continue; } // RSTn (no length)
     if (i + 4 > buf.length) throw new Error('truncated JPEG segment');
     const len = buf.readUInt16BE(i + 2);
@@ -36,8 +57,10 @@ function stripJpeg(buf) {
 }
 
 const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-const PNG_DROP = new Set(['eXIf', 'tEXt', 'zTXt', 'iTXt', 'tIME']);
-/** PNG: copy every chunk except the metadata-bearing ones (keeps IHDR/PLTE/IDAT/IEND + colour chunks). */
+// Allow-list: keep only image-structure and rendering chunks; drop metadata (eXIf/tEXt/zTXt/
+// iTXt/tIME), ICC profiles (iCCP) and anything unknown or private, which a deny-list would keep.
+const PNG_KEEP = new Set(['IHDR', 'PLTE', 'IDAT', 'IEND', 'tRNS', 'gAMA', 'cHRM', 'sRGB', 'bKGD', 'pHYs', 'sBIT', 'hIST', 'acTL', 'fcTL', 'fdAT']);
+/** PNG: copy only allow-listed chunks (keeps IHDR/PLTE/IDAT/IEND + rendering chunks, drops the rest). */
 function stripPng(buf) {
   if (buf.length < 8 || !buf.subarray(0, 8).equals(PNG_SIG)) throw new Error('not a PNG');
   const out = [buf.subarray(0, 8)];
@@ -48,7 +71,7 @@ function stripPng(buf) {
     const type = buf.subarray(i + 4, i + 8).toString('latin1');
     const end = i + 12 + len; // 4 len + 4 type + data + 4 crc
     if (end > buf.length) throw new Error('truncated PNG chunk');
-    if (!PNG_DROP.has(type)) out.push(buf.subarray(i, end));
+    if (PNG_KEEP.has(type)) out.push(buf.subarray(i, end));
     i = end;
     if (type === 'IEND') { sawIEND = true; break; }
   }
@@ -56,7 +79,9 @@ function stripPng(buf) {
   return Buffer.concat(out);
 }
 
-/** WebP (RIFF): drop EXIF and XMP chunks and clear their VP8X flag bits; pass simple VP8/VP8L through. */
+// Allow-list: keep only image/structure chunks; drop EXIF, XMP, ICCP and anything unknown.
+const WEBP_KEEP = new Set(['VP8 ', 'VP8L', 'VP8X', 'ALPH', 'ANIM', 'ANMF']);
+/** WebP (RIFF): copy only allow-listed chunks and clear the VP8X EXIF/XMP/ICC flag bits. */
 function stripWebp(buf) {
   if (buf.length < 12 || buf.subarray(0, 4).toString('latin1') !== 'RIFF' || buf.subarray(8, 12).toString('latin1') !== 'WEBP') {
     throw new Error('not a WebP');
@@ -68,18 +93,18 @@ function stripWebp(buf) {
     const size = buf.readUInt32LE(i + 4);
     const dataEnd = i + 8 + size;
     if (size > 0x7fffffff || dataEnd > buf.length) throw new Error('bad WebP chunk');
-    if (fourcc !== 'EXIF' && fourcc !== 'XMP ') {
+    if (WEBP_KEEP.has(fourcc)) {
       kept.push({ fourcc, data: buf.subarray(i + 8, dataEnd) });
       if (fourcc === 'VP8X') vp8xIdx = kept.length - 1;
     }
     i = dataEnd + (size & 1); // chunks are padded to an even length
   }
   if (!kept.length) throw new Error('no WebP chunks');
-  // VP8X flags byte 0 (MSB→LSB): Rsv Rsv ICC Alpha Exif(0x08) XMP(0x04) Anim Rsv.
-  // The chunk removal above is the real guarantee; clearing the flags keeps strict decoders happy.
+  // VP8X flags byte 0 (MSB→LSB): Rsv Rsv ICC(0x20) Alpha Exif(0x08) XMP(0x04) Anim Rsv.
+  // The chunk removal above is the real guarantee; clearing ICC/Exif/XMP flags keeps strict decoders happy.
   if (vp8xIdx >= 0 && kept[vp8xIdx].data.length >= 1) {
     const d = Buffer.from(kept[vp8xIdx].data);
-    d[0] &= ~0x0c;
+    d[0] &= ~0x2c;
     kept[vp8xIdx].data = d;
   }
   const parts = [];
