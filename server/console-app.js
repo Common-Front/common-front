@@ -75,8 +75,69 @@ async function route() {
   try {
     Q = await api('/api/review/queue');
     setPresence(Q.onDutyCount);
-    ({ alerts: viewAlerts, queue: id ? () => viewReport(id) : viewQueue, summaries: viewSummaries, resources: viewResources, appeals: viewAppeals, admin: viewAdmin }[tab] || viewQueue)();
+    ({ dashboard: viewDashboard, alerts: viewAlerts, queue: id ? () => viewReport(id) : viewQueue, summaries: viewSummaries, resources: viewResources, appeals: viewAppeals, admin: viewAdmin }[tab] || viewQueue)();
   } catch (e) { if (/Sign in|expired|\(401\)/.test(e.message)) location.reload(); else app.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
+}
+
+// ---------------------------------------------------------------------------- dashboard
+// Operator overview. Built entirely from the already-fetched, reviewer-gated queue payload
+// (Q) plus META — no new endpoint, no new data. A calm "where do things stand right now"
+// landing a reviewer can scan before diving into alerts or the queue.
+function stat(n, label, note, { warn = false, good = false } = {}) {
+  const cls = warn ? ' style="color:var(--danger)"' : good ? ' style="color:var(--ink)"' : '';
+  return `<div class="card"><div style="font:400 clamp(30px,6vw,44px)/1 var(--display);color:var(--ink);font-variant-numeric:tabular-nums"${cls}>${esc(String(n))}</div>
+    <div style="font-weight:700;margin-top:6px">${esc(label)}</div>${note ? `<div class="muted small" style="margin-top:2px">${esc(note)}</div>` : ''}</div>`;
+}
+function viewDashboard() {
+  const reports = Q.reports || [];
+  const byStatus = reports.reduce((m, r) => ((m[r.status] = (m[r.status] || 0) + 1), m), {});
+  const unclaimed = reports.filter((r) => !r.claimedBy).length;
+  const oldest = reports.length ? reports[0] : null; // server sorts the queue oldest-first
+  const alerts = Q.alerts || [];
+  const verifiedAlerts = alerts.filter((a) => a.status === 'verified').length;
+  const drafts = Q.summaries || [];
+  const appeals = Q.appeals || [];
+  const cov = Q.coverage;
+  const me = Q.me || {};
+  const lowCodes = me.recoveryCodesLeft != null && me.recoveryCodesLeft <= 2;
+
+  app.innerHTML = `<h1>Dashboard</h1>
+    <p class="muted small">A live overview from the review queue. Internal only — nothing here is public. Updates each time you open this tab.</p>
+
+    <h2>Right now</h2>
+    <div class="grid">
+      ${stat(Q.onDutyCount ?? '—', 'Reviewers on duty', Q.staffed ? 'The public sees: staffed' : 'The public sees: nobody on duty', { warn: !Q.staffed })}
+      ${stat(reports.length, 'Awaiting review', unclaimed + ' unclaimed')}
+      ${stat(drafts.length, 'Drafts to approve', 'Summaries pending two-person approval')}
+      ${stat(appeals.length, 'Open appeals', 'Disputes and appeals still open')}
+      ${stat(alerts.length, 'Active alerts', verifiedAlerts + ' verified · ' + (alerts.length - verifiedAlerts) + ' unconfirmed')}
+      ${stat((Q.alertable || []).length, 'Eligible to alert', 'Recent single reports not yet alerted')}
+    </div>
+
+    <h2>Queue</h2>
+    <div class="card">
+      <table class="facts" style="width:100%"><tbody>
+        <tr><td>Submitted</td><td style="text-align:right">${byStatus.submitted || 0}</td></tr>
+        <tr><td>In review</td><td style="text-align:right">${byStatus.in_review || 0}</td></tr>
+        <tr><td>Under appeal</td><td style="text-align:right">${byStatus.under_appeal || 0}</td></tr>
+        <tr><td>Unclaimed</td><td style="text-align:right">${unclaimed}</td></tr>
+        <tr><td>Oldest waiting</td><td style="text-align:right">${oldest ? `<a href="#queue/${esc(oldest.id)}">${esc(ago(oldest.createdAt))}</a>` : '—'}</td></tr>
+      </tbody></table>
+      ${reports.length ? `<p class="small" style="margin:10px 0 0"><a href="#queue">Open the queue →</a></p>` : '<p class="muted small" style="margin:10px 0 0">Queue is empty.</p>'}
+    </div>
+
+    <h2>Reviewer coverage <span class="muted small" style="font-weight:400">(internal)</span></h2>
+    <div class="card">
+      ${cov ? `<p>Share of hours with a reviewer on duty: <strong>${cov['1'].pct}%</strong> today · <strong>${cov['7'].pct}%</strong> over 7 days · <strong>${cov['30'].pct}%</strong> over 30 days.</p>
+      <p class="muted small">Goal: a reviewer on duty across local daytime hours, so a false alert can be retracted quickly.</p>` : '<p class="muted">Not enough data yet.</p>'}
+    </div>
+
+    <h2>Your session</h2>
+    <div class="card">
+      <p>Signed in as <strong>${esc(me.username || '')}</strong> (${esc(me.role || 'reviewer')}) · ${me.onDuty ? 'on duty' : 'off duty'}.</p>
+      <p class="${me.twoFactor ? 'muted' : 'error'}">Two-factor: ${me.twoFactor ? 'on' : 'OFF — enable it from Account & admin.'}</p>
+      ${me.recoveryCodesLeft != null ? `<p class="${lowCodes ? 'error' : 'muted'}">Recovery codes left: ${me.recoveryCodesLeft}${lowCodes ? ' — regenerate a fresh set soon.' : ''}</p>` : ''}
+    </div>`;
 }
 
 // ------------------------------------------------------------------------------- alerts

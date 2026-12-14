@@ -271,3 +271,39 @@ test('public transparency page is served at /transparency and reads only public 
     server.close();
   }
 });
+
+test('operator dashboard: the console bundle carries it, stays reviewer-gated, and the queue payload has the fields it reads', async () => {
+  const { createServer } = await import('../server/index.js');
+  const store = new SqliteStore(fs.mkdtempSync(path.join(os.tmpdir(), 'cf-dash-')));
+  const secret = newTotpSecret();
+  store.data.reviewers['dot'] = { username: 'dot', role: 'admin', passwordHash: hashPassword('a-long-test-password'), active: true, totpSecret: encryptSmall(secret) };
+  const server = createServer(store);
+  await new Promise((r) => server.listen(0, r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    // Gated: the workflow bundle is a 404 without a session.
+    assert.equal((await fetch(base + '/api/review/app.js')).status, 404, 'bundle hidden without sign-in');
+
+    const code = totpAt(secret, Math.floor(Date.now() / 30000));
+    const login = await fetch(base + '/api/review/login', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Common-Front': '1' }, body: JSON.stringify({ username: 'dot', password: 'a-long-test-password', code }) });
+    assert.equal(login.status, 200);
+    const cookie = login.headers.get('set-cookie').split(';')[0];
+    const authed = (p) => fetch(base + p, { headers: { Cookie: cookie, 'X-Common-Front': '1' } });
+
+    // The signed-in bundle contains the dashboard view and is wired into the router.
+    const bundle = await authed('/api/review/app.js');
+    assert.equal(bundle.status, 200);
+    const js = await bundle.text();
+    assert.match(js, /function viewDashboard\(/);
+    assert.match(js, /dashboard: viewDashboard/);
+
+    // The queue payload carries every field viewDashboard reads.
+    const q = await (await authed('/api/review/queue')).json();
+    for (const k of ['onDutyCount', 'staffed', 'coverage', 'reports', 'summaries', 'appeals', 'alerts', 'alertable', 'me']) {
+      assert.ok(k in q, `queue payload has ${k}`);
+    }
+    for (const k of ['role', 'onDuty', 'twoFactor', 'recoveryCodesLeft']) {
+      assert.ok(k in q.me, `queue me has ${k}`);
+    }
+  } finally { server.close(); }
+});
