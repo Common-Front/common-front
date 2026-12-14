@@ -8,7 +8,7 @@
 # Run it on the server:
 #   bash /root/common-front/deploy/deploy.sh
 # Or from your machine:
-#   ssh -i ~/Downloads/cf_commonfront root@<host> 'bash /root/common-front/deploy/deploy.sh'
+#   ssh -i ~/.ssh/cf_commonfront root@<host> 'bash /root/common-front/deploy/deploy.sh'
 set -euo pipefail
 
 SRC_DIR=/root/common-front     # git checkout (where commits are pulled)

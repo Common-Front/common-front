@@ -5,12 +5,12 @@
 #
 #   bash deploy/tiles/install-us-tiles.sh ./cf-tiles/us-region.mbtiles
 #
-# Env: SSH_KEY (default ~/Downloads/cf_commonfront), HOST (default root@80.78.26.229)
+# Env: SSH_KEY (default ~/.ssh/cf_commonfront), HOST (default root@80.78.26.229)
 set -euo pipefail
 
 MBT="${1:?usage: install-us-tiles.sh <path-to-us-region.mbtiles>}"
 [[ -f "$MBT" ]] || { echo "No such file: $MBT"; exit 1; }
-KEY="${SSH_KEY:-$HOME/Downloads/cf_commonfront}"
+KEY="${SSH_KEY:-$HOME/.ssh/cf_commonfront}"
 HOST="${HOST:-root@80.78.26.229}"
 T=/var/lib/common-front-tiles
 
