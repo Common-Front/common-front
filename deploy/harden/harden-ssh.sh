@@ -27,7 +27,7 @@ install -m 600 -o "$USER_NAME" -g "$USER_NAME" "$SRC_KEYS" "/home/$USER_NAME/.ss
 echo "Done. '$USER_NAME' has sudo and your key."
 echo
 echo "   NOW, in a SEPARATE terminal, verify BOTH of these succeed:"
-echo "     ssh -i ~/Downloads/cf_commonfront $USER_NAME@<this-host>"
+echo "     ssh -i ~/.ssh/cf_commonfront $USER_NAME@<this-host>"
 echo "     sudo -v"
 echo
 

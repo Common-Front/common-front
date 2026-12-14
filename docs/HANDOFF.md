@@ -55,7 +55,7 @@ Untracked, correctly gitignored (do **not** commit): `cf-tiles/` (map-build arti
 
 **Hosts & paths** (from `deploy/deploy.sh`):
 
-- Server: `root@80.78.26.229`, SSH key `~/Downloads/cf_commonfront` (on the maintainer's Mac).
+- Server: `root@80.78.26.229`, SSH key `~/.ssh/cf_commonfront` (on the maintainer's Mac).
 - `/root/common-front` — git checkout (where commits are pulled).
 - `/opt/common-front` — live app (systemd `WorkingDirectory`).
 - `/var/lib/common-front` — data. `/etc/common-front/env` — config. Both **outside** the
@@ -66,7 +66,7 @@ Untracked, correctly gitignored (do **not** commit): `cf-tiles/` (map-build arti
 in GitHub Desktop, pushed, then:
 
 ```
-ssh -i ~/Downloads/cf_commonfront root@80.78.26.229 'bash /root/common-front/deploy/deploy.sh'
+ssh -i ~/.ssh/cf_commonfront root@80.78.26.229 'bash /root/common-front/deploy/deploy.sh'
 ```
 
 Run it **from the Mac**, not from inside an SSH session on the server. It pulls, rsyncs into

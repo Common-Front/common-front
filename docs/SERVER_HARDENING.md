@@ -66,7 +66,7 @@ cp /root/.ssh/authorized_keys /home/cfadmin/.ssh/authorized_keys
 chown cfadmin:cfadmin /home/cfadmin/.ssh/authorized_keys && chmod 600 /home/cfadmin/.ssh/authorized_keys
 ```
 
-Test `ssh -i ~/Downloads/cf_commonfront cfadmin@80.78.26.229` and `sudo -v` in that new
+Test `ssh -i ~/.ssh/cf_commonfront cfadmin@80.78.26.229` and `sudo -v` in that new
 session **before** continuing. Then harden `/etc/ssh/sshd_config.d/10-hardening.conf`:
 
 ```
