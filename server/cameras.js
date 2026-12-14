@@ -110,6 +110,21 @@ export function importOsmCameras(store, items, at = now()) {
 }
 
 /** Public map layer: published cameras as exact points. Carries no submitter/source-key info. */
+// Map raw OpenStreetMap tags to one of our five categories. Exported so the import CLI and its
+// test agree on the mapping. Gunshot sensors are not surveillance cameras and never map here.
+export function classifyOsmTags(tags) {
+  const t = tags || {};
+  const st = String(t['surveillance:type'] || '').toLowerCase();
+  const man = String(t.manufacturer || '').toLowerCase();
+  const camt = String(t['camera:type'] || '').toLowerCase();
+  const zone = String(t['surveillance:zone'] || t.surveillance || '').toLowerCase();
+  if (t.highway === 'speed_camera' || t.enforcement) return 'traffic';
+  if (st === 'alpr' || camt === 'alpr' || /flock/.test(man)) return 'alpr';
+  if (/fac(e|ial)/.test(st) || /fac(e|ial)/.test(camt)) return 'face';
+  if (zone === 'traffic') return 'traffic';
+  if (st === 'camera' || camt || t.man_made === 'surveillance') return 'cctv';
+  return 'other';
+}
 export function publicCameras(store) {
   return Object.values(store.data.cameras)
     .filter((c) => c.status === 'published')

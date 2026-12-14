@@ -45,6 +45,7 @@ function renderNow(t, p) {
   wrap.append(statCard(fmt(t.storedEvidenceFiles), 'Raw evidence files', 'Encrypted originals awaiting or in review', { sub: true }));
   wrap.append(statCard(fmt(t.communityResources), 'Community resources', 'Published, reviewer-verified listings', { sub: true }));
   wrap.append(statCard(fmt(t.open.resourceSuggestions), 'Resource suggestions', 'Community submissions in the queue', { sub: true }));
+  wrap.append(statCard(fmt(t.cameras), 'Surveillance cameras', 'Fixed cameras mapped (OSM + verified community)', { sub: true }));
 }
 
 function renderRecord(t) {

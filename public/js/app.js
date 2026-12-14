@@ -456,10 +456,11 @@ window.addEventListener('resize', () => fitHeadline(document.querySelector('.her
 // submissions). Reports are never points; these are fixed infrastructure, not people.
 const CAM_TYPES = [['alpr', '--cam-alpr'], ['face', '--cam-face'], ['traffic', '--cam-traffic'], ['cctv', '--cam-cctv'], ['other', '--cam-other']];
 const CAM_COLOR = Object.fromEntries(CAM_TYPES);
+// Camera view preference is kept in memory for this session only — never written to the device.
+// What a person chose to look at (and which camera types) could reveal their situation on a seized
+// phone, so it must not persist (see tests/device-storage.test.js and docs/SAFETY.md).
 const camPrefs = { on: false, types: new Set(CAM_TYPES.map(([k]) => k)) };
 let camData = null; // cached published points for this session
-async function loadCamPrefs() { const v = await kvGet('cam-prefs'); if (v) { camPrefs.on = !!v.on; if (Array.isArray(v.types)) camPrefs.types = new Set(v.types); } }
-const saveCamPrefs = () => kvSet('cam-prefs', { on: camPrefs.on, types: [...camPrefs.types] });
 async function ensureCams() { if (!camData) { try { camData = await api('/api/cameras'); } catch { camData = []; } } return camData; }
 
 // Report a fixed camera. A mini-map picks a (rounded) point; a reviewer verifies before it shows.
@@ -570,11 +571,11 @@ function viewLive(pane) {
   const camCtl = () => {
     const box = document.getElementById('cam-types');
     box.innerHTML = CAM_TYPES.map(([k, v]) => `<label><input type="checkbox" data-camt="${k}" ${camPrefs.types.has(k) ? 'checked' : ''}><span class="swatch" style="background:var(${v})"></span>${t('cam.type.' + k)}</label>`).join('');
-    box.querySelectorAll('[data-camt]').forEach((c) => c.onchange = () => { c.checked ? camPrefs.types.add(c.dataset.camt) : camPrefs.types.delete(c.dataset.camt); saveCamPrefs(); render(); });
+    box.querySelectorAll('[data-camt]').forEach((c) => c.onchange = () => { c.checked ? camPrefs.types.add(c.dataset.camt) : camPrefs.types.delete(c.dataset.camt); render(); });
     const on = document.getElementById('cam-on'); on.checked = camPrefs.on; document.getElementById('camctl').open = camPrefs.on;
-    on.onchange = async () => { camPrefs.on = on.checked; saveCamPrefs(); if (camPrefs.on) { await ensureCams(); } render(); };
+    on.onchange = async () => { camPrefs.on = on.checked; if (camPrefs.on) { await ensureCams(); } render(); };
   };
-  (async () => { await loadCamPrefs(); camCtl(); if (camPrefs.on) { await ensureCams(); render(); } })();
+  camCtl(); if (camPrefs.on) { ensureCams().then(render); }
 
   async function renderPush() {
     const card = document.getElementById('push-card');

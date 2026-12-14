@@ -169,6 +169,7 @@ export function createServer(store = openStore()) {
       resourceSuggestions: Object.values(store.data.resourceSubmissions).filter((s) => ['pending', 'verified'].includes(s.status)).length,
     },
     communityResources: Object.values(store.data.communityResources).filter((r) => r.status === 'published').length,
+    cameras: CAM.cameraCounts(store).published,
     storedEvidenceFiles: Object.values(store.data.evidence).filter((e) => e.role === 'raw').length,
     coverage: COV.publicCoverage(store),
     recordActivity: R.recentCounts(store),

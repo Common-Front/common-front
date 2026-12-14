@@ -10,6 +10,7 @@
 //   node server/cli.js recovery-codes <username>                     (reissues one-time recovery codes; old ones stop working)
 //   node server/cli.js sweep
 //   node server/cli.js load-subjects <file.json>   (see docs/GOVERNANCE.md for the format)
+//   node server/cli.js cameras:import <file.json|.geojson>   (OSM surveillance export; see docs/CAMERAS.md)
 
 import fs from 'node:fs';
 import readline from 'node:readline';
@@ -18,6 +19,7 @@ import { hashPassword, newTotpSecret, encryptSmall } from './crypto.js';
 import { sweep, generateRecoveryCodes, recoveryCodesLeft } from './domain.js';
 import { sweepAlerts } from './alerts.js';
 import { sweepVolunteers } from './volunteers.js';
+import * as CAM from './cameras.js';
 
 const [cmd, ...args] = process.argv.slice(2);
 const store = openStore();
@@ -161,6 +163,28 @@ switch (cmd) {
     console.log(out);
     break;
   }
+  case 'cameras:import': {
+    // Accepts either a plain array of { lat, lon, type, osmId } or a GeoJSON FeatureCollection
+    // as produced by `osmium export` of man_made=surveillance / highway=speed_camera nodes.
+    // OSM tags are mapped to our five categories; see docs/CAMERAS.md for the full pipeline.
+    const classify = CAM.classifyOsmTags;
+    const raw = JSON.parse(fs.readFileSync(args[0], 'utf8'));
+    const feats = Array.isArray(raw) ? raw : (raw.features || []);
+    const items = [];
+    for (const f of feats) {
+      if (f && f.lat != null && f.lon != null) { items.push({ lat: f.lat, lon: f.lon, type: f.type || 'other', osmId: f.osmId ?? null, note: f.note }); continue; }
+      const g = f && f.geometry;
+      if (!g || g.type !== 'Point' || !Array.isArray(g.coordinates)) continue;
+      const [lon, lat] = g.coordinates;
+      const tags = f.properties || {};
+      const id = f.id ?? tags['@id'] ?? tags.id ?? null;
+      items.push({ lat, lon, type: classify(tags), osmId: id != null ? String(id) : null });
+    }
+    const res = CAM.importOsmCameras(store, items, Date.now());
+    store.save();
+    console.log(`Scanned ${items.length} point(s): added ${res.added}, updated ${res.updated}, skipped ${res.skipped} (out of area, duplicate, or reviewer-rejected).`);
+    break;
+  }
   case 'load-subjects': {
     const s = JSON.parse(fs.readFileSync(args[0], 'utf8'));
     if (!Array.isArray(s.agencies) || !Array.isArray(s.groups)) throw new Error('expected { agencies: [], groups: [] }');
@@ -174,5 +198,5 @@ switch (cmd) {
     break;
   }
   default:
-    console.log('Commands: list-reviewers | add-reviewer <user> <reviewer|admin> | set-role <user> <reviewer|admin> | enable-reviewer <user> | disable-reviewer <user> | reset-password <user> | enroll-totp <user> | recovery-codes <user> | sweep | backup | transparency-report | load-subjects <file>');
+    console.log('Commands: list-reviewers | add-reviewer <user> <reviewer|admin> | set-role <user> <reviewer|admin> | enable-reviewer <user> | disable-reviewer <user> | reset-password <user> | enroll-totp <user> | recovery-codes <user> | sweep | backup | transparency-report | load-subjects <file> | cameras:import <file>');
 }

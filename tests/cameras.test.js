@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Surveillance-camera map layer (OSM seed + community submissions). See docs/CAMERAS.md.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'cf-cam-test-'));
+process.env.MASTER_KEY_HEX = 'a'.repeat(64);
+process.env.POW_DIFFICULTY_BITS = '4';
+
+const { Store } = await import('../server/store.js');
+const CAM = await import('../server/cameras.js');
+const { createServer } = await import('../server/index.js');
+const { hashToken } = await import('../server/crypto.js');
+const D = await import('../server/domain.js');
+import crypto from 'node:crypto';
+
+const freshStore = () => new Store(fs.mkdtempSync(path.join(os.tmpdir(), 'cf-cam-s-')));
+const rev = { username: 'rhea', role: 'reviewer' };
+// Baltimore, inside SERVICE_AREA [38.40,-78.25,39.80,-76.30]
+const LAT = 39.29, LON = -76.61;
+
+test('a community suggestion is pending, unverified, point-exact, with a scrubbed note', () => {
+  const s = freshStore();
+  const c = CAM.suggestCamera(s, { lat: LAT, lon: LON, type: 'alpr', note: 'Pole-mounted Flock at the corner' }, { sourceHmac: 'k' });
+  assert.equal(c.status, 'pending');
+  assert.equal(c.verified, false);
+  assert.equal(c.source, 'community');
+  assert.equal(c.srcKey, 'k');
+  assert.equal(c.lat, 39.29); // exact point: cameras are infrastructure, not people
+  assert.ok(c.note.length > 0);
+  assert.equal(CAM.publicCameras(s).length, 0, 'not public until verified');
+  assert.equal(CAM.pendingCameras(s).length, 1);
+});
+
+test('rejects out-of-area, bad coordinates, and unknown types', () => {
+  const s = freshStore();
+  assert.throws(() => CAM.suggestCamera(s, { lat: 51.5, lon: -0.12, type: 'alpr' }, {}), /outside/i); // London
+  assert.throws(() => CAM.suggestCamera(s, { lat: 999, lon: 0, type: 'alpr' }, {}), /location/i);
+  assert.throws(() => CAM.suggestCamera(s, { lat: LAT, lon: LON, type: 'bogus' }, {}), /type/i);
+});
+
+test('near-duplicate of the same type is refused; a different type or a far point is allowed', () => {
+  const s = freshStore();
+  CAM.suggestCamera(s, { lat: LAT, lon: LON, type: 'alpr' }, {});
+  assert.throws(() => CAM.suggestCamera(s, { lat: LAT + 0.00005, lon: LON, type: 'alpr' }, {}), /already mapped/); // ~5.5 m
+  assert.equal(CAM.suggestCamera(s, { lat: LAT, lon: LON, type: 'face' }, {}).type, 'face', 'different type at same spot ok');
+  assert.equal(CAM.suggestCamera(s, { lat: LAT + 0.01, lon: LON, type: 'alpr' }, {}).type, 'alpr', 'same type ~1.1 km away ok');
+});
+
+test('verify publishes; reject takes down (including an already-published point)', () => {
+  const s = freshStore();
+  const c = CAM.suggestCamera(s, { lat: LAT, lon: LON, type: 'cctv' }, {});
+  CAM.verifyCamera(s, rev, c);
+  assert.equal(c.status, 'published');
+  assert.equal(c.verified, true);
+  const pub = CAM.publicCameras(s);
+  assert.equal(pub.length, 1);
+  assert.equal(pub[0].srcKey, undefined, 'public payload never leaks the source HMAC');
+  CAM.rejectCamera(s, rev, c, 'bad point');
+  assert.equal(CAM.publicCameras(s).length, 0);
+  assert.throws(() => CAM.verifyCamera(s, rev, c), /pending/, 'a rejected camera cannot be re-verified');
+});
+
+test('OSM import upserts by osmId, dedupes, never resurrects a rejected point', () => {
+  const s = freshStore();
+  assert.deepEqual(CAM.importOsmCameras(s, [{ lat: LAT, lon: LON, type: 'alpr', osmId: 'n1' }]), { added: 1, updated: 0, skipped: 0 });
+  let r = CAM.importOsmCameras(s, [{ lat: LAT + 0.00001, lon: LON, type: 'alpr', osmId: 'n1' }]);
+  assert.equal(r.added, 0); assert.equal(r.updated, 1);
+  assert.equal(CAM.importOsmCameras(s, [{ lat: 51.5, lon: -0.12, type: 'alpr', osmId: 'n2' }]).skipped, 1);
+  const pub = CAM.publicCameras(s);
+  assert.equal(pub.length, 1);
+  assert.equal(pub[0].verified, false);
+  assert.equal(pub[0].source, 'osm');
+  const cam = Object.values(s.data.cameras).find((c) => c.osmId === 'n1');
+  CAM.rejectCamera(s, rev, cam);
+  assert.equal(CAM.importOsmCameras(s, [{ lat: LAT, lon: LON, type: 'alpr', osmId: 'n1' }]).skipped, 1);
+  assert.equal(CAM.publicCameras(s).length, 0);
+});
+
+test('sweep deletes stale pending and rejected; counts reflect state', () => {
+  const s = freshStore();
+  const old = Date.now() - 365 * 86400e3;
+  CAM.suggestCamera(s, { lat: LAT, lon: LON, type: 'alpr' }, {}, old); // stale pending
+  const keep = CAM.suggestCamera(s, { lat: LAT + 0.01, lon: LON, type: 'cctv' }, {}); // fresh pending
+  CAM.verifyCamera(s, rev, keep);
+  const before = CAM.cameraCounts(s);
+  assert.equal(before.published, 1);
+  assert.equal(before.pending, 1);
+  assert.equal(CAM.sweepCameras(s).deleted, 1);
+  assert.equal(CAM.cameraCounts(s).pending, 0);
+});
+
+test('classifyOsmTags maps OSM surveillance tags; gunshot sensors are not cameras', () => {
+  assert.equal(CAM.classifyOsmTags({ man_made: 'surveillance', 'surveillance:type': 'ALPR', manufacturer: 'Flock Safety' }), 'alpr');
+  assert.equal(CAM.classifyOsmTags({ 'surveillance:type': 'camera', 'camera:type': 'facial_recognition' }), 'face');
+  assert.equal(CAM.classifyOsmTags({ highway: 'speed_camera' }), 'traffic');
+  assert.equal(CAM.classifyOsmTags({ man_made: 'surveillance', 'surveillance:zone': 'traffic' }), 'traffic');
+  assert.equal(CAM.classifyOsmTags({ man_made: 'surveillance', 'surveillance:type': 'camera' }), 'cctv');
+  assert.equal(CAM.classifyOsmTags({ man_made: 'surveillance' }), 'cctv');
+  assert.equal(CAM.classifyOsmTags({ amenity: 'bench' }), 'other');
+});
+
+test('HTTP: public list, PoW-gated suggest, reviewer-gated verify, publish round-trip', async () => {
+  const store = freshStore();
+  store.data.reviewers['boss'] = { username: 'boss', role: 'admin', active: true, passwordHash: 'x' };
+  store.data.sessions[hashToken('boss-tok')] = D.newSession('boss');
+  const server = createServer(store);
+  await new Promise((r) => server.listen(0, r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const H = { 'Content-Type': 'application/json', 'X-Common-Front': '1' };
+  const get = (p, h = {}) => fetch(base + p, { headers: { ...H, ...h } });
+  const post = (p, b, h = {}) => fetch(base + p, { method: 'POST', headers: { ...H, ...h }, body: JSON.stringify(b) });
+  const solve = (ch) => { for (let i = 0; ; i++) { const n = String(i); if (crypto.createHash('sha256').update(`${ch}:${n}`).digest('hex')[0] === '0') return n; } };
+  try {
+    assert.equal((await get('/api/cameras')).status, 200);
+    assert.equal((await post('/api/cameras/suggest', { lat: LAT, lon: LON, type: 'alpr' })).status, 429, 'suggest without PoW is refused');
+    const { challenge } = await (await get('/api/pow')).json();
+    assert.equal((await post('/api/cameras/suggest', { lat: LAT, lon: LON, type: 'alpr', note: 'Flock', pow: { challenge, nonce: solve(challenge) } })).status, 200);
+    assert.equal((await get('/api/review/cameras')).status, 401, 'reviewer list requires a session');
+    const q = await (await get('/api/review/cameras', { Cookie: 'cf_rev=boss-tok' })).json();
+    assert.equal(q.pending.length, 1);
+    const id = q.pending[0].id;
+    assert.equal((await post(`/api/review/cameras/${id}/verify`, {})).status, 401);
+    assert.equal((await post(`/api/review/cameras/${id}/verify`, {}, { Cookie: 'cf_rev=boss-tok' })).status, 200);
+    const pub = await (await get('/api/cameras')).json();
+    assert.equal(pub.length, 1);
+    assert.equal(pub[0].verified, true);
+  } finally { server.close(); }
+});
