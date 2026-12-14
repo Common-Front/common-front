@@ -336,3 +336,35 @@ test('H5: reviewer sessions expire on idle and at the hard cap; evidence unlock 
   assert.equal(D.revokeSessions(store, 'alice'), 2);
   assert.deepEqual(Object.keys(store.data.sessions), ['b1']);
 });
+
+test('M4: the sweep eventually deletes a report in every terminal/abandoned status, and keeps active ones', () => {
+  const old = new Date(Date.now() - 400 * 864e5).toISOString(); // older than every retention window
+  const s = freshStore();
+  s.data.reports = {
+    r_sub:    { id: 'r_sub',    status: 'submitted',    createdAt: old, evidenceIds: [] },
+    r_rev:    { id: 'r_rev',    status: 'in_review',    createdAt: old, evidenceIds: [] },
+    r_ver:    { id: 'r_ver',    status: 'verified',     createdAt: old, evidenceIds: [] },
+    r_nv:     { id: 'r_nv',     status: 'not_verified', createdAt: old, closedAt: old, evidenceIds: [] },
+    r_pub:    { id: 'r_pub',    status: 'published',    createdAt: old, closedAt: old, evidenceIds: [] },
+    r_draft:  { id: 'r_draft',  status: 'verified',     createdAt: old, summaryId: 'sum_draft', evidenceIds: [] },
+    r_appeal: { id: 'r_appeal', status: 'under_appeal', createdAt: old, closedAt: null, evidenceIds: [] },
+  };
+  s.data.summaries = { sum_draft: { id: 'sum_draft', status: 'pending_approval', createdAt: old, reportIds: ['r_draft'] } };
+  s.data.appeals = {
+    a_open:     { id: 'a_open',     status: 'open',   kind: 'reporter', reportId: 'r_appeal', createdAt: old },
+    a_resolved: { id: 'a_resolved', status: 'denied', resolvedAt: old },
+  };
+  D.sweep(s);
+  assert.deepEqual(Object.keys(s.data.reports), [], 'every report status is swept');
+  assert.deepEqual(Object.keys(s.data.summaries), [], 'abandoned draft summary is swept');
+  assert.deepEqual(Object.keys(s.data.appeals), [], 'resolved and abandoned-open appeals are swept');
+
+  // Active items (fresh) must be preserved.
+  const a = freshStore();
+  const fresh = new Date().toISOString();
+  a.data.reports = { r: { id: 'r', status: 'under_appeal', createdAt: fresh, closedAt: null, evidenceIds: [] } };
+  a.data.summaries = { d: { id: 'd', status: 'pending_approval', createdAt: fresh, reportIds: ['r'] } };
+  a.data.appeals = { o: { id: 'o', status: 'open', kind: 'reporter', reportId: 'r', createdAt: fresh } };
+  D.sweep(a);
+  assert.ok(a.data.reports.r && a.data.summaries.d && a.data.appeals.o, 'active report, draft and open appeal are kept');
+});

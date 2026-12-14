@@ -623,7 +623,7 @@ function onHold(store, at, ...ids) {
 
 export function sweep(store, at = now()) {
   const c = config;
-  const out = { evidence: 0, reports: 0, appeals: 0, audit: 0, sessions: 0, holds: 0 };
+  const out = { evidence: 0, reports: 0, summaries: 0, appeals: 0, audit: 0, sessions: 0, holds: 0 };
   const age = (t) => (t ? at - Date.parse(t) : 0);
 
   for (const ev of Object.values(store.data.evidence)) {
@@ -640,6 +640,33 @@ export function sweep(store, at = now()) {
     }
   }
 
+  // Abandoned draft summaries (never approved or rejected): release their source reports back to
+  // the normal report rules, then drop the draft. Published/withdrawn summaries are the public
+  // record and are kept. (audit M4)
+  for (const sum of Object.values(store.data.summaries)) {
+    if (sum.status === 'pending_approval' && age(sum.createdAt) > c.RETAIN_UNPUBLISHED_REPORT_DAYS * DAY) {
+      for (const id of sum.reportIds || []) { const r = store.data.reports[id]; if (r && r.summaryId === sum.id) r.summaryId = null; }
+      delete store.data.summaries[sum.id]; out.summaries++;
+    }
+  }
+  // Appeals: resolved ones after RETAIN_APPEALS_DAYS, and an abandoned OPEN appeal after the same
+  // window. If an abandoned open report-appeal left a report parked in 'under_appeal', release it to
+  // a terminal state (dated from when it entered appeal) so the report rules below delete it. (audit M4)
+  for (const a of Object.values(store.data.appeals)) {
+    const stale = a.status === 'open'
+      ? age(a.createdAt) > c.RETAIN_APPEALS_DAYS * DAY
+      : age(a.resolvedAt) > c.RETAIN_APPEALS_DAYS * DAY;
+    if (!stale) continue;
+    if (a.status === 'open' && a.reportId) {
+      const r = store.data.reports[a.reportId];
+      if (r && r.status === 'under_appeal') { r.status = 'not_verified'; r.closedAt = a.createdAt; }
+    }
+    if (a.status === 'open' && a.summaryId) {
+      const sm = store.data.summaries[a.summaryId];
+      if (sm) sm.disputed = Object.values(store.data.appeals).some((x) => x.id !== a.id && x.summaryId === sm.id && x.status === 'open');
+    }
+    delete store.data.appeals[a.id]; out.appeals++;
+  }
   for (const r of Object.values(store.data.reports)) {
     if (onHold(store, at, r.id, r.summaryId)) continue;
     let del = false;
@@ -655,9 +682,6 @@ export function sweep(store, at = now()) {
     }
   }
 
-  for (const a of Object.values(store.data.appeals)) {
-    if (a.status !== 'open' && age(a.resolvedAt) > c.RETAIN_APPEALS_DAYS * DAY) { delete store.data.appeals[a.id]; out.appeals++; }
-  }
   const before = store.data.audit.length;
   store.data.audit = store.data.audit.filter((e) => age(e.at) <= c.RETAIN_AUDIT_DAYS * DAY);
   out.audit = before - store.data.audit.length;
@@ -668,6 +692,7 @@ export function sweep(store, at = now()) {
   }
   store.bump('deleted.evidence', out.evidence);
   store.bump('deleted.reports', out.reports);
+  store.bump('deleted.summaries', out.summaries);
   store.audit('system', 'retention.sweep', JSON.stringify(out));
   return out;
 }
