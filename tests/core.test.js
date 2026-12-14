@@ -261,3 +261,24 @@ test('coverage area: reports outside the region or from other states are refused
   }
   assert.equal(config.PUBLISH_IMAGES, false);
 });
+
+test('H4: public arrival times are floored to the store window; logic/reviewer times stay exact', () => {
+  const s = freshStore();
+  const W = config.STORE_TIME_ROUNDING_MINUTES * 60e3;
+  const { report } = D.createReport(s, input());
+  assert.equal(Date.parse(report.createdAt) % W, 0, 'report.createdAt floored to the window');
+  const age = Date.now() - Date.parse(report.createdAt);
+  assert.ok(age >= 0 && age < W, 'report.createdAt is the current window');
+  assert.equal(Date.parse(report.occurredAt) % (config.TIME_ROUNDING_MINUTES * 60e3), 0, 'occurredAt still rounded to TIME_ROUNDING_MINUTES');
+  const ev = D.addEvidence(s, report, { mime: 'image/png', buf: Buffer.from('89504e470d0a1a0a00', 'hex') });
+  assert.equal(Date.parse(ev.createdAt) % W, 0, 'evidence.createdAt floored');
+  D.addCorrection(s, report, 'A correction with enough text.');
+  assert.equal(Date.parse(report.corrections.at(-1).at) % W, 0, 'correction.at floored');
+  const pub = s.data.audit.filter((a) => a.actor === 'public');
+  assert.ok(pub.length >= 2, 'public audit entries exist');
+  for (const a of pub) assert.equal(Date.parse(a.at) % W, 0, `public audit ${a.action} floored`);
+  s.audit('carol', 'test.action', report.id);
+  assert.ok(Date.now() - Date.parse(s.data.audit.at(-1).at) < 60e3, 'reviewer audit entry keeps the exact time');
+  D.claimReport(s, carol, report, { conflictDeclaration: true });
+  assert.ok(Date.now() - Date.parse(report.review.claimedAt) < 60e3, 'claimedAt stays exact for staleness logic');
+});

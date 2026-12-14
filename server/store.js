@@ -55,7 +55,13 @@ export class Store {
   }
 
   audit(actor, action, target) {
-    this.data.audit.push({ at: new Date().toISOString(), actor, action, target });
+    // 'public' audit entries (report.create, evidence.add, corrections, withdrawals, appeals,
+    // disputes) are floored to STORE_TIME_ROUNDING_MINUTES so a timestamp kept for a year can't
+    // identify a reporter via external connection logs (audit H4). Reviewer/admin actions keep the
+    // exact time. SqliteStore.audit() calls super, so both stores get the same value.
+    let at = new Date().toISOString();
+    if (actor === 'public') { const w = config.STORE_TIME_ROUNDING_MINUTES * 60e3; at = new Date(Math.floor(Date.now() / w) * w).toISOString(); }
+    this.data.audit.push({ at, actor, action, target });
   }
 
   evidencePath(id) {
