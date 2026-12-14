@@ -25,6 +25,8 @@ bash deploy/setup.sh commonfront.app
 
 It installs Node 22, ffmpeg, Caddy (automatic HTTPS), and Docker (map only). It creates a locked-down `commonfront` service account and a sandboxed systemd service, generates the master key, disables access logs, limits journald to 7 days, and turns on the firewall and automatic security updates.
 
+ffmpeg (which parses untrusted reporter video/audio) is run with its network cut off on every call, via `systemd-run -p PrivateNetwork=yes` or `unshare -n`. If neither is available on the host, video/audio stripping fails closed and those uploads are refused (images are unaffected). If you already isolate ffmpeg's network another way — for example running the whole service in a network-namespaced container — set `FFMPEG_NET_ISOLATION=off` in `/etc/common-front/env` to skip the wrapper.
+
 **Copy the master key it prints into your password manager.** Without it, stored evidence can't be read after a rebuild.
 
 ## 3. DNS
