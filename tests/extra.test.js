@@ -131,6 +131,7 @@ test('HTTP: two-factor login, password change ends other sessions, staffing, app
 });
 
 test('video metadata (GPS, device) is stripped and a "no sound" video loses its audio track', async (t) => {
+  process.env.FFMPEG_NET_ISOLATION = 'off'; // this test exercises stripping, not the M7 network isolation
   const { stripAV, ffmpegAvailable } = await import('../server/avstrip.js');
   if (!(await ffmpegAvailable())) return t.skip('ffmpeg not installed');
   const { execFileSync } = await import('node:child_process');
