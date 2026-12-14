@@ -766,6 +766,7 @@ export function createServer(store = openStore()) {
     }
     if (urlPath === '/review' || urlPath === '/review/' || urlPath === '/review.html') { res.writeHead(302, { ...securityHeaders, Location: '/console/' }); return res.end(); }
     if (urlPath === '/console' || urlPath === '/console/') urlPath = '/console/index.html';
+    if (urlPath === '/transparency' || urlPath === '/transparency/') urlPath = '/transparency.html';
     const prefix = urlPath.startsWith('/shared/') ? '/shared/' : '/';
     const base = STATIC[prefix];
     const file = path.normalize(path.join(base, urlPath.slice(prefix.length)));
