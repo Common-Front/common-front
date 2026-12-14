@@ -241,3 +241,33 @@ test('a lost authenticator can be recovered with a recovery code at login', asyn
     srv.close();
   }
 });
+
+test('public transparency page is served at /transparency and reads only public endpoints', async () => {
+  const { createServer } = await import('../server/index.js');
+  const store = new SqliteStore(fs.mkdtempSync(path.join(os.tmpdir(), 'cf-tp-')));
+  const server = createServer(store);
+  await new Promise((r) => server.listen(0, r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const get = (p) => fetch(base + p, { headers: { 'X-Common-Front': '1' } });
+  try {
+    const page = await get('/transparency');
+    assert.equal(page.status, 200);
+    assert.match(page.headers.get('content-type') || '', /text\/html/);
+    const html = await page.text();
+    assert.match(html, /<h1>Transparency<\/h1>/);
+    assert.match(html, /\/js\/transparency\.js/);
+    // The clean route and the file both resolve, and the script asset serves as JS.
+    assert.equal((await get('/transparency.html')).status, 200);
+    const js = await get('/js/transparency.js');
+    assert.equal(js.status, 200);
+    assert.match(js.headers.get('content-type') || '', /javascript/);
+    // The three endpoints the page depends on are public (no auth) and return JSON.
+    for (const path of ['/api/transparency', '/api/pulse', '/api/stats']) {
+      const r = await get(path);
+      assert.equal(r.status, 200, path);
+      await r.json();
+    }
+  } finally {
+    server.close();
+  }
+});
