@@ -63,11 +63,20 @@ function matchingAlert(store, report, cell) {
     && Math.abs(Date.parse(a.firstReportedAt) - t) <= config.ALERT_WINDOW_MINUTES * MIN * 2);
 }
 
+/** An organized group the reporter could not tie to a known entry (subjectId 'unlisted').
+ *  Anyone can invent a group name, and every unlisted report collapses to the same
+ *  subject key, so these never auto-alert: a reviewer must screen one first via
+ *  screenForAlert. Listed groups and agencies are unaffected. (Audit M8a.) */
+function isUnlistedGroup(unit) {
+  return unit?.kind === 'group' && (!unit.subjectId || unit.subjectId === 'unlisted');
+}
+
 /**
  * Called after every new report. Creates or strengthens an alert when enough
  * independent firsthand reports agree. Returns the alert if one changed.
  */
 export function evaluateReport(store, report, now = Date.now()) {
+  if (isUnlistedGroup(report.salute.unit)) return null; // M8a: unlisted groups wait for reviewer promotion
   if (now - Date.parse(report.occurredAt) > config.ALERT_MAX_REPORT_AGE_MINUTES * MIN) return null;
   const cell = gh.coarsen(report.cell, config.ALERT_CELL_PRECISION);
 

@@ -73,11 +73,14 @@ test('JSON store migrates into SQLite and the plaintext file is removed', () => 
 
 test('reports with unknown source (e.g. from before a restart) never count toward an automatic alert', () => {
   const s = new SqliteStore(tmp());
-  const { report: r1 } = D.createReport(s, input()); // no noteReportSource → unknown
-  const { report: r2 } = D.createReport(s, input());
+  // Listed agency so the auto-alert path runs (unlisted groups never auto-alert, see M8a);
+  // this test is about source independence, not the subject.
+  const listed = () => input({ salute: { ...input().salute, unit: { kind: 'agency', subjectId: 'ice' } } });
+  const { report: r1 } = D.createReport(s, listed()); // no noteReportSource → unknown
+  const { report: r2 } = D.createReport(s, listed());
   A.noteReportSource(r2.id, 'fresh-source');
   assert.equal(A.evaluateReport(s, r2), null);
-  const { report: r3 } = D.createReport(s, input());
+  const { report: r3 } = D.createReport(s, listed());
   A.noteReportSource(r3.id, 'another-source');
   assert.equal(A.evaluateReport(s, r3).reportCount, 2, 'two known, different sources still alert');
   void r1;
