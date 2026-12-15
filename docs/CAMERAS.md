@@ -65,44 +65,58 @@ OSM import ──────────▶ published + UNverified ──(verif
 A reviewer can also **reject an already-published point** to take it down (wrong, gone, or it
 shouldn't be shown). A rejected OSM point is **never resurrected** by a later import.
 
-## OSM import pipeline (operator)
+## Seeding the map (operator)
 
-`osmium` is already installed by `deploy/setup.sh`. From a regional extract (`.osm.pbf`):
+**Where the data goes.** `cameras:import` writes to the store at `$DATA_DIR`, and prints that path
+when it runs. On the live server the data lives at `/var/lib/common-front` (set in
+`/etc/common-front/env`), **not** the repo's default `./data`. Load the live env first, or cameras
+land in a store the running server never reads:
 
 ```bash
-# 1. Keep only surveillance nodes and speed cameras
-osmium tags-filter region.osm.pbf \
-  n/man_made=surveillance n/highway=speed_camera \
-  -o cams.osm.pbf --overwrite
+set -a; . /etc/common-front/env; set +a   # exports the live DATA_DIR
+```
 
-# 2. Export to GeoJSON
+The running server loads cameras into memory at startup, so **restart it after a bulk import** to
+serve the new points: `systemctl restart common-front`.
+
+**Reliable nationwide seed (recommended).** Overpass is rate-limited and bans heavy queries — the
+public `overpass-api.de` instance can ban a whole IP permanently, and mirrors are often down or
+cover only one region — so seed from OpenStreetMap's own per-state extracts instead, which can't be
+banned. `osmium` is installed by `deploy/setup.sh`. The helper downloads each state, filters to
+surveillance + speed cameras, and imports, priority metros first:
+
+```bash
+set -a; . /etc/common-front/env; set +a
+bash scripts/seed-cameras.sh                      # all 50 states + DC, priority order
+bash scripts/seed-cameras.sh maryland virginia    # or just some
+systemctl restart common-front                    # load the new points
+```
+
+Run it under `nohup` for an unattended nationwide seed (it takes hours — Geofabrik throttles the
+download). The script refuses to run unless `DATA_DIR` is set, so it can't silently seed the wrong
+store.
+
+**Zero-downtime variant.** To avoid any contention with the live store, seed into a *staging*
+`DATA_DIR`, then copy just the cameras into the live store and restart:
+
+```bash
+DATA_DIR=/root/cam-staging bash scripts/seed-cameras.sh
+SRC=/root/cam-staging/common-front.sqlite DATA_DIR=/var/lib/common-front node scripts/migrate-cameras.mjs
+systemctl restart common-front
+```
+
+**One state / one file.** The raw steps, to import a single extract or your own file:
+
+```bash
+osmium tags-filter region.osm.pbf n/man_made=surveillance n/highway=speed_camera -o cams.osm.pbf --overwrite
 osmium export cams.osm.pbf -o cams.geojson --overwrite
-
-# 3. Import (maps OSM tags to our categories; upserts by OSM id, dedupes,
-#    skips out-of-area points, and never resurrects a reviewer-rejected point)
-node server/cli.js cameras:import cams.geojson
+node server/cli.js cameras:import cams.geojson    # also reads Overpass JSON and plain {lat,lon,type,osmId} arrays
 ```
 
-### Seed the whole country from the Overpass API
-
-`cameras:import` also reads **Overpass JSON** directly, so a nationwide seed is one query plus one
-import, run on the server (which has network access):
-
-```bash
-# All surveillance nodes + speed cameras in the US bounding box, as Overpass JSON
-curl -s 'https://overpass-api.de/api/interpreter' --data-urlencode 'data=[out:json][timeout:900];
-( node["man_made"="surveillance"](17.5,-170.0,72.0,-64.5);
-  node["highway"="speed_camera"](17.5,-170.0,72.0,-64.5); );
-out;' > cams-us.json
-
-node server/cli.js cameras:import cams-us.json
-```
-
-The importer maps each node's OSM tags to a category, upserts by OSM id (re-run it to refresh),
-skips points outside `CAMERA_AREA`, and never resurrects a reviewer-rejected point. OSM points
-land **published but unverified** (hollow dots) for a reviewer to confirm. `cameras:import` also
-accepts a plain JSON array of `{ lat, lon, type, osmId }`. Tag→category mapping lives in
-`classifyOsmTags()` in `server/cameras.js` (unit-tested in `tests/cameras.test.js`).
+The importer maps each node's OSM tags to a category (`classifyOsmTags()` in `server/cameras.js`,
+unit-tested), upserts by OSM id (re-run to refresh), skips points outside `CAMERA_AREA`, and never
+resurrects a reviewer-rejected point. Imported points land **published but unverified** (hollow
+dots) for a reviewer to confirm.
 
 ## Reviewer workflow
 

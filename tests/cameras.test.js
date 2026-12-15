@@ -125,6 +125,27 @@ test('OSM import keeps distinct nearby nodes (dedupe is by OSM id, not distance)
   assert.equal(CAM.publicCameras(s).length, 2);
 });
 
+test('parseImportElements reads Overpass JSON, GeoJSON, and plain arrays; ignores junk', () => {
+  const ov = CAM.parseImportElements({ elements: [
+    { type: 'node', id: 5, lat: 39.1, lon: -76.7, tags: { man_made: 'surveillance', 'surveillance:type': 'ALPR' } },
+    { type: 'node', id: 6, lat: 39.2, lon: -76.8, tags: { highway: 'speed_camera' } },
+  ] });
+  assert.equal(ov.length, 2);
+  assert.deepEqual(ov[0], { lat: 39.1, lon: -76.7, type: 'alpr', osmId: 'n5' });
+  assert.equal(ov[1].type, 'traffic');
+  const gj = CAM.parseImportElements({ type: 'FeatureCollection', features: [
+    { type: 'Feature', id: 'n9', geometry: { type: 'Point', coordinates: [-76.6, 39.3] }, properties: { man_made: 'surveillance', 'camera:type': 'facial_recognition' } },
+  ] });
+  assert.equal(gj.length, 1);
+  assert.equal(gj[0].type, 'face');
+  assert.equal(gj[0].osmId, 'n9');
+  assert.deepEqual([gj[0].lat, gj[0].lon], [39.3, -76.6]);
+  const pa = CAM.parseImportElements([{ lat: 39.0, lon: -76.5, type: 'cctv', osmId: null }]);
+  assert.equal(pa.length, 1); assert.equal(pa[0].type, 'cctv');
+  assert.deepEqual(CAM.parseImportElements(null), []);
+  assert.deepEqual(CAM.parseImportElements({ error: 'banned' }), []); // an Overpass error object yields no points
+});
+
 test('HTTP: public list, PoW-gated suggest, reviewer-gated verify, publish round-trip', async () => {
   const store = freshStore();
   store.data.reviewers['boss'] = { username: 'boss', role: 'admin', active: true, passwordHash: 'x' };

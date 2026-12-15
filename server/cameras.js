@@ -125,6 +125,29 @@ export function classifyOsmTags(tags) {
   if (st === 'camera' || camt || t.man_made === 'surveillance') return 'cctv';
   return 'other';
 }
+// Parse an import file's already-parsed JSON into import items. Accepts Overpass JSON
+// ({ elements }), a GeoJSON FeatureCollection ({ features }), or a plain array of
+// { lat, lon, type, osmId }. Exported so the import CLI and its tests share one parser.
+export function parseImportElements(raw) {
+  const feats = Array.isArray(raw) ? raw : ((raw && (raw.elements || raw.features)) || []);
+  const items = [];
+  for (const f of feats) {
+    if (!f) continue;
+    if (f.tags) { // Overpass element (node, or way/relation with a computed center)
+      const ll = f.lat != null ? f : f.center;
+      if (ll && ll.lat != null && ll.lon != null) items.push({ lat: ll.lat, lon: ll.lon, type: classifyOsmTags(f.tags), osmId: f.id != null ? `n${f.id}` : null });
+      continue;
+    }
+    if (f.lat != null && f.lon != null && !f.geometry) { items.push({ lat: f.lat, lon: f.lon, type: f.type || 'other', osmId: f.osmId ?? null, note: f.note }); continue; }
+    const g = f.geometry; // GeoJSON Point feature
+    if (!g || g.type !== 'Point' || !Array.isArray(g.coordinates)) continue;
+    const [lon, lat] = g.coordinates;
+    const tags = f.properties || {};
+    const id = f.id ?? tags['@id'] ?? tags.id ?? null;
+    items.push({ lat, lon, type: classifyOsmTags(tags), osmId: id != null ? String(id) : null });
+  }
+  return items;
+}
 export function publicCameras(store, { bbox = null, limit = config.CAMERA_MAX_RESULTS } = {}) {
   let out = Object.values(store.data.cameras).filter((c) => c.status === 'published');
   if (bbox) { const [s, w, n, e] = bbox; out = out.filter((c) => c.lat >= s && c.lat <= n && c.lon >= w && c.lon <= e); }
