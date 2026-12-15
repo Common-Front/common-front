@@ -622,10 +622,13 @@ ol.steps-list { padding-inline-start: 22px; } ol.steps-list li { margin: 8px 0; 
 .onepager .pt-note { font-size: .9em; color: var(--muted, #5b6472); }
 .onepager .pt-foot { margin-top: 14px; font-size: .9em; color: var(--muted, #5b6472); }
 @media print {
-  body { background: #fff; }
-  body * { visibility: hidden !important; }
-  .onepager, .onepager * { visibility: visible !important; }
-  .onepager { position: absolute; inset: 0; width: 100%; color: #000; font-size: 11pt; }
+  /* Print only the one-pager. display:none (not visibility:hidden) so nothing reserves blank
+     pages or leaves a white header bar; the one-pager flows normally across pages. */
+  @page { margin: 14mm; }
+  html, body { background: #fff !important; color: #000 !important; }
+  body > *:not(#app), #app > *:not(.onepager), .noprint, .printbar { display: none !important; }
+  #app { display: block; padding: 0 !important; }
+  .onepager { display: block; color: #000; font-size: 11pt; max-width: none; margin: 0; }
   .onepager a { color: #000; text-decoration: none; }
   .onepager h1 { font-size: 18pt; }
   .onepager h2 { font-size: 13pt; margin: 12pt 0 4pt; border-bottom: 1px solid #000; }
