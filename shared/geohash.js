@@ -64,10 +64,10 @@ export function neighbourhood(hash) {
 }
 
 /** Default watched-radius, in km. A circle of this radius around the (coarsened) point. */
-export const WATCH_RADIUS_KM = 8;
+export const WATCH_RADIUS_KM = 10;
 
 /**
- * A circular watched area of about `radiusKm` (default 8 km) around the point: every ~5 km
+ * A circular watched area of about `radiusKm` (default 10 km) around the point: every ~5 km
  * cell whose centre falls within the radius. Returns { cells, lat, lon, radiusKm } where
  * lat/lon is the centre of the point's own cell — coarse (~5 km), never the exact GPS fix —
  * so the circle can be drawn without keeping a precise location. Runs on the device.
