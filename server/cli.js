@@ -164,33 +164,17 @@ switch (cmd) {
     break;
   }
   case 'cameras:import': {
-    // Accepts three shapes, so a nationwide seed can run straight from the Overpass API:
-    //   1. Overpass JSON  { elements: [ { type:'node', id, lat, lon, tags } ] }
-    //   2. GeoJSON FeatureCollection (e.g. `osmium export` of surveillance nodes)
-    //   3. a plain array of { lat, lon, type, osmId }
-    // OSM tags are mapped to our five categories; see docs/CAMERAS.md for the full pipeline.
-    const classify = CAM.classifyOsmTags;
-    const raw = JSON.parse(fs.readFileSync(args[0], 'utf8'));
-    const feats = Array.isArray(raw) ? raw : (raw.elements || raw.features || []);
-    const items = [];
-    for (const f of feats) {
-      if (!f) continue;
-      // Overpass element (node, or way/relation with a computed `center`): has tags + a coordinate.
-      if (f.tags) {
-        const ll = f.lat != null ? f : f.center;
-        if (ll && ll.lat != null && ll.lon != null) { items.push({ lat: ll.lat, lon: ll.lon, type: classify(f.tags), osmId: f.id != null ? `n${f.id}` : null }); }
-        continue;
-      }
-      // Plain pre-built item.
-      if (f.lat != null && f.lon != null && !f.geometry) { items.push({ lat: f.lat, lon: f.lon, type: f.type || 'other', osmId: f.osmId ?? null, note: f.note }); continue; }
-      // GeoJSON Point feature.
-      const g = f.geometry;
-      if (!g || g.type !== 'Point' || !Array.isArray(g.coordinates)) continue;
-      const [lon, lat] = g.coordinates;
-      const tags = f.properties || {};
-      const id = f.id ?? tags['@id'] ?? tags.id ?? null;
-      items.push({ lat, lon, type: classify(tags), osmId: id != null ? String(id) : null });
+    // Accepts Overpass JSON ({ elements }), a GeoJSON FeatureCollection ({ features }), or a plain
+    // array of { lat, lon, type, osmId }; see docs/CAMERAS.md. Tag->category: classifyOsmTags.
+    const { config } = await import('./config.js');
+    const text = fs.readFileSync(args[0], 'utf8');
+    let raw;
+    try { raw = JSON.parse(text); } catch (e) {
+      const head = text.slice(0, 120).replace(/\s+/g, ' ').trim();
+      throw new Error(`Could not parse ${args[0]} as JSON (${e.message}). If it came from Overpass it is probably an error or HTML page, not data. First bytes: ${head}`);
     }
+    const items = CAM.parseImportElements(raw);
+    console.error(`Importing ${items.length} point(s) into the store at ${config.DATA_DIR} (set DATA_DIR to target the live store).`);
     const res = CAM.importOsmCameras(store, items, Date.now());
     store.save();
     console.log(`Scanned ${items.length} point(s): added ${res.added}, updated ${res.updated}, skipped ${res.skipped} (out of area, duplicate, or reviewer-rejected).`);
