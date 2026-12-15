@@ -804,7 +804,8 @@ export function createServer(store = openStore()) {
     }
     if (urlPath === '/review' || urlPath === '/review/' || urlPath === '/review.html') { res.writeHead(302, { ...securityHeaders, Location: '/console/' }); return res.end(); }
     if (urlPath === '/console' || urlPath === '/console/') urlPath = '/console/index.html';
-    if (urlPath === '/transparency' || urlPath === '/transparency/') urlPath = '/transparency.html';
+    // Transparency is now an in-app view; keep the old URL working as a redirect.
+    if (urlPath === '/transparency' || urlPath === '/transparency/') { res.writeHead(302, { ...securityHeaders, Location: '/#/transparency' }); return res.end(); }
     const prefix = urlPath.startsWith('/shared/') ? '/shared/' : '/';
     const base = STATIC[prefix];
     const file = path.normalize(path.join(base, urlPath.slice(prefix.length)));

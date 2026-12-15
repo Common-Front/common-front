@@ -165,10 +165,10 @@ const ROUTES = {
   '': viewHome, alerts: quickAlerts, help: viewHelp, safety: viewSafety, map: viewMap, live: () => viewMap('now'), record: () => viewMap('record'), summary: viewSummary,
   report: viewReport, status: viewStatus, join: viewJoin, volunteer: () => viewJoin('volunteer'), support: () => viewJoin('donate'),
   about: viewAbout, terms: viewTerms, press: viewPress, install: viewInstall, how: viewHow, details: viewDetails, kyr: viewKyr, suggest: viewSuggest, print: viewPrint,
-  'report-camera': viewReportCamera,
+  'report-camera': viewReportCamera, transparency: viewTransparency,
 };
 // Which of the four main places each screen belongs to.
-const SECTION = { help: 'help', kyr: 'help', how: 'help', suggest: 'help', print: 'help', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', press: '-', install: 'join', 'report-camera': 'map' };
+const SECTION = { help: 'help', kyr: 'help', how: 'help', suggest: 'help', print: 'help', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', press: '-', install: 'join', 'report-camera': 'map', transparency: '-' };
 // Navigate without pushing a new history entry, so the app stays a single entry
 // and Quick Exit (which replaces it with a decoy) can't be walked back into.
 function go(hash) { if (hash && hash !== location.hash) history.replaceState(null, '', hash); route(); }
@@ -1932,6 +1932,91 @@ function viewPress() {
     <p>${midrow([`<a href="#/how">How it works</a>`, `<a href="#/about">About</a>`, `<a href="${esc(META.sourceUrl)}" target="_blank" rel="noopener noreferrer">Source code</a>`])}</p>
     </div>`;
 }
+
+function viewTransparency() {
+  renderTransparency();
+}
+// Public, live transparency dashboard, now an in-app view so it shares the app's
+// header, footer and language/theme/Exit controls. Reads only the open,
+// unauthenticated endpoints — counts of activity, never records of people.
+async function renderTransparency() {
+  app.innerHTML = `<div class="xp" lang="en" dir="ltr">
+    <div class="page-mark">${brandMark()}</div>
+    <h1>Transparency</h1>
+    <p class="asof" id="xp-asof">Loading live figures…</p>
+    <p class="lede">Every number here is pulled live from Common Front's public endpoints — the same data any visitor or mirror can read. No accounts, no tracking: these are counts of activity, not records of people.</p>
+    <div id="xp-error" hidden class="error" role="alert"></div>
+    <div id="xp-body"><p class="muted">Loading…</p></div>
+  </div>${lang() === 'en' ? '' : translationNote()}`;
+
+  const fmt = (n) => (n == null ? '—' : Number(n).toLocaleString(lang()));
+  const humanize = (k) => { const s = String(k).replace(/[._]+/g, ' ').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
+  const stat = (valText, label, note, o = {}) => `<div class="card stat"><div class="n${o.sub ? ' sub' : ''}">${o.raw ? valText : esc(valText == null ? '—' : String(valText))}</div><div class="k">${esc(label)}</div>${note ? `<div class="note">${esc(note)}</div>` : ''}</div>`;
+
+  try {
+    const [tr, p, stats] = await Promise.all([api('/api/transparency'), api('/api/pulse'), api('/api/stats')]);
+
+    const staffed = `<span class="${p.staffed ? 'staffed-yes' : 'staffed-no'}">${p.staffed ? 'On duty' : 'Off duty'}</span>`;
+    const now = [
+      stat(staffed, 'Reviewers right now', 'Someone is on hand to screen and retract live alerts', { raw: true, sub: true }),
+      stat(fmt(p.watching), 'Watching an area', p.watching == null ? 'Below the reporting threshold' : 'Devices subscribed to live alerts'),
+      stat(fmt(p.verified), 'Verified summaries', 'Published incidents that passed review', { sub: true }),
+      stat(fmt(tr.open.reports), 'Awaiting review', 'Reports in the queue or under appeal'),
+      stat(fmt(tr.open.appeals), 'Open disputes', 'Appeals and disputes still open'),
+      stat(fmt(tr.open.activeLegalHolds), 'Active legal holds', 'Reports preserved under a confirmed hold'),
+      stat(fmt(tr.storedEvidenceFiles), 'Raw evidence files', 'Encrypted originals awaiting or in review', { sub: true }),
+      stat(fmt(tr.communityResources), 'Community resources', 'Published, reviewer-verified listings', { sub: true }),
+      stat(fmt(tr.open.resourceSuggestions), 'Resource suggestions', 'Community submissions in the queue', { sub: true }),
+      stat(fmt(tr.cameras), 'Surveillance cameras', 'Fixed cameras mapped (OSM + verified community)', { sub: true }),
+    ].join('');
+
+    const rec = tr.record || {};
+    const cov = (tr.coverage && tr.coverage.pct != null)
+      ? stat(tr.coverage.pct + '%', 'Area coverage', `Share of the service area with a report in the last ${tr.coverage.days} days`)
+      : stat('Building…', 'Area coverage', 'Not yet a full lagged window of data', { sub: true });
+    const headShort = rec.head ? `<span class="hashline">${esc(String(rec.head).slice(0, 16))}…</span>` : '—';
+    const ra = tr.recordActivity || { published: 0, corrected: 0, retracted: 0, days: 30 };
+    const record = [
+      cov,
+      stat(fmt(rec.seq), 'Public record entries', 'Signed, hash-chained events'),
+      stat(headShort, 'Record head', 'Tamper-evident chain tip · verify it yourself', { raw: true, sub: true }),
+      stat(fmt(ra.published), `Published · last ${ra.days} days`, `${fmt(ra.corrected)} corrected · ${fmt(ra.retracted)} retracted`, { sub: true }),
+    ].join('');
+
+    const counterEntries = Object.entries(tr.counters || {}).sort((a, b) => a[0].localeCompare(b[0]));
+    const counters = counterEntries.length
+      ? counterEntries.map(([k, v]) => `<tr><td>${esc(humanize(k))}</td><td class="v">${esc(fmt(v))}</td></tr>`).join('')
+      : `<tr><td class="muted">No activity recorded yet.</td></tr>`;
+
+    const rows = Array.isArray(stats) ? stats : [];
+    let incidents;
+    if (!rows.length) {
+      incidents = `<p class="muted">No published incidents yet.</p>`;
+    } else {
+      const body = rows.slice(0, 15).map((r) => `<tr><td>${esc(r.subject)}<span class="muted small">  · ${esc(r.month)}</span></td><td class="v">${esc(fmt(r.incidents))}</td></tr>`).join('');
+      incidents = `<table class="kv"><tbody>${body}</tbody></table>${rows.length > 15 ? `<p class="muted small">+ ${rows.length - 15} more subject-months</p>` : ''}`;
+    }
+
+    document.getElementById('xp-body').innerHTML = `
+      <h2 class="sec-h">Right now</h2>
+      <div class="grid">${now}</div>
+      <h2 class="sec-h">Coverage &amp; record</h2>
+      <div class="grid">${record}</div>
+      <h2 class="sec-h">Activity · all time</h2>
+      <div class="card"><table class="kv"><tbody>${counters}</tbody></table></div>
+      <h2 class="sec-h">Published incidents · recent</h2>
+      <div class="card quiet">${incidents}</div>
+      <p class="foot-note">Live data from <code>/api/transparency</code>, <code>/api/pulse</code> and <code>/api/stats</code>. Anyone can re-check the public record in their browser on the <a href="/verify.html">verify page</a>, or from source with <code>node scripts/verify-record.mjs</code>. Common Front is <a href="${esc(META.sourceUrl)}" target="_blank" rel="noreferrer noopener">open source</a> (AGPL-3.0-or-later).</p>`;
+    const asof = document.getElementById('xp-asof');
+    if (asof) asof.textContent = 'Live · fetched ' + new Date().toLocaleString(lang());
+  } catch (e) {
+    const box = document.getElementById('xp-error');
+    if (box) { box.hidden = false; box.textContent = 'Could not load live figures (' + e.message + '). They may be momentarily unavailable — try reloading.'; }
+    const body = document.getElementById('xp-body'); if (body) body.innerHTML = '';
+    const asof = document.getElementById('xp-asof'); if (asof) asof.textContent = '';
+  }
+}
+
 
 function viewTerms() {
   const c = META.contacts;
