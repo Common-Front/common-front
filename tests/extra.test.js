@@ -242,25 +242,19 @@ test('a lost authenticator can be recovered with a recovery code at login', asyn
   }
 });
 
-test('public transparency page is served at /transparency and reads only public endpoints', async () => {
+test('the /transparency URL redirects to the in-app view, and its data endpoints are public', async () => {
   const { createServer } = await import('../server/index.js');
   const store = new SqliteStore(fs.mkdtempSync(path.join(os.tmpdir(), 'cf-tp-')));
   const server = createServer(store);
   await new Promise((r) => server.listen(0, r));
   const base = `http://127.0.0.1:${server.address().port}`;
-  const get = (p) => fetch(base + p, { headers: { 'X-Common-Front': '1' } });
+  const get = (p, opts) => fetch(base + p, { headers: { 'X-Common-Front': '1' }, ...opts });
   try {
-    const page = await get('/transparency');
-    assert.equal(page.status, 200);
-    assert.match(page.headers.get('content-type') || '', /text\/html/);
-    const html = await page.text();
-    assert.match(html, /<h1>Transparency<\/h1>/);
-    assert.match(html, /\/js\/transparency\.js/);
-    // The clean route and the file both resolve, and the script asset serves as JS.
-    assert.equal((await get('/transparency.html')).status, 200);
-    const js = await get('/js/transparency.js');
-    assert.equal(js.status, 200);
-    assert.match(js.headers.get('content-type') || '', /javascript/);
+    // The old /transparency URL now redirects to the in-app view (#/transparency),
+    // so existing links and bookmarks keep working.
+    const redir = await get('/transparency', { redirect: 'manual' });
+    assert.equal(redir.status, 302);
+    assert.equal(redir.headers.get('location'), '/#/transparency');
     // The three endpoints the page depends on are public (no auth) and return JSON.
     for (const path of ['/api/transparency', '/api/pulse', '/api/stats']) {
       const r = await get(path);
