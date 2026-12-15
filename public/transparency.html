@@ -31,29 +31,19 @@
     .loading { color: var(--muted); }
     .err { color: var(--danger); font-weight: 600; }
     .foot-note { margin-top: 28px; color: var(--muted); font-size: 13px; }
-    .t-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 16px;
-      border-bottom: 2px solid var(--line); background: var(--paper); position: sticky; top: 0; z-index: 5; }
-    .t-head .brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--ink);
-      font: 400 20px/1 var(--display); letter-spacing: .01em; }
-    .t-head .brand-mark { height: 1.2em; width: auto; flex: none; }
-    .t-head nav { display: flex; flex-wrap: wrap; gap: 2px 4px; margin-left: auto; }
-    .t-head nav a { text-decoration: none; color: var(--ink); font-weight: 600; font-size: 14px; padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
-    .t-head nav a.go { background: var(--action); color: var(--action-ink); }
-    .t-foot-nav { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 6px 16px; }
-    .t-foot-nav a { color: var(--ink); font-weight: 600; font-size: 14px; text-decoration: none; }
-    .t-foot-nav a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
-  <header class="t-head">
+  <header class="top">
     <a class="brand" href="/" aria-label="Common Front home"><svg class="brand-mark" aria-hidden="true" viewBox="0 0 120 100"><path d="M10,86 L10,46.5 A6.5,6.5 0 0 1 23,46.5 L23,86 Z" fill="#1b2a6b"/><path d="M32,86 L32,32.5 A6.5,6.5 0 0 1 45,32.5 L45,86 Z" fill="#e0115f"/><path d="M54,86 L54,22.5 A6.5,6.5 0 0 1 67,22.5 L67,86 Z" fill="#ffd84d"/><path d="M76,86 L76,32.5 A6.5,6.5 0 0 1 89,32.5 L89,86 Z" fill="#e0115f"/><path d="M98,86 L98,46.5 A6.5,6.5 0 0 1 111,46.5 L111,86 Z" fill="#1b2a6b"/><rect x="4" y="84" width="113" height="11" rx="4" fill="#1b2a6b"/></svg><span>Common Front</span></a>
-    <nav aria-label="Main">
+    <nav class="nav" aria-label="Main">
       <a href="/#/">Home</a>
       <a href="/#/map">Map</a>
       <a href="/#/report" class="go">+ Report</a>
       <a href="/#/help">Help</a>
       <a href="/#/join">Join</a>
     </nav>
+    <span class="spacer"></span>
   </header>
   <main id="app" class="pad" tabindex="-1">
     <div class="page-head">
@@ -81,9 +71,10 @@
       Anyone can re-check the public record in their browser on the <a href="/verify.html">verify page</a>, or from source with <code>node scripts/verify-record.mjs</code>.
       Common Front is <a href="https://github.com/Common-Front/common-front" rel="noreferrer noopener">open source</a> (AGPL-3.0-or-later).
     </p>
-    <nav class="t-foot-nav" aria-label="More">
-      <a href="/#/">Home</a><a href="/#/map">Map</a><a href="/#/report">Report</a><a href="/#/help">Help</a><a href="/#/how">How it works</a><a href="/#/about">About</a><a href="/#/terms">Terms</a>
-    </nav>
   </main>
+  <footer class="foot">
+    <span class="foot-nav"><a href="/#/how">How it works</a><a href="/#/about">About</a><a href="/#/press">Press</a><a href="/#/terms">Terms</a><a href="/transparency">Transparency</a><a href="https://github.com/Common-Front/common-front" rel="noreferrer noopener">Source</a></span>
+    <span>In danger? Get to safety and alert your people. Common Front can't send help — it's not an emergency service.</span>
+  </footer>
 </body>
 </html>
