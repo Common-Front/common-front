@@ -147,3 +147,17 @@ one aimed inside a home, or that identifies a person or a vehicle.
 | GET | `/api/review/cameras` | reviewer | Pending + published + counts |
 | POST | `/api/review/cameras/:id/verify` | reviewer | Publish a pending camera |
 | POST | `/api/review/cameras/:id/reject` | reviewer | Reject / take down a camera |
+
+## Provenance & confidence (Phase 2)
+
+Each camera carries a `sources` map of independent attestations (`osm`, `community`, later
+`deflock`) and a derived `confidence` tier — `single`, `corroborated` (>= 2 independent sources), or
+`reviewer-verified`. `publicCameras` and `cameraCounts` expose it; `cameraConfidence()` in
+`server/cameras.js` derives it and falls back to the legacy single `source` field for un-migrated
+records. An OSM import that lands near a community point attaches an `osm` attestation to it rather
+than adding a duplicate, while two distinct OSM nodes within range stay separate.
+
+Backfill existing records once with `scripts/migrate-camera-provenance.mjs` (idempotent; not urgent,
+since the read path understands legacy records). The full multi-source roadmap — DeFlock as a second
+source, Pew/maxintel QA baselines, stale-camera retirement, and surfacing — is in
+[CAMERAS_PHASE2.md](CAMERAS_PHASE2.md).

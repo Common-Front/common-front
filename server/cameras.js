@@ -44,6 +44,44 @@ export function metresBetween(aLat, aLon, bLat, bLon) {
 const validCoord = (lat, lon) => Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
 const round6 = (n) => Math.round(n * 1e6) / 1e6; // ~0.1 m; avoids spurious precision
 
+// --- Provenance & confidence (Phase 2) ---------------------------------------------------------
+// Each camera carries a `sources` map of independent attestations ({ osm:{id,firstSeen,lastSeen},
+// community:{by,at}, ... }); `confidence` is derived from it. These helpers also understand legacy
+// records that predate `sources` by falling back to the old single `source` field, so the API keeps
+// working before the one-time provenance migration runs.
+function sourceKinds(cam) {
+  if (cam.sources && typeof cam.sources === 'object') { const k = Object.keys(cam.sources); if (k.length) return k; }
+  return cam.source ? [cam.source] : [];
+}
+/** 'reviewer-verified' (a human confirmed it) > 'corroborated' (>=2 independent sources) > 'single'. */
+export function cameraConfidence(cam) {
+  if (cam.verified) return 'reviewer-verified';
+  return sourceKinds(cam).length >= 2 ? 'corroborated' : 'single';
+}
+/** Add or refresh one source attestation on a camera, lifting a legacy record into the model first. */
+function attachSource(cam, kind, info, at) {
+  if (!cam.sources || typeof cam.sources !== 'object' || !Object.keys(cam.sources).length) {
+    cam.sources = {};
+    if (cam.source === 'community') cam.sources.community = { by: cam.addedBy || 'public', at: cam.createdAt };
+    else if (cam.source === 'osm') cam.sources.osm = { id: cam.osmId || null, firstSeen: cam.createdAt, lastSeen: cam.createdAt };
+  }
+  const ex = cam.sources[kind];
+  cam.sources[kind] = ex ? { ...ex, ...info, lastSeen: iso(at) } : { ...info, firstSeen: iso(at), lastSeen: iso(at) };
+  return cam;
+}
+/** One-time backfill: give every legacy camera a `sources` map derived from its old fields. */
+export function migrateCameraProvenance(store) {
+  let n = 0;
+  for (const c of Object.values(store.data.cameras)) {
+    if (c.sources && typeof c.sources === 'object' && Object.keys(c.sources).length) continue;
+    c.sources = {};
+    if (c.source === 'community') c.sources.community = { by: c.addedBy || 'public', at: c.createdAt };
+    else c.sources.osm = { id: c.osmId || null, firstSeen: c.createdAt, lastSeen: c.createdAt };
+    n++;
+  }
+  return n;
+}
+
 // A near-duplicate: a camera of the same type within CAMERA_DEDUPE_METERS that isn't rejected.
 function nearDuplicate(store, lat, lon, type, exceptId = null) {
   return Object.values(store.data.cameras).find((c) => c.id !== exceptId && c.type === type && c.status !== 'rejected'
@@ -64,6 +102,7 @@ export function suggestCamera(store, input, { sourceHmac = '' } = {}, at = now()
     id: randomId(), lat: round6(lat), lon: round6(lon), type,
     source: 'community', status: 'pending', verified: false,
     note, osmId: null, addedBy: 'public', srcKey: sourceHmac || null,
+    sources: { community: { by: 'public', at: iso(at) } },
     createdAt: iso(at), verifiedBy: null, verifiedAt: null, rejectedReason: null,
   };
   store.data.cameras[cam.id] = cam;
@@ -86,18 +125,28 @@ export function importOsmCameras(store, items, at = now()) {
     const type = CAMERA_TYPES.includes(it.type) ? it.type : 'cctv';
     if (!validCoord(lat, lon) || !inArea(lat, lon)) { skipped++; continue; }
     const osmId = it.osmId != null ? String(it.osmId) : null;
-    const existing = osmId && byOsm.get(osmId);
+    let existing = osmId && byOsm.get(osmId);
+    if (!existing) {
+      // Corroborate a nearby point of ANOTHER source (e.g. a community submission) by attaching an
+      // osm attestation to it — but keep two distinct OSM nodes within range apart (two real cameras
+      // on one pole have different osmIds), so this only merges when one side has no osm id.
+      const near = nearDuplicate(store, lat, lon, type);
+      if (near && (!osmId || !near.osmId)) existing = near;
+    }
     if (existing) {
       if (existing.status === 'rejected') { skipped++; continue; } // a reviewer rejected it; don't resurrect
       existing.lat = round6(lat); existing.lon = round6(lon); existing.type = type;
+      if (osmId && !existing.osmId) existing.osmId = osmId;
+      attachSource(existing, 'osm', { id: osmId || (existing.sources && existing.sources.osm && existing.sources.osm.id) || null }, at);
+      if (osmId) byOsm.set(osmId, existing);
       updated++; continue;
     }
-    if (!osmId && nearDuplicate(store, lat, lon, type)) { skipped++; continue; }
     const cam = {
       id: randomId(), lat: round6(lat), lon: round6(lon), type,
       source: 'osm', status: 'published', verified: false,
       note: it.note ? scrub(String(it.note).slice(0, 280)).text : '',
       osmId, addedBy: 'osm', srcKey: null,
+      sources: { osm: { id: osmId, firstSeen: iso(at), lastSeen: iso(at) } },
       createdAt: iso(at), verifiedBy: null, verifiedAt: null, rejectedReason: null,
     };
     store.data.cameras[cam.id] = cam;
@@ -151,7 +200,7 @@ export function parseImportElements(raw) {
 export function publicCameras(store, { bbox = null, limit = config.CAMERA_MAX_RESULTS } = {}) {
   let out = Object.values(store.data.cameras).filter((c) => c.status === 'published');
   if (bbox) { const [s, w, n, e] = bbox; out = out.filter((c) => c.lat >= s && c.lat <= n && c.lon >= w && c.lon <= e); }
-  return out.slice(0, limit).map((c) => ({ id: c.id, lat: c.lat, lon: c.lon, type: c.type, verified: c.verified, source: c.source, note: c.note || undefined }));
+  return out.slice(0, limit).map((c) => ({ id: c.id, lat: c.lat, lon: c.lon, type: c.type, verified: c.verified, confidence: cameraConfidence(c), source: c.source, note: c.note || undefined }));
 }
 
 export function pendingCameras(store) {
@@ -201,5 +250,7 @@ export function cameraCounts(store) {
     pending: all.filter((c) => c.status === 'pending').length,
     fromOsm: all.filter((c) => c.status === 'published' && c.source === 'osm').length,
     communityVerified: all.filter((c) => c.status === 'published' && c.source === 'community').length,
+    byConfidence: (() => { const pub = all.filter((c) => c.status === 'published'); const b = { single: 0, corroborated: 0, reviewerVerified: 0 };
+      for (const c of pub) { const t = cameraConfidence(c); if (t === 'reviewer-verified') b.reviewerVerified++; else if (t === 'corroborated') b.corroborated++; else b.single++; } return b; })(),
   };
 }

@@ -188,3 +188,53 @@ test('HTTP: public list, PoW-gated suggest, reviewer-gated verify, publish round
     assert.equal(faraway.length, 0, 'bbox query excludes points outside the box');
   } finally { server.close(); }
 });
+
+test('Phase 2a: new writes carry a sources map and confidence tier', () => {
+  const s = freshStore();
+  CAM.importOsmCameras(s, [{ lat: 39.29, lon: -76.61, type: 'alpr', osmId: 'n100' }]);
+  const cam = Object.values(s.data.cameras).find((c) => c.osmId === 'n100');
+  assert.ok(cam.sources && cam.sources.osm && cam.sources.osm.id === 'n100');
+  assert.equal(CAM.cameraConfidence(cam), 'single');
+  const cm = CAM.suggestCamera(s, { lat: 40.0, lon: -75.0, type: 'cctv' });
+  assert.ok(cm.sources && cm.sources.community);
+  assert.equal(CAM.cameraConfidence(cm), 'single');
+  CAM.verifyCamera(s, { username: 'rev' }, cm);
+  assert.equal(CAM.cameraConfidence(cm), 'reviewer-verified');
+});
+
+test('Phase 2a: an OSM import near a community point corroborates it instead of adding a duplicate', () => {
+  const s = freshStore();
+  const cm = CAM.suggestCamera(s, { lat: 39.2900, lon: -76.6100, type: 'alpr' });
+  assert.equal(CAM.cameraConfidence(cm), 'single');
+  const before = Object.keys(s.data.cameras).length;
+  const res = CAM.importOsmCameras(s, [{ lat: 39.29003, lon: -76.6100, type: 'alpr', osmId: 'n200' }]); // ~3 m
+  assert.equal(Object.keys(s.data.cameras).length, before, 'no new camera created');
+  assert.equal(res.updated, 1);
+  assert.ok(cm.sources.osm && cm.sources.community, 'both attestations present');
+  assert.equal(CAM.cameraConfidence(cm), 'corroborated');
+});
+
+test('Phase 2a: two distinct OSM nodes within range stay separate', () => {
+  const s = freshStore();
+  CAM.importOsmCameras(s, [{ lat: 39.29, lon: -76.61, type: 'alpr', osmId: 'n1' }]);
+  const res = CAM.importOsmCameras(s, [{ lat: 39.29003, lon: -76.61, type: 'alpr', osmId: 'n2' }]); // ~3 m, different node
+  assert.equal(res.added, 1, 'distinct osmId -> new camera, not merged');
+  assert.equal(Object.keys(s.data.cameras).length, 2);
+});
+
+test('Phase 2a: migrateCameraProvenance backfills legacy records and helpers read legacy too', () => {
+  const s = freshStore();
+  s.data.cameras.leg = { id: 'leg', lat: 39.29, lon: -76.61, type: 'alpr', source: 'osm', status: 'published', verified: false, osmId: 'n9', createdAt: new Date().toISOString() };
+  assert.equal(CAM.cameraConfidence(s.data.cameras.leg), 'single'); // legacy fallback before migration
+  assert.equal(CAM.migrateCameraProvenance(s), 1);
+  assert.equal(s.data.cameras.leg.sources.osm.id, 'n9');
+  assert.equal(CAM.migrateCameraProvenance(s), 0); // idempotent
+});
+
+test('Phase 2a: publicCameras exposes a confidence tier', () => {
+  const s = freshStore();
+  CAM.importOsmCameras(s, [{ lat: 39.29, lon: -76.61, type: 'alpr', osmId: 'n5' }]);
+  const pub = CAM.publicCameras(s);
+  assert.equal(pub.length, 1);
+  assert.equal(pub[0].confidence, 'single');
+});
