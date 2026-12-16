@@ -98,6 +98,16 @@ download). `SERVICE` (default `common-front`) names the systemd unit. Publishing
 insert-only, so a re-run adds only what's missing and never disturbs community submissions or
 reviewer decisions.
 
+**Per-state seed manifest.** Each run records, per state, whether its extract downloaded and filtered
+cleanly and how many points came in — `{ at, status, scanned, added, updated, skipped }` keyed by
+state, in the store's `seedManifest` meta. `status` is `ok`, `download-failed`, `filter-failed`, or
+`import-failed`; a state that is simply absent from the manifest was never seeded. The seed
+accumulates this to a temp file during the run and writes it to the live store once at publish time
+(`scripts/write-seed-manifest.mjs`), so it costs no extra per-state saves. This is what catches a
+silent gap — e.g. a state whose Geofabrik download failed mid-run so it quietly stayed empty — and it
+is the signal stale-camera **retirement** gates on: retirement only ever runs in a state whose latest
+seed is `ok`, so a missed or partial seed can never mass-retire a state's cameras.
+
 **Legacy direct seed.** Without `LIVE_DATA_DIR` the script seeds straight into `DATA_DIR` and you
 restart yourself. It refuses to run unless one of the two is set, so it can't silently seed nowhere:
 

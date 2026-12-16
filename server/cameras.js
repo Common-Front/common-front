@@ -254,3 +254,22 @@ export function cameraCounts(store) {
       for (const c of pub) { const t = cameraConfidence(c); if (t === 'reviewer-verified') b.reviewerVerified++; else if (t === 'corroborated') b.corroborated++; else b.single++; } return b; })(),
   };
 }
+
+// Merge a seed-run manifest (NDJSON, one {state,status,at,...} record per line) into
+// store.data.seedManifest, keyed by state with the latest record winning. Malformed lines are
+// skipped. Returns the number of records applied. The retirement gate reads this map to confirm a
+// state's most recent seed succeeded before retiring any of its cameras.
+export function applySeedManifest(store, ndjsonText) {
+  store.data.seedManifest = store.data.seedManifest || {};
+  let n = 0;
+  for (const line of String(ndjsonText).split('\n')) {
+    const t = line.trim();
+    if (!t) continue;
+    let rec;
+    try { rec = JSON.parse(t); } catch { continue; }
+    if (!rec || typeof rec.state !== 'string' || !rec.state) continue;
+    store.data.seedManifest[rec.state] = rec;
+    n++;
+  }
+  return n;
+}
