@@ -37,9 +37,11 @@ fi
 
 DEFAULT_STATES="minnesota district-of-columbia illinois north-carolina louisiana oregon maryland virginia new-york new-jersey california texas georgia florida arizona massachusetts pennsylvania washington colorado tennessee nevada michigan connecticut indiana ohio new-mexico south-carolina wisconsin missouri arkansas alabama kentucky oklahoma kansas utah nebraska iowa mississippi idaho rhode-island new-hampshire maine delaware west-virginia hawaii montana south-dakota north-dakota vermont wyoming alaska"
 STATES="${*:-$DEFAULT_STATES}"
+SEED_MANIFEST_OUT="$TMP/seed-manifest.ndjson"; : > "$SEED_MANIFEST_OUT"; export SEED_MANIFEST_OUT
 echo "=== seed start $(date -u) -> DATA_DIR=$DATA_DIR ===" | tee -a "$LOG"
 for S in $STATES; do
   echo "----- $S $(date -u) -----" | tee -a "$LOG"
+  export SEED_STATE="$S"
   P="$TMP/$S.osm.pbf"
   if curl -fsSL -o "$P" "https://download.geofabrik.de/north-america/us/$S-latest.osm.pbf"; then
     echo "downloaded $S ($(du -h "$P" | cut -f1))" | tee -a "$LOG"
@@ -48,8 +50,9 @@ for S in $STATES; do
     if osmium tags-filter "$P" n/man_made=surveillance n/highway=speed_camera -o "$TMP/$S-c.osm.pbf" --overwrite >>"$LOG" 2>&1 \
        && osmium export "$TMP/$S-c.osm.pbf" --add-unique-id=type_id -o "$TMP/$S.geojson" --overwrite >>"$LOG" 2>&1; then
       node "$REPO/server/cli.js" cameras:import "$TMP/$S.geojson" 2>&1 | tee -a "$LOG"
-    else echo "osmium failed for $S" | tee -a "$LOG"; fi
-  else echo "download failed for $S" | tee -a "$LOG"; fi
+      [ "${PIPESTATUS[0]}" -eq 0 ] || printf '{"state":"%s","status":"import-failed","at":"%s"}\n' "$S" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$SEED_MANIFEST_OUT"
+    else echo "osmium failed for $S" | tee -a "$LOG"; printf '{"state":"%s","status":"filter-failed","at":"%s"}\n' "$S" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$SEED_MANIFEST_OUT"; fi
+  else echo "download failed for $S" | tee -a "$LOG"; printf '{"state":"%s","status":"download-failed","at":"%s"}\n' "$S" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$SEED_MANIFEST_OUT"; fi
   rm -f "$TMP/$S.osm.pbf" "$TMP/$S-c.osm.pbf" "$TMP/$S.geojson"
 done
 echo "=== seed done $(date -u) ===" | tee -a "$LOG"
@@ -64,10 +67,12 @@ if [ -n "$LIVE_DATA_DIR" ]; then
     systemctl stop "$SERVICE" && STOPPED=1 && echo "stopped $SERVICE for a clean copy" | tee -a "$LOG"
   fi
   SRC="$STAGE_DIR/common-front.sqlite" DATA_DIR="$LIVE_DATA_DIR" node "$REPO/scripts/migrate-cameras.mjs" 2>&1 | tee -a "$LOG"
+  DATA_DIR="$LIVE_DATA_DIR" node "$REPO/scripts/write-seed-manifest.mjs" "$SEED_MANIFEST_OUT" 2>&1 | tee -a "$LOG"
   [ -n "$OWNER" ] && chown "$OWNER" "$LIVE_DB" "$LIVE_DB"-wal "$LIVE_DB"-shm 2>/dev/null || true
   [ -n "$STOPPED" ] && systemctl start "$SERVICE" && echo "started $SERVICE" | tee -a "$LOG"
   echo "=== live store updated. ===" | tee -a "$LOG"
 else
+  node "$REPO/scripts/write-seed-manifest.mjs" "$SEED_MANIFEST_OUT" 2>&1 | tee -a "$LOG"
   echo "Restart the service to serve new points:  systemctl restart $SERVICE" | tee -a "$LOG"
 fi
 rm -rf "$TMP" 2>/dev/null || true

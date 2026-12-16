@@ -33,6 +33,7 @@ const EMPTY = () => ({
   mirror: {},      // federation: read-only mirror of peers' records, keyed `${nodeId}:${seq}`
   mirrorMeta: {},  // nodeId -> { url, recordKey, seq, head, checkpoint, pinned, problems, lastPulledAt }
   coverageLog: [],  // reviewer-coverage uptime: [{ at, on }] staffed-boolean transitions only (no identities)
+  seedManifest: {}, // state -> { at, status, scanned, added, updated, skipped }: last seed outcome per state (gates retirement)
 });
 
 export class Store {
@@ -169,7 +170,7 @@ export class SqliteStore extends Store {
       // Mirror retention: the sweep drops old audit entries from memory; drop them on disk too.
       const oldest = this.data.audit[0]?.at;
       if (oldest) this.db.prepare('DELETE FROM audit WHERE at < ?').run(oldest); else this.db.exec('DELETE FROM audit');
-      for (const k of ['counters', 'subjects', 'denylist', 'recordMeta', 'honeypotMeta', 'mirrorMeta', 'coverageLog']) {
+      for (const k of ['counters', 'subjects', 'denylist', 'recordMeta', 'honeypotMeta', 'mirrorMeta', 'coverageLog', 'seedManifest']) {
         const v = JSON.stringify(this.data[k]);
         if (this.lastMeta[k] !== v) {
           this.db.prepare('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(k, v);

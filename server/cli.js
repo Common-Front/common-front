@@ -178,6 +178,10 @@ switch (cmd) {
     const res = CAM.importOsmCameras(store, items, Date.now());
     store.save();
     console.log(`Scanned ${items.length} point(s): added ${res.added}, updated ${res.updated}, skipped ${res.skipped} (out of area, duplicate, or reviewer-rejected).`);
+    if (process.env.SEED_MANIFEST_OUT && process.env.SEED_STATE) {
+      const rec = { state: process.env.SEED_STATE, at: new Date().toISOString(), status: 'ok', scanned: items.length, added: res.added, updated: res.updated, skipped: res.skipped };
+      fs.appendFileSync(process.env.SEED_MANIFEST_OUT, JSON.stringify(rec) + '\n');
+    }
     break;
   }
   case 'load-subjects': {
