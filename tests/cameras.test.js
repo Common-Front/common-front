@@ -238,3 +238,17 @@ test('Phase 2a: publicCameras exposes a confidence tier', () => {
   assert.equal(pub.length, 1);
   assert.equal(pub[0].confidence, 'single');
 });
+
+test('Phase 2d: /api/transparency exposes the camera confidence breakdown', async () => {
+  const store = freshStore();
+  CAM.importOsmCameras(store, [{ lat: 39.29, lon: -76.61, type: 'alpr', osmId: 'n1' }]);
+  const server = createServer(store);
+  await new Promise((r) => server.listen(0, r));
+  try {
+    const r = await fetch(`http://127.0.0.1:${server.address().port}/api/transparency`, { headers: { 'X-Common-Front': '1' } });
+    const t = await r.json();
+    assert.equal(t.cameras, 1);
+    assert.ok(t.cameraConfidence && typeof t.cameraConfidence.single === 'number' && typeof t.cameraConfidence.corroborated === 'number' && typeof t.cameraConfidence.reviewerVerified === 'number');
+    assert.equal(t.cameraConfidence.single, 1);
+  } finally { server.close(); }
+});
