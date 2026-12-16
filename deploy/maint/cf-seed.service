@@ -1,0 +1,16 @@
+# Install to /etc/systemd/system/ then: systemctl daemon-reload
+[Unit]
+Description=Common Front monthly nationwide camera re-seed (OSM extracts)
+After=network-online.target common-front.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Runs as root: the seed stops/starts common-front, writes the live store, and
+# downloads large extracts. It can run for a few hours, so no start timeout.
+User=root
+Group=root
+WorkingDirectory=/opt/common-front
+EnvironmentFile=/etc/common-front/env
+TimeoutStartSec=0
+ExecStart=/usr/local/sbin/cf-seed.sh
