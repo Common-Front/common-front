@@ -16,6 +16,7 @@ import { stripImageMetadata } from './imgstrip.js';
 import * as V from './volunteers.js';
 import * as RS from './resources.js';
 import * as CAM from './cameras.js';
+import * as HP from './honeypot.js';
 import * as COV from './coverage.js';
 import { issueChallenge, verifyPow, sourceKey, hashToken, verifyPassword, hashPassword, decryptEvidence, decryptSmall, verifyTotp, randomId } from './crypto.js';
 
@@ -790,6 +791,8 @@ export function createServer(store = openStore()) {
     RS.removeFromDenylist(store, me, { number: b.number, host: b.host }); store.save(); return { ok: true };
   });
 
+  on('GET', '/api/review/honeypot', (req) => { admin(req); return HP.honeypotLog(store); });
+
   // ------------------------------------------------------------------ static files
   function serveStatic(req, res) {
     let urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -842,6 +845,8 @@ export function createServer(store = openStore()) {
 
   return http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
+    // Honeypot tripwire: catch recon on bait paths and any use of a planted canary token first.
+    if (await HP.handle(store, req, res, url)) return;
     if (url.pathname.startsWith('/api/')) {
       // Federation: allow cross-origin API calls ONLY from other nodes listed in our registry,
       // so a client served by a peer node can report to / read from this one. Never a wildcard.
@@ -900,7 +905,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const runBackup = () => { try { const b = store.backup(); console.log(`[common-front] backup written; ${b.pruned} expired backup(s) removed`); } catch (e) { console.error('[common-front] backup failed:', e.message); } };
     setInterval(runBackup, config.BACKUP_INTERVAL_HOURS * 3600e3).unref();
   }
-  const runSweep = () => { try { D.sweep(store); A.sweepAlerts(store); V.sweepVolunteers(store); RS.sweepResources(store); CAM.sweepCameras(store); COV.pruneCoverage(store, Date.now()); store.save(); } catch (e) { console.error('[common-front] sweep failed:', e.message); } };
+  const runSweep = () => { try { D.sweep(store); A.sweepAlerts(store); V.sweepVolunteers(store); RS.sweepResources(store); CAM.sweepCameras(store); HP.sweepHoneypot(store); COV.pruneCoverage(store, Date.now()); store.save(); } catch (e) { console.error('[common-front] sweep failed:', e.message); } };
   runSweep();
   setInterval(runSweep, config.SWEEP_INTERVAL_MINUTES * 60e3).unref();
   M.startMirror(store);

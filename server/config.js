@@ -134,6 +134,12 @@ export const config = {
   CAMERA_AREA: (process.env.CAMERA_AREA || '17.5,-170.0,72.0,-64.5').split(',').map(Number),
   CAMERA_AREA_NAME: process.env.CAMERA_AREA_NAME || 'the United States',
   CAMERA_MAX_RESULTS: num('CAMERA_MAX_RESULTS', 4000), // cap on points returned per /api/cameras request
+
+  // White-hat honeypot + canary tripwire (server/honeypot.js). Defence only: detect, log, alert.
+  HONEYPOT_ENABLED: (process.env.HONEYPOT_ENABLED ?? '1') !== '0',
+  RETAIN_HONEYPOT_DAYS: num('RETAIN_HONEYPOT_DAYS', 30),
+  HONEYPOT_MAX_HITS: num('HONEYPOT_MAX_HITS', 2000),
+  HONEYPOT_ALERT_DEDUPE_MINUTES: num('HONEYPOT_ALERT_DEDUPE_MINUTES', 60),
   BACKUP_RETENTION_DAYS: num('BACKUP_RETENTION_DAYS', 7),
   BACKUP_INTERVAL_HOURS: num('BACKUP_INTERVAL_HOURS', 24),
 

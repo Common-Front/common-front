@@ -75,7 +75,7 @@ async function route() {
   try {
     Q = await api('/api/review/queue');
     setPresence(Q.onDutyCount);
-    ({ dashboard: viewDashboard, alerts: viewAlerts, queue: id ? () => viewReport(id) : viewQueue, summaries: viewSummaries, resources: viewResources, cameras: viewCameras, appeals: viewAppeals, admin: viewAdmin, status: viewStatus }[tab] || viewQueue)();
+    ({ dashboard: viewDashboard, alerts: viewAlerts, queue: id ? () => viewReport(id) : viewQueue, summaries: viewSummaries, resources: viewResources, cameras: viewCameras, appeals: viewAppeals, admin: viewAdmin, security: viewSecurity, status: viewStatus }[tab] || viewQueue)();
   } catch (e) { if (/Sign in|expired|\(401\)/.test(e.message)) location.reload(); else app.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
 }
 
@@ -144,6 +144,35 @@ function viewDashboard() {
 // Project / security status (dashboard C). Admin-only: it names known, still-open security
 // gaps, so it must never be public. Reads /api/review/status (admin-gated) = the live running
 // build plus the committed audit-status manifest.
+// ------------------------------------------------------------------------------- security (honeypot)
+// Admin-only. The white-hat honeypot log: scanner probes, decoy engagement, and — the real signal —
+// any use of a planted canary token. High and critical hits also buzz on-duty reviewers.
+async function viewSecurity() {
+  if (Q.me.role !== 'admin') { app.innerHTML = '<h1>Security</h1><p class="muted">Admins only.</p>'; return; }
+  let d;
+  try { d = await api('/api/review/honeypot'); }
+  catch (e) { app.innerHTML = `<h1>Security</h1><p class="error">${esc(e.message)}</p>`; return; }
+  const sev = (s) => s === 'critical' ? '<strong class="error">critical</strong>' : s === 'high' ? '<strong>high</strong>' : '<span class="muted">low</span>';
+  const when = (t) => esc(String(t).replace('T', ' ').slice(0, 19));
+  const row = (h) => `<tr>
+    <td class="small muted">${when(h.at)}</td>
+    <td class="small">${sev(h.severity)}${h.canary ? ' <span class="muted">· canary</span>' : ''}</td>
+    <td class="small">${esc(h.method)} ${esc(h.path)}</td>
+    <td class="small muted">${esc(h.ip || '')}</td>
+    <td class="small muted" style="max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(h.ua || '')}</td></tr>`;
+  app.innerHTML = `<h1>Security</h1>
+    <p class="muted">A white-hat honeypot. No legitimate client ever touches these bait paths, so every hit is a scan or an intrusion attempt — logged here, never acted on, nothing attacked back. A <strong>critical</strong> hit means a planted canary token was used: someone is using credentials they could only have taken from a decoy. High and critical hits buzz on-duty reviewers.</p>
+    <div class="card"><table class="facts" style="width:100%"><tbody>
+      <tr><th style="text-align:left">Hits logged</th><td style="text-align:right">${d.counts.total}</td></tr>
+      <tr><th style="text-align:left">High severity</th><td style="text-align:right">${d.counts.high}</td></tr>
+      <tr><th style="text-align:left">Critical (canary used)</th><td style="text-align:right">${d.counts.critical}</td></tr>
+      <tr><th style="text-align:left">Last alert sent</th><td style="text-align:right">${d.lastAlertAt ? when(d.lastAlertAt) : '—'}</td></tr>
+    </tbody></table></div>
+    ${d.counts.critical ? '<p class="error"><strong>A planted canary token has been used.</strong> Treat the live store and reviewer accounts as potentially compromised: rotate secrets and review access.</p>' : ''}
+    <h2>Recent hits</h2>
+    ${d.hits.length ? `<div class="card"><table class="facts small" style="width:100%"><thead><tr><th style="text-align:left">When (UTC)</th><th style="text-align:left">Severity</th><th style="text-align:left">Request</th><th style="text-align:left">IP</th><th style="text-align:left">User-agent</th></tr></thead><tbody>${d.hits.map(row).join('')}</tbody></table></div>` : '<p class="muted">Nothing caught yet.</p>'}`;
+}
+
 async function viewStatus() {
   if (Q.me.role !== 'admin') { app.innerHTML = '<h1>Status</h1><p class="muted">Admins only.</p>'; return; }
   let d;
