@@ -165,10 +165,10 @@ const ROUTES = {
   '': viewHome, alerts: quickAlerts, help: viewHelp, safety: viewSafety, map: viewMap, live: () => viewMap('now'), record: () => viewMap('record'), summary: viewSummary,
   report: viewReport, status: viewStatus, join: viewJoin, volunteer: () => viewJoin('volunteer'), support: () => viewJoin('donate'),
   about: viewAbout, terms: viewTerms, press: viewPress, install: viewInstall, how: viewHow, details: viewDetails, kyr: viewKyr, suggest: viewSuggest, print: viewPrint,
-  'report-camera': viewReportCamera, transparency: viewTransparency,
+  'report-camera': viewReportCamera, transparency: viewTransparency, verify: viewVerify,
 };
 // Which of the four main places each screen belongs to.
-const SECTION = { help: 'help', kyr: 'help', how: 'help', suggest: 'help', print: 'help', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', press: '-', install: 'join', 'report-camera': 'map', transparency: '-' };
+const SECTION = { help: 'help', kyr: 'help', how: 'help', suggest: 'help', print: 'help', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', press: '-', install: 'join', 'report-camera': 'map', transparency: '-', verify: '-' };
 // Navigate without pushing a new history entry, so the app stays a single entry
 // and Quick Exit (which replaces it with a decoy) can't be walked back into.
 function go(hash) { if (hash && hash !== location.hash) history.replaceState(null, '', hash); route(); }
@@ -1389,7 +1389,7 @@ function viewDetails() {
       <li><strong>Connection addresses are never stored.</strong> Your IP becomes a daily-rotating salted hash, kept in memory for rate limits, then gone.</li>
       <li><strong>Evidence is encrypted per file (AES-256-GCM)</strong> under its own key; scheduled deletion destroys the key — crypto-shredding — so the file is unrecoverable.</li>
       <li><strong>Nothing phones home.</strong> Map tiles are self-hosted and push is payload-less (VAPID) — no Google, Mapbox or push service learns who is looking where, or what an alert said.</li>
-      <li><strong>Open and verifiable.</strong> Zero npm dependencies under AGPL-3.0, so the code is auditable in one sitting; every publish, correction and retraction goes to an append-only, Ed25519-signed record anyone can re-check with a <a href="${esc(META.sourceUrl)}/blob/main/scripts/verify-record.mjs" rel="noreferrer noopener">standalone verifier</a> (or <a href="/verify.html">in your browser</a>).</li>
+      <li><strong>Open and verifiable.</strong> Zero npm dependencies under AGPL-3.0, so the code is auditable in one sitting; every publish, correction and retraction goes to an append-only, Ed25519-signed record anyone can re-check with a <a href="${esc(META.sourceUrl)}/blob/main/scripts/verify-record.mjs" rel="noreferrer noopener">standalone verifier</a> (or <a href="#/verify">in your browser</a>).</li>
     </ul>`;
   app.innerHTML = `<p><a href="#/how">${t('how.link')}</a></p>
     <h1>${t('details.h1')}</h1>
@@ -2006,7 +2006,7 @@ async function renderTransparency() {
       <div class="card"><table class="kv"><tbody>${counters}</tbody></table></div>
       <h2 class="sec-h">Published incidents · recent</h2>
       <div class="card quiet">${incidents}</div>
-      <p class="foot-note">Live data from <code>/api/transparency</code>, <code>/api/pulse</code> and <code>/api/stats</code>. Anyone can re-check the public record in their browser on the <a href="/verify.html">verify page</a>, or from source with <code>node scripts/verify-record.mjs</code>. Common Front is <a href="${esc(META.sourceUrl)}" target="_blank" rel="noreferrer noopener">open source</a> (AGPL-3.0-or-later).</p>`;
+      <p class="foot-note">Live data from <code>/api/transparency</code>, <code>/api/pulse</code> and <code>/api/stats</code>. Anyone can re-check the public record in their browser on the <a href="#/verify">verify page</a>, or from source with <code>node scripts/verify-record.mjs</code>. Common Front is <a href="${esc(META.sourceUrl)}" target="_blank" rel="noreferrer noopener">open source</a> (AGPL-3.0-or-later).</p>`;
     const asof = document.getElementById('xp-asof');
     if (asof) asof.textContent = 'Live · fetched ' + new Date().toLocaleString(lang());
   } catch (e) {
@@ -2015,6 +2015,116 @@ async function renderTransparency() {
     const body = document.getElementById('xp-body'); if (body) body.innerHTML = '';
     const asof = document.getElementById('xp-asof'); if (asof) asof.textContent = '';
   }
+}
+
+
+function viewVerify() {
+  renderVerify();
+}
+// Verify the public record, now an in-app view so it shares the app's header, footer and controls.
+// A Web Crypto port of scripts/verify-record.mjs: it re-walks the Ed25519-signed hash chain and
+// checks every live summary against it, entirely in the browser. Nothing is sent anywhere. For an
+// INDEPENDENT proof, paste the key published in the repo (out-of-band), not the server's served key.
+async function renderVerify() {
+  app.innerHTML = `<div class="vrf" lang="en" dir="ltr">
+    <div class="page-mark">${brandMark()}</div>
+    <h1>Verify the public record</h1>
+    <p class="lede">This checks — entirely in your browser — that Common Front's public record is an unbroken, Ed25519-signed hash chain and that every live summary matches it. Nothing is sent anywhere.</p>
+    <p class="muted small">For an <strong>independent</strong> proof, paste the public key published in the <a href="${esc(META.sourceUrl)}/blob/main/docs/VERIFIABLE_RECORD.md" target="_blank" rel="noreferrer noopener">repository</a> (out-of-band) instead of trusting the key this server serves.</p>
+    <p><label for="vrf-pin">Pinned public key (optional, base64)</label><br>
+      <input type="text" id="vrf-pin" class="pin" placeholder="leave blank to use the served key" autocomplete="off" spellcheck="false"></p>
+    <p><button class="btn" id="vrf-run">Re-run the check</button></p>
+    <div id="vrf-out" aria-live="polite"></div>
+    <p class="muted small">Prefer the command line? Run <code>node scripts/verify-record.mjs https://commonfront.app &lt;pinned-key&gt;</code> from the source.</p>
+  </div>${lang() === 'en' ? '' : translationNote()}`;
+
+  const GENESIS = '0'.repeat(64);
+  const enc = new TextEncoder();
+  const out = document.getElementById('vrf-out');
+  const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const sha256hex = async (str) => hex(await crypto.subtle.digest('SHA-256', enc.encode(str)));
+  const canonical = (v) => {
+    if (v === null || typeof v !== 'object') return JSON.stringify(v);
+    if (Array.isArray(v)) return '[' + v.map(canonical).join(',') + ']';
+    return '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + canonical(v[k])).join(',') + '}';
+  };
+  const recordContent = (s) => ({
+    id: s.id, cell: s.cell, areaLabel: s.areaLabel, jurisdiction: s.jurisdiction,
+    date: s.date, partOfDay: s.partOfDay, subject: { kind: s.subject.kind, label: s.subject.label },
+    category: s.category, size: s.size, equipment: s.equipment, direction: s.direction,
+    summaryText: s.summaryText, verifiedFields: s.verifiedFields, corroboration: s.corroboration,
+    images: typeof s.images === 'number' ? s.images : (s.images?.length || 0),
+    status: s.status, corrections: s.corrections, publishedAt: s.publishAfter ?? s.publishedAt ?? null,
+  });
+  const contentHash = (s) => sha256hex(canonical(recordContent(s)));
+  const entryHash = (e) => sha256hex(canonical(e));
+  const b64bytes = (b64) => { const s = atob(b64.trim()); const a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; };
+  const verifyChain = async (entries) => {
+    const sorted = [...entries].sort((a, b) => a.seq - b.seq);
+    let prev = GENESIS;
+    for (let i = 0; i < sorted.length; i++) {
+      const e = sorted[i];
+      if (e.seq !== i + 1) return { ok: false, at: e.seq, reason: 'non-contiguous seq' };
+      if (e.prevHash !== prev) return { ok: false, at: e.seq, reason: 'prevHash mismatch (tampered or reordered)' };
+      prev = await entryHash(e);
+    }
+    return { ok: true, head: prev, seq: sorted.length };
+  };
+  const verifyLive = async (entries, summaries) => {
+    const problems = [];
+    const by = new Map();
+    for (const e of [...entries].sort((a, b) => a.seq - b.seq)) { if (!by.has(e.summaryId)) by.set(e.summaryId, []); by.get(e.summaryId).push(e); }
+    const live = new Map(summaries.map((s) => [s.id, s]));
+    for (const s of summaries) {
+      const evs = by.get(s.id) || []; const last = evs[evs.length - 1];
+      if (!last) { problems.push(s.id + ': live but not in the log'); continue; }
+      if (s.status === 'withdrawn') { if (last.event !== 'retracted') problems.push(s.id + ': withdrawn but no retracted entry'); continue; }
+      if (last.event === 'retracted') { problems.push(s.id + ': served as published but the log says retracted'); continue; }
+      if ((await contentHash(s)) !== last.contentHash) problems.push(s.id + ': live content does not match the logged hash');
+    }
+    for (const [id, evs] of by) if (evs[evs.length - 1].event === 'retracted') { const s = live.get(id); if (s && s.status !== 'withdrawn') problems.push(id + ': retracted in the log but still served'); }
+    return { ok: problems.length === 0, problems };
+  };
+  const getJson = async (p) => { const r = await fetch(p, { cache: 'no-store' }); if (!r.ok) throw new Error(p + ' -> ' + r.status); return r.json(); };
+  const add = (cls, text) => { const p = document.createElement('p'); p.className = cls; p.textContent = text; out.appendChild(p); };
+
+  const run = async () => {
+    out.innerHTML = '';
+    if (!(window.crypto && crypto.subtle && crypto.subtle.importKey)) return add('bad', 'This browser has no Web Crypto. Use the command-line verifier instead.');
+    const pinned = document.getElementById('vrf-pin').value.trim();
+    add('muted', 'Fetching the record…');
+    let log, head, keyInfo, summaries;
+    try { [log, head, keyInfo, summaries] = await Promise.all([getJson('/api/record/log'), getJson('/api/record/head'), getJson('/api/record/key').catch(() => null), getJson('/api/summaries')]); }
+    catch (e) { out.innerHTML = ''; return add('bad', 'Could not fetch the record: ' + e.message); }
+    out.innerHTML = '';
+    if (!head || head.seq === 0) return add('ok', 'The record is empty — no public-record events have been published yet.');
+
+    const chain = await verifyChain(log);
+    if (!chain.ok) return add('bad', 'FAIL — chain broken at seq ' + chain.at + ' (' + chain.reason + ').');
+    if (chain.head !== head.head || chain.seq !== head.seq) return add('bad', 'FAIL — the recomputed head does not match the published head.');
+    add('ok', '✓ ' + chain.seq + ' entries form one unbroken hash chain.');
+
+    const pub = pinned || (keyInfo && keyInfo.current);
+    if (!pub) return add('bad', 'FAIL — no public key available to check the signature.');
+    let key;
+    try { key = await crypto.subtle.importKey('spki', b64bytes(pub), { name: 'Ed25519' }, false, ['verify']); }
+    catch (e) { return add('bad', 'This browser cannot verify Ed25519 keys (' + e.message + '). Try the latest Chrome, Safari or Firefox, or the command-line verifier.'); }
+    const cp = head.checkpoint || {};
+    const sigOk = cp.sig && cp.head && cp.at && await crypto.subtle.verify('Ed25519', key, b64bytes(cp.sig), enc.encode(canonical({ head: cp.head, at: cp.at }))).catch(() => false);
+    if (!sigOk) return add('bad', 'FAIL — the signed checkpoint does not verify against the ' + (pinned ? 'pinned' : 'served') + ' key.');
+    if (cp.head !== chain.head) return add('bad', 'FAIL — the signed checkpoint head does not match the chain.');
+    add('ok', '✓ The checkpoint is validly signed' + (pinned ? ' by your pinned key.' : ' by the served key.'));
+    if (!pinned) add('warn', 'Note: this used the key the server served. For an independent proof, paste the key published in the repo above and re-run.');
+
+    const liveCheck = await verifyLive(log, summaries);
+    if (!liveCheck.ok) { add('bad', 'FAIL — live content does not reconcile with the log:'); liveCheck.problems.forEach((p) => add('bad', '• ' + p)); return; }
+    add('ok', '✓ All ' + summaries.length + ' live summaries reconcile with the log.');
+    add('pass', 'PASS — the public record is intact, signed, and matches what the app is serving.');
+    add('muted', 'Head ' + chain.head.slice(0, 24) + '… · checkpoint signed ' + cp.at);
+    if (keyInfo && keyInfo.current) add('muted', 'Served key fingerprint: ' + (await sha256hex(keyInfo.current)).slice(0, 32) + '…');
+  };
+  document.getElementById('vrf-run').onclick = run;
+  run();
 }
 
 

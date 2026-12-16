@@ -242,7 +242,7 @@ test('a lost authenticator can be recovered with a recovery code at login', asyn
   }
 });
 
-test('the /transparency URL redirects to the in-app view, and its data endpoints are public', async () => {
+test('the /transparency and /verify URLs redirect to their in-app views, and the data endpoints are public', async () => {
   const { createServer } = await import('../server/index.js');
   const store = new SqliteStore(fs.mkdtempSync(path.join(os.tmpdir(), 'cf-tp-')));
   const server = createServer(store);
@@ -255,6 +255,9 @@ test('the /transparency URL redirects to the in-app view, and its data endpoints
     const redir = await get('/transparency', { redirect: 'manual' });
     assert.equal(redir.status, 302);
     assert.equal(redir.headers.get('location'), '/#/transparency');
+    const vredir = await get('/verify.html', { redirect: 'manual' });
+    assert.equal(vredir.status, 302);
+    assert.equal(vredir.headers.get('location'), '/#/verify');
     // The three endpoints the page depends on are public (no auth) and return JSON.
     for (const path of ['/api/transparency', '/api/pulse', '/api/stats']) {
       const r = await get(path);
