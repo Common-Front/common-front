@@ -82,34 +82,36 @@ serve the new points: `systemctl restart common-front`.
 **Reliable nationwide seed (recommended).** Overpass is rate-limited and bans heavy queries — the
 public `overpass-api.de` instance can ban a whole IP permanently, and mirrors are often down or
 cover only one region — so seed from OpenStreetMap's own per-state extracts instead, which can't be
-banned. `osmium` is installed by `deploy/setup.sh`. The helper downloads each state, filters to
-surveillance + speed cameras, and imports, priority metros first:
+banned. `osmium` is installed by `deploy/setup.sh`. Set `LIVE_DATA_DIR` and the helper seeds into a
+throwaway *staging* store (no contention with the running server), then backs up the live store,
+stops the service, publishes the new points, restores ownership, and starts the service again — so
+there is no separate migration step to forget:
 
 ```bash
-set -a; . /etc/common-front/env; set +a
-bash scripts/seed-cameras.sh                      # all 50 states + DC, priority order
-bash scripts/seed-cameras.sh maryland virginia    # or just some
-systemctl restart common-front                    # load the new points
+sudo LIVE_DATA_DIR=/var/lib/common-front bash scripts/seed-cameras.sh                    # all 50 states + DC, priority order
+sudo LIVE_DATA_DIR=/var/lib/common-front bash scripts/seed-cameras.sh maryland virginia  # or just some
 ```
 
 Run it under `nohup` for an unattended nationwide seed (it takes hours — Geofabrik throttles the
-download). The script refuses to run unless `DATA_DIR` is set, so it can't silently seed the wrong
-store.
+download). `SERVICE` (default `common-front`) names the systemd unit. Publishing is **idempotent** —
+`scripts/migrate-cameras.mjs` dedupes by OSM id (and by coordinate for points without one) and is
+insert-only, so a re-run adds only what's missing and never disturbs community submissions or
+reviewer decisions.
 
-**Zero-downtime variant.** To avoid any contention with the live store, seed into a *staging*
-`DATA_DIR`, then copy just the cameras into the live store and restart:
+**Legacy direct seed.** Without `LIVE_DATA_DIR` the script seeds straight into `DATA_DIR` and you
+restart yourself. It refuses to run unless one of the two is set, so it can't silently seed nowhere:
 
 ```bash
-DATA_DIR=/root/cam-staging bash scripts/seed-cameras.sh
-SRC=/root/cam-staging/common-front.sqlite DATA_DIR=/var/lib/common-front node scripts/migrate-cameras.mjs
-systemctl restart common-front
+set -a; . /etc/common-front/env; set +a   # exports the live DATA_DIR
+bash scripts/seed-cameras.sh
+systemctl restart common-front            # load the new points
 ```
 
 **One state / one file.** The raw steps, to import a single extract or your own file:
 
 ```bash
 osmium tags-filter region.osm.pbf n/man_made=surveillance n/highway=speed_camera -o cams.osm.pbf --overwrite
-osmium export cams.osm.pbf -o cams.geojson --overwrite
+osmium export cams.osm.pbf --add-unique-id=type_id -o cams.geojson --overwrite   # the flag keeps each node's OSM id
 node server/cli.js cameras:import cams.geojson    # also reads Overpass JSON and plain {lat,lon,type,osmId} arrays
 ```
 

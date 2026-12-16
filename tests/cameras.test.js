@@ -146,6 +146,19 @@ test('parseImportElements reads Overpass JSON, GeoJSON, and plain arrays; ignore
   assert.deepEqual(CAM.parseImportElements({ error: 'banned' }), []); // an Overpass error object yields no points
 });
 
+test('parseImportElements captures the OSM id that osmium --add-unique-id emits, wherever it lands', () => {
+  // `osmium export --add-unique-id=type_id` stamps each feature with its id (e.g. "n42"); depending
+  // on the osmium version it appears as a top-level "id" or in properties as "@id" or "id". All
+  // three must become osmId, so re-seeds dedupe by id instead of leaving every point unlinked.
+  const base = { type: 'Feature', geometry: { type: 'Point', coordinates: [-76.6, 39.3] }, properties: { man_made: 'surveillance' } };
+  assert.equal(CAM.parseImportElements({ features: [{ ...base, id: 'n42' }] })[0].osmId, 'n42');
+  assert.equal(CAM.parseImportElements({ features: [{ ...base, properties: { ...base.properties, '@id': 'n43' } }] })[0].osmId, 'n43');
+  assert.equal(CAM.parseImportElements({ features: [{ ...base, properties: { ...base.properties, id: 'n44' } }] })[0].osmId, 'n44');
+  // Regression guard: with no --add-unique-id, osmium emits no id and osmId is null — the symptom
+  // the seed script's flag fixes at the source.
+  assert.equal(CAM.parseImportElements({ features: [base] })[0].osmId, null);
+});
+
 test('HTTP: public list, PoW-gated suggest, reviewer-gated verify, publish round-trip', async () => {
   const store = freshStore();
   store.data.reviewers['boss'] = { username: 'boss', role: 'admin', active: true, passwordHash: 'x' };
