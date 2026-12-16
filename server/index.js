@@ -33,6 +33,10 @@ const SOURCE_URL = process.env.SOURCE_URL || 'https://github.com/Common-Front/co
 export function createServer(store = openStore()) {
   const reportsToday = new Map(); // sourceKey -> count (memory only)
   let reportsDay = '';
+  // Offline-queue replays carry an X-Idempotency-Key; a repeat within the window returns the same
+  // receipt instead of creating a second report (memory only, bounded, swept). See docs/OFFLINE_REPORT_QUEUE.md.
+  const idempotency = new Map(); // key -> { response, at }
+  const IDEMPOTENCY_WINDOW_MS = 48 * 3600e3;
   const loginFailures = new Map(); // sourceKey -> { n, until }: failed sign-ins throttle the SOURCE,
   // not the account, so an attacker can't lock a reviewer out by spamming their username (audit M2).
   // A throwaway password hash, computed once. Verifying against it on the
@@ -246,6 +250,11 @@ export function createServer(store = openStore()) {
   on('POST', '/api/reports', async (req) => {
     const body = await json(req);
     if (!verifyPow(body.pow?.challenge, body.pow?.nonce)) throw new D.RuleError('Anti-spam check failed. Please try again.', 429);
+    const idemKey = String(req.headers['x-idempotency-key'] || '').slice(0, 64);
+    if (idemKey) {
+      const hit = idempotency.get(idemKey);
+      if (hit && Date.now() - hit.at < IDEMPOTENCY_WINDOW_MS) return hit.response; // replay: same receipt, no new report
+    }
     const day = new Date().toISOString().slice(0, 10);
     if (day !== reportsDay) { reportsDay = day; reportsToday.clear(); }
     const k = sourceKey(clientIp(req));
@@ -258,7 +267,16 @@ export function createServer(store = openStore()) {
     store.save();
     A.pushToReviewers(store).then(() => store.save()).catch(() => {}); // buzz on-duty reviewers: a new report needs screening
     if (alert) emit(alert);
-    return { id: report.id, receipt, redactions: report.redactions, status: report.status };
+    const response = { id: report.id, receipt, redactions: report.redactions, status: report.status };
+    if (idemKey) {
+      idempotency.set(idemKey, { response, at: Date.now() });
+      if (idempotency.size > 5000) { // bound memory: drop expired, then oldest if still over
+        const cutoff = Date.now() - IDEMPOTENCY_WINDOW_MS;
+        for (const [key, v] of idempotency) if (v.at < cutoff) idempotency.delete(key);
+        while (idempotency.size > 5000) idempotency.delete(idempotency.keys().next().value);
+      }
+    }
+    return response;
   });
 
   function emit(alert) {

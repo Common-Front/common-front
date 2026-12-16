@@ -122,3 +122,24 @@ test('browser proof-of-work hash matches node sha256', async () => {
   const h = crypto.createHash('sha256').update(`abc.def.123:${posted[0].nonce}`).digest();
   assert.ok(h[0] === 0 && h[1] < 64, 'worker-found nonce satisfies difficulty under real SHA-256');
 });
+
+test('a repeated X-Idempotency-Key returns the same receipt, not a second report', async () => {
+  const body = {
+    firsthand: true, noPrivateIndividuals: true, occurredAt: new Date().toISOString(), cell: gh.encode(38.88, -77.10, 6), jurisdiction: 'US-VA',
+    salute: { size: '2-5', direction: 'unknown', vehicles: 'unknown', equipment: [], activity: { category: 'intimidation', description: 'A queued report replayed after the connection dropped mid-submit, same idempotency key.' }, unit: { kind: 'group', subjectId: 'unlisted' } },
+  };
+  const key = 'idem-' + crypto.randomUUID();
+  const post = async (idem) => (await fetch(base + '/api/reports', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', ...(idem ? { 'X-Idempotency-Key': idem } : {}) },
+    body: JSON.stringify({ ...body, pow: await pow() }),
+  })).json();
+
+  const first = await post(key);
+  assert.ok(first.receipt);
+  const replay = await post(key);                 // same key, fresh PoW (as a real flush would)
+  assert.equal(replay.receipt, first.receipt, 'replay returns the same receipt');
+  assert.equal(replay.id, first.id, 'and the same report id — no second report');
+
+  const other = await post('idem-' + crypto.randomUUID());
+  assert.notEqual(other.receipt, first.receipt, 'a different key creates a distinct report');
+});

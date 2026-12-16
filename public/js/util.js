@@ -11,7 +11,7 @@ export async function api(path, { method = 'GET', body, headers = {}, raw } = {}
   const res = await fetch(path, opts);
   const isJson = (res.headers.get('content-type') || '').includes('json');
   const data = isJson ? await res.json() : await res.blob();
-  if (!res.ok) throw new Error(data?.error || `Request failed (${res.status})`);
+  if (!res.ok) { const err = new Error(data?.error || `Request failed (${res.status})`); err.status = res.status; err.fromServer = true; throw err; }
   return data;
 }
 

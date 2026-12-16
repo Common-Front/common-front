@@ -13,7 +13,7 @@ const files = fs.readdirSync(new URL('../public/js/', import.meta.url)).filter((
 const src = files.map(read).join('\n');
 
 const ALLOWED_LOCAL = ['cf-lang', 'cf-priv', 'cf-theme']; // display preferences
-const ALLOWED_KV = ['alerts-cache', 'kyr-cache', 'meta-cache', 'receipts', 'registry-cache', 'watched'];
+const ALLOWED_KV = ['alerts-cache', 'kyr-cache', 'meta-cache', 'queue', 'receipts', 'registry-cache', 'watched']; // 'queue' = offline report queue (docs/SAFETY.md, docs/OFFLINE_REPORT_QUEUE.md)
 
 test('public app writes only allow-listed localStorage keys', () => {
   const keys = [...src.matchAll(/localStorage\.setItem\(\s*['"]([^'"]+)['"]/g)].map((m) => m[1]);

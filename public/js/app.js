@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { esc, api, toast, verifiedIcon, alertStatus, ago, clock, solvePow, kvGet, kvSet, wipeLocal, size, dist, persistStorage } from './util.js';
+import { flushQueue, addEntry } from './report-queue.js';
 import { t, tt, LANGS, setLang, setGlobals, pickInitial, lang } from './i18n.js';
 import { FLAGS } from './flags.js';
 import { createMap } from './map.js';
@@ -25,11 +26,14 @@ const translationNote = () => (lang() === 'en' ? '' : `<p class="muted small">${
 // separator binds to the item that follows it, so a '\u00b7' never begins or ends a line.
 // See docs/COPY_GUIDELINES.md → Formatting → Line wrapping.
 const midrow = (parts) => parts.filter(Boolean).map((p, i) => (i ? `<span class="sep">\u00b7 ${p}</span>` : p)).join(' ');
-function renderOffline() {
+async function renderOffline() {
   const el = document.getElementById('offline-note'); if (!el) return;
   const off = navigator.onLine === false;
-  el.hidden = !off;
-  if (off) el.textContent = tt('offline.note');
+  let queued = 0;
+  try { queued = ((await kvGet('queue')) || []).length; } catch {}
+  if (off) { el.hidden = false; el.textContent = tt('offline.note') + (queued ? ' ' + tt('queue.waiting', { n: queued }) : ''); }
+  else if (queued) { el.hidden = false; el.textContent = tt('queue.waiting', { n: queued }); }
+  else { el.hidden = true; }
 }
 
 // =====================================================================================
@@ -130,7 +134,9 @@ async function boot() {
   window.addEventListener('hashchange', route);
   window.addEventListener('online', renderOffline);
   window.addEventListener('offline', renderOffline);
+  window.addEventListener('online', flushReports);
   renderOffline();
+  flushReports();
   // Navigate in place (replaceState) so screens don't stack in Back-history — the
   // Quick Exit then can't be undone by pressing Back to an earlier in-app screen.
   document.addEventListener('click', (e) => {
@@ -1134,25 +1140,33 @@ function viewReport() {
           <p class="muted small">${t('r.rv.alertnote')}</p>`);
       },
       save: async () => {
-        if (navigator.onLine === false) { toast(tt('offline.report')); return; }
-        const btn = document.getElementById('next'); btn.disabled = true; btn.textContent = tt('r.busy.pow');
+        const btn = document.getElementById('next'); btn.disabled = true;
+        const base = routeBase(st.data.cell);
+        const { occurredLocal, accurate, ...payload } = st.data;
+        const entry = {
+          id: (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2)),
+          base, payload,
+          files: st.files.map((f) => ({ blob: f.blob, mime: f.mime, consentBasis: f.consentBasis, hasAudio: f.hasAudio, kind: f.kind })),
+          createdAt: Date.now(), tries: 0,
+        };
+        // Offline up front: hold the finished (already scrubbed + coarsened) report on the device.
+        if (navigator.onLine === false) { const { droppedEvidence } = await enqueueReport(entry); showQueued(droppedEvidence); btn.disabled = false; return; }
+        btn.textContent = tt('r.busy.pow');
         try {
-          const base = routeBase(st.data.cell);
           const pow = await solvePow(base);
           btn.textContent = tt('r.busy.send');
-          const { occurredLocal, accurate, ...payload } = st.data;
-          const res = await api(base + '/api/reports', { method: 'POST', body: { ...payload, pow } });
+          const res = await api(base + '/api/reports', { method: 'POST', body: { ...entry.payload, pow }, headers: { 'X-Idempotency-Key': entry.id } });
+          entry.receipt = res.receipt;
           const failed = [];
-          for (const [i, f] of st.files.entries()) {
-            btn.textContent = tt('r.busy.upload', { n: i + 1, total: st.files.length });
-            try {
-              await api(base + '/api/status/evidence', { method: 'POST', raw: f.blob, headers: {
-                'Content-Type': f.mime, 'X-Receipt': res.receipt, 'X-Consent-Basis': f.consentBasis || 'no-audio',
-                'X-Has-Audio': String(f.hasAudio !== false), 'X-Metadata-Stripped': String(f.kind === 'image'),
-              } });
-            } catch (e) { failed.push(e.message); }
+          for (const [i, f] of entry.files.entries()) {
+            btn.textContent = tt('r.busy.upload', { n: i + 1, total: entry.files.length });
+            try { await uploadEvidence(base, res.receipt, f); } catch (e) { failed.push(f); }
           }
-          showReceipt(res, failed);
+          if (failed.length) { entry.files = failed; await enqueueReport(entry); showReceipt(res, [tt('queue.evretry', { n: failed.length })]); }
+          else showReceipt(res, []);
+        } catch (e) {
+          if (e && e.fromServer) { toast(e.message); }        // a real 4xx/5xx: replaying would fail the same way
+          else { const { droppedEvidence } = await enqueueReport(entry); showQueued(droppedEvidence); } // connectivity failure: queue it
         } finally { btn.disabled = false; }
       },
     },
@@ -1188,6 +1202,68 @@ function showReceipt(res, failed) {
     const list = (await kvGet('receipts')) || [];
     await kvSet('receipts', e.target.checked ? [...new Set([...list, res.receipt])] : list.filter((x) => x !== res.receipt));
   };
+}
+
+// ---- Offline report queue ----------------------------------------------------------------------
+// Replays the exact live submit sequence (fresh PoW solved at send time, never stored). See
+// docs/OFFLINE_REPORT_QUEUE.md. The queue lives in IndexedDB and is destroyed by Exit/wipeLocal().
+async function uploadEvidence(base, receipt, f) {
+  await api((base || '') + '/api/status/evidence', { method: 'POST', raw: f.blob, headers: {
+    'Content-Type': f.mime, 'X-Receipt': receipt, 'X-Consent-Basis': f.consentBasis || 'no-audio',
+    'X-Has-Audio': String(f.hasAudio !== false), 'X-Metadata-Stripped': String(f.kind === 'image'),
+  } });
+}
+// Send one queued entry to completion: report first (idempotency key dedupes a lost-response
+// replay), then each remaining evidence blob; progress is persisted after each step so a retry
+// never re-sends what already landed.
+async function sendEntry(entry, saveProgress) {
+  const base = entry.base || '';
+  if (!entry.receipt) {
+    const pow = await solvePow(base);
+    const res = await api(base + '/api/reports', { method: 'POST', body: { ...entry.payload, pow }, headers: { 'X-Idempotency-Key': entry.id } });
+    entry.receipt = res.receipt;
+    if (saveProgress) await saveProgress();
+  }
+  while (entry.files && entry.files.length) {
+    await uploadEvidence(base, entry.receipt, entry.files[0]);
+    entry.files = entry.files.slice(1);
+    if (saveProgress) await saveProgress();
+  }
+}
+async function enqueueReport(entry) {
+  const q = (await kvGet('queue')) || [];
+  const { queue, droppedEvidence } = addEntry(q, entry);
+  await kvSet('queue', queue);
+  renderOffline();
+  return { droppedEvidence };
+}
+let _flushing = false;
+async function flushReports() {
+  if (_flushing || navigator.onLine === false) return;
+  _flushing = true;
+  try {
+    const res = await flushQueue({
+      getQueue: () => kvGet('queue'),
+      setQueue: (q) => kvSet('queue', q),
+      sendEntry,
+      onSent: async (entry) => {
+        // Remember the receipt so the person can correct/appeal/delete the report they couldn't
+        // get a receipt for while offline. (Lives in the same place as other saved receipts; Exit wipes it.)
+        const list = (await kvGet('receipts')) || [];
+        await kvSet('receipts', [...new Set([...list, entry.receipt])]);
+        toast(tt('queue.sent'));
+      },
+    });
+    if (res.droppedAge || res.droppedTries) toast(tt('queue.dropped', { n: res.droppedAge + res.droppedTries }));
+  } catch {} finally { _flushing = false; renderOffline(); }
+}
+function showQueued(droppedEvidence) {
+  app.innerHTML = `<h1>${t('queue.h1')}</h1>
+    <div class="notice ok">${t('queue.saved')}</div>
+    <p>${t('queue.norcpt')}</p>
+    ${droppedEvidence ? `<div class="notice">${t('queue.evdropped')}</div>` : ''}
+    <p class="muted small">${t('queue.wipewarn')}</p>
+    <div class="row" style="margin-top:12px"><a class="btn go" href="#/">${t('queue.home')}</a></div>`;
 }
 
 // ------------------------------------------------------------------------------- Public record
