@@ -1967,7 +1967,7 @@ async function renderTransparency() {
       stat(fmt(tr.storedEvidenceFiles), 'Raw evidence files', 'Encrypted originals awaiting or in review', { sub: true }),
       stat(fmt(tr.communityResources), 'Community resources', 'Published, reviewer-verified listings', { sub: true }),
       stat(fmt(tr.open.resourceSuggestions), 'Resource suggestions', 'Community submissions in the queue', { sub: true }),
-      stat(fmt(tr.cameras), 'Surveillance cameras', 'Fixed cameras mapped (OSM + verified community)', { sub: true }),
+      stat(fmt(tr.cameras), 'Surveillance cameras', tr.cameraConfidence ? `${fmt(tr.cameraConfidence.reviewerVerified)} reviewer-verified · ${fmt(tr.cameraConfidence.corroborated)} corroborated · ${fmt(tr.cameraConfidence.single)} single-source` : 'Fixed cameras mapped (OSM + verified community)', { sub: true }),
     ].join('');
 
     const rec = tr.record || {};

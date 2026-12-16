@@ -37,12 +37,17 @@ working on un-migrated records.
   of adding a duplicate; two distinct OSM nodes stay separate), `publicCameras`/`cameraCounts` expose
   confidence, and `migrateCameraProvenance()` + `scripts/migrate-camera-provenance.mjs` backfill
   existing records. Tests in `tests/cameras.test.js`.
-- **2b — DeFlock as a second source.** Resolve DeFlock's data access first (API vs bulk export,
-  license, and whether the server's egress allowlist can reach it — the main unknown; the server and
-  the operator's IP are already banned from Overpass, so a bulk export is required). Ingest through
-  the same spatial matcher, flag community-only points as the independent signal, recompute
-  confidence, add ODbL attribution. This is also when the existing 149k get their `osmId` backfilled
-  (by coordinate match against a fresh extract) so DeFlock↔OSM dedup is precise.
+- **2b — DeFlock as a second source: DROPPED (access spike, Dec 2026).** DeFlock is not an
+  independent source — it is OpenStreetMap re-served. Its creator confirms it is built on OSM;
+  submissions go *into* OSM (via the DeFlock app or the iD editor), and it caches OSM ALPR points to
+  Cloudflare R2 + vector tiles via Overpass. There is no separate DeFlock database and no documented
+  bulk export. Everything it shows is already in our complete OSM ingest, so wiring it in adds no
+  completeness and gives no *independent* corroboration. The genuinely independent external sources
+  are **Flock's own vendor-published data** (Flock Transparency / Planning Center links; see
+  `frillweeman/flock-osm-importer`) — authoritative but ToS/legally fraught, needs legal review —
+  and the **EFF Atlas of Surveillance**. The independent signal we already have is reviewer
+  verification and community-corroborates-OSM (2a). `osmId` backfill still belongs here (for any
+  future OSM-id-based matching) via `scripts/migrate-camera-provenance.mjs` + a fresh extract.
 - **2c — QA baselines + retirement.**
   - **QA report: DONE.** `scripts/camera-qa-report.mjs` (logic in `server/camera-qa.js`, unit-tested)
     assigns every published camera to a US state by point-in-polygon against a committed boundary

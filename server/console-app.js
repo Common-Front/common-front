@@ -573,6 +573,9 @@ async function viewCameras() {
       <tr><th style="text-align:left">On the public map</th><td style="text-align:right">${counts.published}</td></tr>
       <tr><th style="text-align:left">— from OpenStreetMap</th><td style="text-align:right">${counts.fromOsm}</td></tr>
       <tr><th style="text-align:left">— community, verified</th><td style="text-align:right">${counts.communityVerified}</td></tr>
+      <tr><th style="text-align:left">— reviewer-verified</th><td style="text-align:right">${counts.byConfidence ? counts.byConfidence.reviewerVerified : '\u2014'}</td></tr>
+      <tr><th style="text-align:left">— corroborated (2+ sources)</th><td style="text-align:right">${counts.byConfidence ? counts.byConfidence.corroborated : '\u2014'}</td></tr>
+      <tr><th style="text-align:left">— single-source</th><td style="text-align:right">${counts.byConfidence ? counts.byConfidence.single : '\u2014'}</td></tr>
       <tr><th style="text-align:left">Pending review</th><td style="text-align:right">${counts.pending}</td></tr>
     </tbody></table></div>
     <h2>Pending submissions</h2>
