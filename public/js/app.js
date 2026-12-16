@@ -2035,7 +2035,7 @@ async function renderVerify() {
       <input type="text" id="vrf-pin" class="pin" placeholder="leave blank to use the served key" autocomplete="off" spellcheck="false"></p>
     <p><button class="btn" id="vrf-run">Re-run the check</button></p>
     <div id="vrf-out" aria-live="polite"></div>
-    <p class="muted small">Prefer the command line? Run <code>node scripts/verify-record.mjs https://commonfront.app &lt;pinned-key&gt;</code> from the source.</p>
+    <p class="muted small">Prefer the command line? Run <code>node scripts/verify-record.mjs ${esc(location.origin)} &lt;pinned-key&gt;</code> from the source.</p>
   </div>${lang() === 'en' ? '' : translationNote()}`;
 
   const GENESIS = '0'.repeat(64);
