@@ -809,6 +809,8 @@ export function createServer(store = openStore()) {
     if (urlPath === '/console' || urlPath === '/console/') urlPath = '/console/index.html';
     // Transparency is now an in-app view; keep the old URL working as a redirect.
     if (urlPath === '/transparency' || urlPath === '/transparency/') { res.writeHead(302, { ...securityHeaders, Location: '/#/transparency' }); return res.end(); }
+    // The in-browser record verifier is now an in-app view; keep the old URL working.
+    if (urlPath === '/verify' || urlPath === '/verify/' || urlPath === '/verify.html') { res.writeHead(302, { ...securityHeaders, Location: '/#/verify' }); return res.end(); }
     const prefix = urlPath.startsWith('/shared/') ? '/shared/' : '/';
     const base = STATIC[prefix];
     const file = path.normalize(path.join(base, urlPath.slice(prefix.length)));
