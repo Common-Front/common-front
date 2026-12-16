@@ -135,6 +135,7 @@ export function importOsmCameras(store, items, at = now()) {
     }
     if (existing) {
       if (existing.status === 'rejected') { skipped++; continue; } // a reviewer rejected it; don't resurrect
+      if (existing.status === 'retired') { existing.status = 'published'; existing.retiredAt = null; existing.retiredReason = null; } // reappeared in OSM: reinstate
       existing.lat = round6(lat); existing.lon = round6(lon); existing.type = type;
       if (osmId && !existing.osmId) existing.osmId = osmId;
       attachSource(existing, 'osm', { id: osmId || (existing.sources && existing.sources.osm && existing.sources.osm.id) || null }, at);

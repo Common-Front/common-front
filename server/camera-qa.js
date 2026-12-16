@@ -138,3 +138,71 @@ export function scanCameras(cameras, index) {
     alpr: { count: byType.alpr || 0, ...classifyAlpr(byType.alpr || 0) },
   };
 }
+
+// --- Stale-camera retirement (gated on the per-state seed manifest) ---------------------------
+// An OSM-sourced camera is "stale" when the latest *successful* seed of its state did not refresh
+// it — i.e. its sources.osm.lastSeen predates that seed (beyond a small grace for clock skew). This
+// keys off the manifest timestamp, never calendar days, so it is immune to an irregular seed
+// cadence: it only ever fires when a seed genuinely ran and genuinely did not find the camera.
+// Exemptions: reviewer-verified cameras, community-only submissions, points outside the US, and any
+// camera without OSM freshness data. States whose latest seed is not `ok` are gated out entirely,
+// and a per-state cap aborts a state where more than maxRetirePct would retire (a partial seed must
+// never mass-retire).
+function osmLastSeen(c) {
+  return (c.sources && c.sources.osm && c.sources.osm.lastSeen) || null;
+}
+
+export function findStaleCameras(store, index, opts = {}) {
+  const graceMs = (opts.graceDays ?? 1) * 86400000;
+  const maxPct = opts.maxRetirePct ?? 0.5;
+  const manifest = store.data.seedManifest || {};
+  const byState = {};
+  for (const c of Object.values(store.data.cameras || {})) {
+    if (c.status !== 'published') continue;
+    const isOsm = !!(c.sources && c.sources.osm) || c.source === 'osm';
+    if (!isOsm) continue;          // community-only submission: exempt
+    if (c.verified) continue;      // reviewer-verified: exempt
+    const st = assignState(index, c.lat, c.lon);
+    if (!st) continue;             // outside the US / unassigned: never retire
+    const row = byState[st] || (byState[st] = { osmPublished: 0, candidates: [] });
+    row.osmPublished++;
+    const mf = manifest[st];
+    if (!mf || mf.status !== 'ok' || !mf.at) continue; // gate: no confirmed-successful seed
+    const seedAt = Date.parse(mf.at);
+    if (Number.isNaN(seedAt)) continue;
+    const ls = osmLastSeen(c);
+    if (!ls) continue;             // no OSM freshness data: can't tell, don't retire
+    const lsMs = Date.parse(ls);
+    if (Number.isNaN(lsMs)) continue;
+    if (lsMs < seedAt - graceMs) row.candidates.push(c.id);
+  }
+  const result = { retire: [], skippedStates: [], gatedStates: [], perState: {} };
+  for (const [st, row] of Object.entries(byState)) {
+    const mf = manifest[st];
+    const gated = !(mf && mf.status === 'ok' && mf.at);
+    const n = row.candidates.length;
+    const pct = row.osmPublished ? n / row.osmPublished : 0;
+    result.perState[st] = { osmPublished: row.osmPublished, candidates: n, pct, gated };
+    if (gated) { result.gatedStates.push(st); continue; }
+    if (n === 0) continue;
+    if (pct > maxPct) { result.skippedStates.push({ state: st, candidates: n, osmPublished: row.osmPublished, pct }); continue; }
+    result.retire.push(...row.candidates);
+  }
+  return result;
+}
+
+// Mark the given camera ids retired (hidden from the public map + counts, not deleted — reviewers
+// keep them, and a reappearance in a later OSM seed reinstates them). Only published cameras move.
+export function retireCameras(store, ids, at = Date.now()) {
+  const when = new Date(at).toISOString();
+  let n = 0;
+  for (const id of ids) {
+    const c = store.data.cameras[id];
+    if (!c || c.status !== 'published') continue;
+    c.status = 'retired';
+    c.retiredAt = when;
+    c.retiredReason = 'absent from latest OSM seed';
+    n++;
+  }
+  return n;
+}
