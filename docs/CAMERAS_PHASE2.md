@@ -48,10 +48,21 @@ working on un-migrated records.
   and the **EFF Atlas of Surveillance**. The independent signal we already have is reviewer
   verification and community-corroborates-OSM (2a). `osmId` backfill still belongs here (for any
   future OSM-id-based matching) via `scripts/migrate-camera-provenance.mjs` + a fresh extract.
-- **2c — QA baselines + retirement.** Pull Pew/maxintel per-state counts as a QA baseline (a CLI
-  report flagging under-covered states). Add stale-tracking: a camera not seen in the latest snapshot
-  of any source for N days becomes `retired` (hidden, not deleted, reviewer-verified exempt) — so we
-  stop counting cameras that were removed or vandalised.
+- **2c — QA baselines + retirement.**
+  - **QA report: DONE.** `scripts/camera-qa-report.mjs` (logic in `server/camera-qa.js`, unit-tested)
+    assigns every published camera to a US state by point-in-polygon against a committed boundary
+    asset (`geodata/us-states-boundaries.json`, derived once from the Natural Earth 10m admin-1
+    shapefile via `scripts/derive-state-boundaries.mjs`), then reports per-state coverage by type and
+    confidence, an integrity scan (invalid coords, exact-coordinate duplicates, ~11m tight clusters,
+    out-of-US points), and the nationwide ALPR total against published baselines (Pew 109,577 /
+    maxintel 116,655 / DeFlock 119k–143k). Read-only; run with `node scripts/camera-qa-report.mjs`
+    (add `--json` for machine output). Coastal points that fall just outside the coarse boundary are
+    recovered by a bounded (~11 km) nearest-vertex snap; truly offshore points stay unassigned.
+    Per-state *independent* baselines aren't wired yet (DeFlock's per-state page is OSM-derived, so
+    circular); the report flags states with zero cameras or zero ALPR as coverage gaps to investigate.
+  - **Retirement: PENDING.** Stale-tracking so a camera not seen in the latest snapshot of any source
+    for N days becomes `retired` (hidden, not deleted, reviewer-verified exempt). Must be gated on
+    *seed completion* — a single missed or partial seed must never mass-retire a state's cameras.
 - **2d — Surfacing.** Confidence-tiered dots on the map, a provenance + retirement-queue view in the
   reviewer console, and a confidence/source breakdown on the Transparency page.
 
