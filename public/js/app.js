@@ -429,6 +429,7 @@ function renderHome() {
           <span>${t('door.resist.p')}</span>
         </a>
       </div>
+      <p class="doors-privacy">${t('doors.privacy')}</p>
       <div class="cta">
         <a class="btn go" href="#/alerts">${t('home.cta.alerts')}</a>
         <a class="btn secondary" href="#/report">${t('home.cta.report')}</a>
@@ -582,6 +583,7 @@ function viewLive(pane) {
         <button class="btn secondary" id="w-here">${t('live.add.here')}</button>
         <span class="muted small">${t('live.or.tap')}</span>
       </div>
+      <p class="muted small" style="margin-top:6px">${t('live.here.note')}</p>
       <div id="push-card" class="pushbox"></div>
     </div>
     <p class="small muted">${t('live.safety')}</p>`;
