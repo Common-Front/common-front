@@ -168,13 +168,13 @@ function setupQuickExit() {
 }
 
 const ROUTES = {
-  '': viewHome, alerts: quickAlerts, help: viewHelp, safety: viewSafety, map: viewMap, live: () => viewMap('now'), record: () => viewMap('record'), summary: viewSummary,
+  '': viewHome, alerts: quickAlerts, help: viewHelp, safety: viewSafety, stay: viewStay, resist: viewResist, map: viewMap, live: () => viewMap('now'), record: () => viewMap('record'), summary: viewSummary,
   report: viewReport, status: viewStatus, join: viewJoin, volunteer: () => viewJoin('volunteer'), support: () => viewJoin('donate'),
   about: viewAbout, terms: viewTerms, press: viewPress, install: viewInstall, how: viewHow, details: viewDetails, kyr: viewKyr, suggest: viewSuggest, print: viewPrint,
   'report-camera': viewReportCamera, transparency: viewTransparency, verify: viewVerify,
 };
 // Which of the four main places each screen belongs to.
-const SECTION = { help: 'help', kyr: 'help', how: 'help', suggest: 'help', print: 'help', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', press: '-', install: 'join', 'report-camera': 'map', transparency: '-', verify: '-' };
+const SECTION = { help: 'help', stay: '-', resist: '-', kyr: 'help', how: 'help', suggest: 'help', print: 'help', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', press: '-', install: 'join', 'report-camera': 'map', transparency: '-', verify: '-' };
 // Navigate without pushing a new history entry, so the app stays a single entry
 // and Quick Exit (which replaces it with a decoy) can't be walked back into.
 function go(hash) { if (hash && hash !== location.hash) history.replaceState(null, '', hash); route(); }
@@ -407,6 +407,17 @@ function renderHome() {
     <section class="hero">
       <h1>${lines.map((l) => `<span>${esc(l)}</span>`).join('')}</h1>
       <p class="lede">${t('home.lede')}</p>
+      <p class="doors-framing">${t('doors.framing')}</p>
+      <div class="doors">
+        <a class="door door-stay" href="#/stay">
+          <strong>${t('door.stay.h')}</strong>
+          <span>${t('door.stay.p')}</span>
+        </a>
+        <a class="door door-resist" href="#/resist">
+          <strong>${t('door.resist.h')}</strong>
+          <span>${t('door.resist.p')}</span>
+        </a>
+      </div>
       <div class="cta">
         <a class="btn go" href="#/alerts">${t('home.cta.alerts')}</a>
         <a class="btn secondary" href="#/report">${t('home.cta.report')}</a>
@@ -822,6 +833,27 @@ function wireSafetyTopics() {
   });
 }
 // #/safety is a shortcut; it lands on the Help page's "Your safety" tab.
+// ------------------------------------------------------------------------------- Stay Safe / Resist
+function viewStay() {
+  app.innerHTML = `
+    <h1>${t('stay.h1')}</h1>
+    <p class="lede">${t('stay.intro')}</p>
+    <div class="path-cards">
+      <a class="path-card" href="#/kyr"><strong>${t('stay.kyr.h')}</strong><span>${t('stay.kyr.p')}</span></a>
+      <a class="path-card" href="#/alerts"><strong>${t('stay.raids.h')}</strong><span>${t('stay.raids.p')}</span></a>
+      <a class="path-card" href="#/help"><strong>${t('stay.people.h')}</strong><span>${t('stay.people.p')}</span></a>
+      <a class="path-card" href="#/help/safety"><strong>${t('stay.lock.h')}</strong><span>${t('stay.lock.p')}</span></a>
+    </div>`;
+}
+function viewResist() {
+  const sec = (k) => `<section class="path-sec"><h2>${t('resist.' + k + '.h')}</h2><p>${t('resist.' + k + '.p')}</p></section>`;
+  app.innerHTML = `
+    <h1>${t('resist.h1')}</h1>
+    <p class="lede">${t('resist.intro')}</p>
+    ${['rights', 'observe', 'protest', 'rapid', 'arrest', 'organize'].map(sec).join('')}
+    <section class="path-sec weigh"><h2>${t('resist.weigh.h')}</h2><p>${t('resist.weigh.p')}</p></section>
+    <section class="path-sec resources"><h2>${t('resist.resources.h')}</h2><p>${t('resist.resources.p')}</p></section>`;
+}
 function viewSafety() { go('#/help/safety'); }
 
 async function viewHelp(arg) {
