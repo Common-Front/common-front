@@ -1,8 +1,10 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Design: offline report queue
 
-**Status:** designed, not yet built. This is the "real feature, separate decision" noted in
-`FUTURE_WORK.md`. It is the biggest gap in the core action: the person most likely to have no
+**Status:** BUILT (shipped). Logic in `public/js/report-queue.js` (pure, unit-tested), wired into
+`public/js/app.js` (enqueue on connectivity failure, flush on app-start + the `online` event), with
+the `X-Idempotency-Key` server companion change in `server/index.js`. This was the "real feature,
+separate decision" noted in `FUTURE_WORK.md`. It is the biggest gap in the core action: the person most likely to have no
 signal is the one standing in front of a raid, and today a failed submit loses the report.
 
 Goal: if a report can't be sent (offline, flaky signal, server unreachable), hold it on the
