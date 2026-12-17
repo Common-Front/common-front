@@ -713,3 +713,16 @@ html[data-solidarity] .solidarity-stripe { display: block; background: var(--cf-
 .path-sec.weigh { border-top: 2px solid var(--action); }
 .path-sec.weigh h2 { color: var(--action); }
 .path-sec.resources { background: var(--wash); border-radius: var(--radius); padding: 16px; border-top: 0; margin-top: 12px; }
+
+/* Resting (no active alert) mobile header: a brand-navy cap so the iOS Dynamic Island
+   safe-area reads as an intentional header rather than an empty white void. Fixed navy
+   (not var(--ink), which flips light in dark mode). The live-alert yellow header is unchanged. */
+@media (max-width: 720px) {
+  .top:not(:has(#live-banner:not([hidden]))) { background: #1b2a6b; border-bottom: 0; }
+  .top:not(:has(#live-banner:not([hidden]))) .brand-mark path,
+  .top:not(:has(#live-banner:not([hidden]))) .brand-mark rect { fill: #fff; }
+  .top:not(:has(#live-banner:not([hidden]))) > .lang {
+    background: rgba(255, 255, 255, .12); color: #fff; border-color: rgba(255, 255, 255, .55);
+  }
+  .top:not(:has(#live-banner:not([hidden]))) > .lang option { color: #111; }
+}
