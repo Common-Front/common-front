@@ -108,6 +108,36 @@ silent gap — e.g. a state whose Geofabrik download failed mid-run so it quietl
 is the signal stale-camera **retirement** gates on: retirement only ever runs in a state whose latest
 seed is `ok`, so a missed or partial seed can never mass-retire a state's cameras.
 
+**Monthly automated seed.** `deploy/maint/cf-maint-install.sh` installs a `cf-seed.timer` that runs
+the full nationwide seed on the 1st of each month at 08:00 UTC (~03:00 US Eastern, off-peak, with
+jitter). It is NOT run during install — a full seed takes a few hours — so kick off the first one by
+hand when ready: `systemctl start cf-seed.service` (watch `/var/lib/common-front/maint/seed.log`;
+status lands in `seed.status`). Each monthly run refreshes `sources.osm.lastSeen` on every camera
+still present in OSM and records the manifest, which is what makes retirement meaningful.
+
+**Stale-camera retirement.** `scripts/retire-stale-cameras.mjs` retires OSM cameras that have
+disappeared from OpenStreetMap — **DRY-RUN by default** (prints what would retire, changes nothing);
+pass `--apply` to execute. A camera is stale when the latest *successful* seed of its state did not
+refresh it (`sources.osm.lastSeen` predates the manifest's `at` for that state, beyond a one-day
+grace). This keys off the manifest timestamp, never calendar days, so it is immune to an irregular
+cadence. Exemptions: reviewer-verified cameras, community-only submissions, points outside the US,
+and any camera without OSM freshness data. States without an `ok` manifest entry are gated out, and a
+per-state cap (`--max-pct`, default 50%) aborts any state where too many would retire — the signature
+of a partial seed. Retired cameras drop off the public map and counts but stay in the store, and a
+later seed that finds the camera again reinstates it automatically.
+
+```bash
+set -a; . /etc/common-front/env; set +a
+node /opt/common-front/scripts/retire-stale-cameras.mjs            # dry run — review first
+node /opt/common-front/scripts/retire-stale-cameras.mjs --apply    # then execute
+```
+
+Retirement needs a baseline: a camera must have a seed-stamped `lastSeen` AND a *newer* successful
+seed of its state before it can be judged stale. So it stays inert until at least one full seed has
+run on the current code (two, to detect a disappearance). Run `scripts/migrate-camera-provenance.mjs`
+once to give the existing cameras a `lastSeen` baseline so the first monthly seed can start detecting
+removals immediately.
+
 **Legacy direct seed.** Without `LIVE_DATA_DIR` the script seeds straight into `DATA_DIR` and you
 restart yourself. It refuses to run unless one of the two is set, so it can't silently seed nowhere:
 

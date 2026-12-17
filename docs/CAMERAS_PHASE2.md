@@ -60,9 +60,13 @@ working on un-migrated records.
     recovered by a bounded (~11 km) nearest-vertex snap; truly offshore points stay unassigned.
     Per-state *independent* baselines aren't wired yet (DeFlock's per-state page is OSM-derived, so
     circular); the report flags states with zero cameras or zero ALPR as coverage gaps to investigate.
-  - **Retirement: PENDING.** Stale-tracking so a camera not seen in the latest snapshot of any source
-    for N days becomes `retired` (hidden, not deleted, reviewer-verified exempt). Must be gated on
-    *seed completion* — a single missed or partial seed must never mass-retire a state's cameras.
+  - **Retirement: DONE.** `scripts/retire-stale-cameras.mjs` (logic in `server/camera-qa.js`,
+    unit-tested), DRY-RUN by default. A camera is `retired` (hidden, not deleted; reviewer-verified +
+    community exempt; reinstated if it reappears) when the latest *successful* seed of its state did
+    not refresh its `sources.osm.lastSeen` — keyed off the seed manifest timestamp, not calendar
+    days, so it is immune to cadence. Gated per state on an `ok` manifest entry, with a per-state cap
+    (default 50%) that aborts a state a partial seed would otherwise gut. Seeding is now also on a
+    monthly timer (`deploy/maint/cf-seed.timer`) so the manifest + `lastSeen` stay fresh on their own.
 - **2d — Surfacing.** Confidence-tiered dots on the map, a provenance + retirement-queue view in the
   reviewer console, and a confidence/source breakdown on the Transparency page.
 
