@@ -201,7 +201,10 @@ const live = {
   RECONNECT_BASE_MS: 3000,
   RECONNECT_MAX_MS: 60000,
   async connect() {
-    this.watched = (await kvGet('watched')) || [];
+    this.watched = ((await kvGet('watched')) || []).map((w) => ({
+      ...w,
+      custom: w.custom ?? !/^Area \d+$/.test(w.name || ''),
+    }));
     if (!this.alerts.size) { const c = await kvGet('alerts-cache'); if (c && Array.isArray(c.alerts)) { this.alerts = new Map(c.alerts.map((a) => [a.id, { ...a, _base: a._base ?? '' }])); this.cachedAt = c.at; } }
     this._sync();
   },
@@ -324,12 +327,20 @@ function approxArea() {
 async function addWatched(area, name) {
   const cells = Array.isArray(area) ? area : area.cells;
   const circle = Array.isArray(area) ? {} : { lat: area.lat, lon: area.lon, radiusKm: area.radiusKm };
-  name = name || tt('live.area.default', { n: live.watched.length + 1 });
+  const custom = !!name;
   if (live.watched.some((w) => cellsOf(w).join() === cells.join())) { toast(tt('live.area.dup')); return false; }
   if (live.watched.length >= 10) { toast(tt('live.area.max')); return false; }
-  live.watched.push({ name, cells, ...circle });
+  live.watched.push({ name: custom ? name : '', custom, cells, ...circle });
   await live.saveWatched();
   return true;
+}
+
+/** Display label for a watched area: a typed name, else a positional "Area N" that renumbers after deletions. */
+function areaLabel(w, i) {
+  if (w.custom && w.name) return w.name;
+  let n = 0;
+  for (let k = 0; k <= i; k += 1) if (!live.watched[k].custom) n += 1;
+  return tt('live.area.default', { n });
 }
 
 /** Turn on push notifications for the watched areas. Resolves true if they're on. */
@@ -659,7 +670,7 @@ function viewLive(pane) {
     document.getElementById('conn').className = `dot ${live.connected ? '' : 'off'}`;
     document.getElementById('conn-label').textContent = live.connected ? tt('live.connected') : (live.cachedAt ? tt('live.offline', { time: clock(new Date(live.cachedAt).toISOString()) }) : tt('live.reconnecting'));
     document.getElementById('watched').innerHTML = live.watched.length
-      ? `<div class="chips">${live.watched.map((w, i) => `<span class="chip">${esc(w.name)} <button type="button" data-rm="${i}" aria-label="${tt('remove')} ${esc(w.name)}">×</button></span>`).join('')}</div>`
+      ? `<div class="chips">${live.watched.map((w, i) => `<span class="chip">${esc(areaLabel(w, i))} <button type="button" data-rm="${i}" aria-label="${tt('remove')} ${esc(areaLabel(w, i))}">×</button></span>`).join('')}</div>`
       : `<p class="muted">${t('live.area.none')}</p>`;
     document.querySelectorAll('[data-rm]').forEach((b) => b.onclick = async () => { live.watched.splice(Number(b.dataset.rm), 1); await live.saveWatched(); render(); camKey = null; fetchCams(); });
 
@@ -668,7 +679,7 @@ function viewLive(pane) {
     document.getElementById('alerts').innerHTML = shown.length ? shown.map(alertCard).join('')
       : `<p class="muted">${live.watched.length ? t('live.empty.watched') : t('live.empty.none')}</p>`;
     map.setLayers([
-      { legend: tt('legend.watched'), color: '--ink-2', fill: 0.06, dashed: true, items: live.watched.map((w) => (w.radiusKm ? { circle: { lat: w.lat, lon: w.lon, radiusKm: w.radiusKm }, label: w.name } : { box: boxOf(cellsOf(w)), label: w.name })) },
+      { legend: tt('legend.watched'), color: '--ink-2', fill: 0.06, dashed: true, items: live.watched.map((w, i) => (w.radiusKm ? { circle: { lat: w.lat, lon: w.lon, radiusKm: w.radiusKm }, label: areaLabel(w, i) } : { box: boxOf(cellsOf(w)), label: areaLabel(w, i) })) },
       { legend: tt('legend.unconfirmed'), color: '--live', stroke: '--ink', fill: 0.5, dashed: true, items: shown.filter((a) => a.status === 'unconfirmed').map((a) => ({ cell: a.cell })) },
       { legend: tt('legend.verified'), color: '--live', stroke: '--ink', fill: 0.9, items: shown.filter((a) => a.status === 'verified').map((a) => ({ cell: a.cell })) },
       { color: '--retracted', fill: 0.1, dashed: true, items: shown.filter((a) => a.status === 'retracted').map((a) => ({ cell: a.cell })) },
