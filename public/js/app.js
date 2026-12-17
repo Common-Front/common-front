@@ -863,7 +863,7 @@ function viewResist() {
     <p class="lede">${t('resist.intro')}</p>
     ${['rights', 'observe', 'protest', 'rapid', 'arrest', 'organize'].map(sec).join('')}
     <section class="path-sec weigh"><h2>${t('resist.weigh.h')}</h2><p>${t('resist.weigh.p')}</p></section>
-    <section class="path-sec resources"><h2>${t('resist.resources.h')}</h2><p>${t('resist.resources.p')}</p></section>`;
+    <section class="path-sec resources"><h2>${t('resist.resources.h')}</h2><p>${t('resist.resources.p')}</p><a class="btn secondary" href="#/help">${t('resist.resources.btn')}</a></section>`;
 }
 function viewSafety() { go('#/help/safety'); }
 
