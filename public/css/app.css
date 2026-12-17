@@ -405,15 +405,15 @@ details[open] > summary { border-bottom: 1px solid var(--hair); margin-bottom: 8
 .barrow { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: baseline; }
 .barrow .bar { grid-column: 1 / -1; height: 12px; background: var(--live); border: 2px solid var(--line); border-radius: 4px; min-width: 14px; }
 .barnum { font: 400 22px/1 var(--display); color: var(--ink); }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 4px; }
 /* Trust signifiers: verified (print-blue shield + check) vs unverified (caution-yellow ? ) */
 .trust { display: inline-flex; width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; flex: none; }
 .trust svg { width: 100%; height: 100%; display: block; }
 .trust.v, .trust.u { color: var(--ink); }
 .trust-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; }
 .trust-legend span { display: inline-flex; align-items: center; gap: 5px; }
-.chip { display: inline-flex; align-items: center; gap: 6px; border: 2px solid var(--line); border-radius: 999px; padding: 4px 6px 4px 12px; font-weight: 700; color: var(--live-ink); background: var(--live); }
-.chip button { border: 0; background: var(--paper); color: var(--ink); width: 24px; height: 24px; border-radius: 50%; font: 700 16px/1 var(--font); cursor: pointer; }
+.chip { display: inline-flex; align-items: center; gap: 6px; border: 2px solid var(--line); border-radius: 999px; padding: 4px 6px 4px 14px; font-weight: 700; color: var(--live-ink); background: var(--live); }
+.chip button { border: 0; background: var(--paper); color: var(--ink); width: 36px; height: 36px; border-radius: 50%; font: 700 18px/1 var(--font); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 .pushbox { margin-top: 16px; border-top: 2px solid var(--hair); padding-top: 12px; }
 .pushbox strong { color: var(--ink); }
 
@@ -726,4 +726,11 @@ html[data-solidarity] .solidarity-stripe { display: block; background: var(--cf-
     background: rgba(255, 255, 255, .12); color: #fff; border-color: rgba(255, 255, 255, .55);
   }
   .top:not(:has(#live-banner:not([hidden]))) > .lang option { color: #111; }
+}
+
+/* Phones: the 5-layer misprint shadow smears the hero headline at small sizes; drop to a
+   subtle 2-layer so "Against ICE, police abuse, and organized hate" stays crisp. */
+@media (max-width: 720px) {
+  .hero h1, .hero h1 span + span { text-shadow: 1px 1px 0 var(--paper), 2px 2px 0 var(--misreg); }
+  [dir="rtl"] .hero h1, [dir="rtl"] .hero h1 span + span { text-shadow: -1px 1px 0 var(--paper), -2px 2px 0 var(--misreg); }
 }
