@@ -137,7 +137,7 @@ test('dedupe: same number cannot be suggested twice, nor if already published', 
 test('flag-as-malicious adds to the denylist and blocks resubmission', () => {
   const s = freshStore();
   const sub = suggestHotline(s);
-  RS.flagResourceSubmission(s, alice, sub, 'honeypot number');
+  RS.flagResourceSubmission(s, alice, sub, 'glasshouse number');
   assert.equal(sub.status, 'flagged');
   assert.deepEqual(RS.listDenylist(s).blockedNumbers, ['18445550100']);
   // a new suggestion with the denylisted number is refused without revealing why

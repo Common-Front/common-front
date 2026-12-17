@@ -140,7 +140,7 @@ Position the central read API as a convenience, not the product. The durable ser
   `/api/federation*`), mirroring peer records read-only.
 - Consumers who need resilience read from any node or a mirror and verify the signature — no single
   operator is a chokepoint.
-- This keeps "turn it into a service" from quietly turning Common Front into a central honeypot.
+- This keeps "turn it into a service" from quietly turning Common Front into a central glasshouse.
 
 ## Licensing & acceptable use
 

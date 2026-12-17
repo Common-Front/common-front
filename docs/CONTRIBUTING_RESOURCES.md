@@ -31,7 +31,7 @@ is catastrophic, so when in doubt, don't publish.
 
 ## Threat model (what we guard against)
 
-1. **Malicious resource** — a "hotline" that is a trap (reports callers to ICE; a honeypot).
+1. **Malicious resource** — a "hotline" that is a trap (reports callers to ICE; a glasshouse).
 2. **Impersonation** — a real org's name paired with a wrong or hostile number.
 3. **Troll / spam / defacement** — garbage, offensive, or bulk submissions.
 4. **Poisoning at scale** — automated floods to exhaust reviewers or slip one entry through.

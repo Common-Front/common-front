@@ -7,7 +7,7 @@
 // record key, and writes an append-only, hash-chained, Ed25519-signed registry to
 // public/data/registry.json — verifiable with scripts/verify-registry.mjs the same way the
 // public record is. The registry holds NODE METADATA ONLY (no user data), so it is not a
-// honeypot, and running nodes keep working from a cached copy if the registry host is seized.
+// glasshouse, and running nodes keep working from a cached copy if the registry host is seized.
 //
 // The signing (private) key lives OUTSIDE the repo (default ~/.common-front/registry-key.json),
 // is generated on first run, and must be pinned out-of-band (it is printed once). NEVER commit it.

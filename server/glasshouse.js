@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// A white-hat honeypot + canary-token tripwire.
+// A white-hat glasshouse + canary-token tripwire.
 //
 // It plants bait that no legitimate Common Front client ever touches, logs anything that does, and
 // buzzes on-duty reviewers (payload-less, exactly like every other push here — the details stay in
@@ -30,16 +30,16 @@ const NOISE_BAIT = [
 ];
 // High-value "trap" bait. A hit means someone is engaging past dumb scanning — these paths are
 // advertised only inside our own decoy responses, so a wordlist won't guess them. Alerted. An
-// operator can add node-specific secret bait via HONEYPOT_EXTRA_BAIT so the whole set isn't public.
+// operator can add node-specific secret bait via GLASSHOUSE_EXTRA_BAIT so the whole set isn't public.
 const TRAP_BAIT = [
   '/ops-console', '/internal-ops', '/api/internal/backup', '/api/internal/export', '/cf-ops',
-  ...String(process.env.HONEYPOT_EXTRA_BAIT || '').split(',').map((s) => s.trim()).filter(Boolean),
+  ...String(process.env.GLASSHOUSE_EXTRA_BAIT || '').split(',').map((s) => s.trim()).filter(Boolean),
 ];
 
 // Per-node canary tokens: generated once and persisted (never in the repo). Embedded in decoys; if
 // one ever comes back on a request, that's a confirmed tripwire.
 export function ensureCanaries(store) {
-  const m = store.data.honeypotMeta || (store.data.honeypotMeta = { canaries: [], lastAlertAt: null });
+  const m = store.data.glasshouseMeta || (store.data.glasshouseMeta = { canaries: [], lastAlertAt: null });
   if (!Array.isArray(m.canaries) || m.canaries.length < 3) {
     m.canaries = [
       'cfops_sk_' + crypto.randomBytes(20).toString('hex'),
@@ -92,10 +92,10 @@ function serveDecoy(res, pathname, canaries) {
 }
 
 async function maybeAlert(store, fetchImpl) {
-  const m = store.data.honeypotMeta;
+  const m = store.data.glasshouseMeta;
   const now = Date.now();
   const since = m.lastAlertAt ? now - Date.parse(m.lastAlertAt) : Infinity;
-  if (since < config.HONEYPOT_ALERT_DEDUPE_MINUTES * 60e3) return false; // already buzzed recently
+  if (since < config.GLASSHOUSE_ALERT_DEDUPE_MINUTES * 60e3) return false; // already buzzed recently
   m.lastAlertAt = new Date(now).toISOString();
   try { await pushToReviewers(store, fetchImpl); } catch { /* the hit is logged regardless */ }
   return true;
@@ -109,15 +109,15 @@ async function recordHit(store, req, pathname, info, fetchImpl) {
     severity: info.severity, reason: info.reason,
   };
   if (info.canary) hit.canary = true;
-  store.data.honeypot[hit.id] = hit;
-  store.bump('honeypot.hits');
-  store.bump('honeypot.hits.' + info.severity);
-  store.audit('honeypot', 'honeypot.hit', info.severity + ' ' + String(pathname).slice(0, 80));
+  store.data.glasshouse[hit.id] = hit;
+  store.bump('glasshouse.hits');
+  store.bump('glasshouse.hits.' + info.severity);
+  store.audit('glasshouse', 'glasshouse.hit', info.severity + ' ' + String(pathname).slice(0, 80));
   // Cap in memory so a flood can't grow the store unbounded (the sweep also prunes by age).
-  const ids = Object.keys(store.data.honeypot);
-  if (ids.length > config.HONEYPOT_MAX_HITS) {
-    ids.sort((a, b) => (store.data.honeypot[a].at < store.data.honeypot[b].at ? -1 : 1));
-    for (const id of ids.slice(0, ids.length - config.HONEYPOT_MAX_HITS)) delete store.data.honeypot[id];
+  const ids = Object.keys(store.data.glasshouse);
+  if (ids.length > config.GLASSHOUSE_MAX_HITS) {
+    ids.sort((a, b) => (store.data.glasshouse[a].at < store.data.glasshouse[b].at ? -1 : 1));
+    for (const id of ids.slice(0, ids.length - config.GLASSHOUSE_MAX_HITS)) delete store.data.glasshouse[id];
   }
   // Persist high-signal hits at once; let scanner noise ride to the next periodic sweep-save, so a
   // flood of probes can't force a store diff (O(cameras)) on every request.
@@ -129,7 +129,7 @@ async function recordHit(store, req, pathname, info, fetchImpl) {
  *  normal routing should continue. On a canary-token hit it logs + alerts but returns false, so the
  *  fake token fails auth normally and the attacker isn't tipped off that it was flagged. */
 export async function handle(store, req, res, url, fetchImpl) {
-  if (!config.HONEYPOT_ENABLED) return false;
+  if (!config.GLASSHOUSE_ENABLED) return false;
   const canaries = ensureCanaries(store);
   const pathname = url.pathname;
 
@@ -147,20 +147,20 @@ export async function handle(store, req, res, url, fetchImpl) {
 }
 
 /** Admin-only log view. */
-export function honeypotLog(store, { limit = 200 } = {}) {
-  const all = Object.values(store.data.honeypot || {}).sort((a, b) => (a.at < b.at ? 1 : -1));
+export function glasshouseLog(store, { limit = 200 } = {}) {
+  const all = Object.values(store.data.glasshouse || {}).sort((a, b) => (a.at < b.at ? 1 : -1));
   const isHigh = (h) => h.severity === 'high' || h.severity === 'critical';
   return {
     hits: all.slice(0, limit),
     counts: { total: all.length, high: all.filter(isHigh).length, critical: all.filter((h) => h.severity === 'critical').length },
-    lastAlertAt: (store.data.honeypotMeta && store.data.honeypotMeta.lastAlertAt) || null,
+    lastAlertAt: (store.data.glasshouseMeta && store.data.glasshouseMeta.lastAlertAt) || null,
   };
 }
 
-/** Retention: drop hits older than RETAIN_HONEYPOT_DAYS. */
-export function sweepHoneypot(store, at = Date.now()) {
-  const cutoff = at - config.RETAIN_HONEYPOT_DAYS * 86400e3;
+/** Retention: drop hits older than RETAIN_GLASSHOUSE_DAYS. */
+export function sweepGlasshouse(store, at = Date.now()) {
+  const cutoff = at - config.RETAIN_GLASSHOUSE_DAYS * 86400e3;
   let n = 0;
-  for (const [id, h] of Object.entries(store.data.honeypot || {})) if (Date.parse(h.at) < cutoff) { delete store.data.honeypot[id]; n++; }
+  for (const [id, h] of Object.entries(store.data.glasshouse || {})) if (Date.parse(h.at) < cutoff) { delete store.data.glasshouse[id]; n++; }
   return n;
 }
