@@ -165,8 +165,14 @@ export function createServer(store = openStore()) {
       verified: round(Object.values(store.data.summaries).filter((x) => x.status === 'published' && Date.parse(x.publishAfter) <= now).length, config.PULSE_MIN_VERIFIED),
     };
   };
+  // Security counters (e.g. honeypot.*) must never be publicly visible: a public
+  // honeypot.hits.critical is a "were you detected?" oracle for an attacker. Keep recording
+  // them; just never serve them here. Admins see honeypot activity via the gated
+  // /api/review/honeypot view.
+  const isSensitiveCounter = (k) => k.startsWith('honeypot.');
+  const publicCounters = (c) => Object.fromEntries(Object.entries(c).filter(([k]) => !isSensitiveCounter(k)));
   const transparencyView = () => ({
-    counters: store.data.counters,
+    counters: publicCounters(store.data.counters),
     open: {
       reports: Object.values(store.data.reports).filter((r) => ['submitted', 'in_review', 'under_appeal'].includes(r.status)).length,
       appeals: Object.values(store.data.appeals).filter((a) => a.status === 'open').length,

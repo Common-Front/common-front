@@ -141,7 +141,7 @@ switch (cmd) {
       `# Common Front transparency report`, '',
       `Generated ${new Date().toISOString().slice(0, 10)} · version ${pkg.version} · commit \`${commit}\``, '',
       '## Activity (all time)', '', '| Measure | Count |', '|---|---|',
-      ...Object.entries(d.counters).sort().map(([k, v]) => `| ${k} | ${v} |`), '',
+      ...Object.entries(d.counters).filter(([k]) => !k.startsWith('honeypot.')).sort().map(([k, v]) => `| ${k} | ${v} |`), '',
       '## Right now', '', '| Measure | Count |', '|---|---|',
       `| Reports awaiting review or appeal | ${open} |`,
       `| Open disputes and appeals | ${Object.values(d.appeals).filter((a) => a.status === 'open').length} |`,
@@ -149,7 +149,7 @@ switch (cmd) {
       `| Active legal holds | ${Object.values(d.holds).filter((h) => h.confirmedBy).length} |`,
       `| Active reviewers | ${Object.values(d.reviewers).filter((r) => r.active).length} (with two-factor: ${Object.values(d.reviewers).filter((r) => r.active && r.totpSecret).length}) |`, '',
       '## Configuration in force', '', '| Setting | Value |', '|---|---|',
-      ...Object.entries(config).filter(([k]) => !['MASTER_KEY_HEX', 'DATA_DIR', 'LIMITS', 'VAPID_SUBJECT'].includes(k)).map(([k, v]) => `| ${k} | ${v} |`), '',
+      ...Object.entries(config).filter(([k]) => !['MASTER_KEY_HEX', 'DATA_DIR', 'LIMITS', 'VAPID_SUBJECT'].includes(k) && !k.startsWith('HONEYPOT')).map(([k, v]) => `| ${k} | ${v} |`), '',
       '## Legal requests', '', '_Operator: fill in requests received, complied with, challenged, and anything you are legally barred from disclosing._', '',
     ];
     console.log(lines.join('\n'));
