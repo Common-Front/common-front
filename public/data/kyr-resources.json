@@ -1,13 +1,14 @@
 {
  "_about": "Know Your Rights help resources for Common Front. National resources are shown to everyone; state/local resources show when the app knows the user's region (location stays on the device). Common Front covers three threats, so national resources are grouped by 'threat': immigration (ICE/CBP), police (police misconduct), and hate (organized hate). Every entry was cross-checked against at least two current public sources on the 'verified' date. Numbers and hotlines change — re-verify before each release. type: report = report an incident / rapid response; legal = legal help / find a lawyer; kyr = know-your-rights info; detention = help for people in ICE detention.",
- "verified": "2026-12-04",
+ "verified": "2026-12-17",
  "sources": [
   "CLINIC (Catholic Legal Immigration Network) 50-State Rapid Response Numbers, updated 2026-01",
   "2026 Rapid Response Networks, Hotlines & Resources directory, updated 2026-03",
   "United We Dream (unitedwedream.org/migrawatch), Freedom for Immigrants (freedomforimmigrants.org/hotline)",
   "National Lawyers Guild (nlg.org Mass Defense / Federal Defense), National Police Accountability Project (nlg-npap.org)",
   "SPLC (splcenter.org/reporthate), Lawyers' Committee for Civil Rights Under Law (lawyerscommittee.org), ACLU (aclu.org/know-your-rights)",
-  "Washington Lawyers' Committee + ACLU-DC/MD/VA DMV resources; PODER Virginia / Legal Aid Justice Center (justice4all.org); National Immigration Legal Services Directory (immigrationlawhelp.org); organization websites and recent local/state news (per entry)"
+  "Washington Lawyers' Committee + ACLU-DC/MD/VA DMV resources; PODER Virginia / Legal Aid Justice Center (justice4all.org); National Immigration Legal Services Directory (immigrationlawhelp.org); organization websites and recent local/state news (per entry)",
+  "Resist-path additions (bail/record/observe/hate) live-verified 2026-12-17: NBFN/Community Justice Exchange, ACLU, WITNESS, The Bail Project, FBI/DOJ, ADL, Stop AAPI Hate, VictimConnect"
  ],
  "national": [
   {
@@ -107,6 +108,82 @@
    "display": "334-956-8200",
    "url": "https://www.splcenter.org/reporthate",
    "note": "Confidentially document a hate or bias incident with the Southern Poverty Law Center. This records and investigates — it is not an emergency line. Call 911 if you are in immediate danger.",
+   "verified": true
+  },
+  {
+   "name": "National Bail Fund Network — find a local bail or bond fund",
+   "type": "legal",
+   "threat": "immigration",
+   "url": "https://www.communityjusticeexchange.org/en/nbfn-directory",
+   "note": "Searchable directory of community bail and immigration-bond funds, by state — the best way to find a fund near you.",
+   "verified": true
+  },
+  {
+   "name": "ACLU — Filming ICE Interactions Safely",
+   "type": "kyr",
+   "threat": "immigration",
+   "url": "https://www.aclu.org/news/immigrants-rights/your-questions-answered-filming-ice-interactions-safely",
+   "note": "Your right to record ICE in public, and the limits — filming from nearby is not obstruction.",
+   "verified": true
+  },
+  {
+   "name": "ACLU — Recording Police and Federal Agents",
+   "type": "kyr",
+   "threat": "police",
+   "url": "https://www.aclu.org/know-your-rights/recording-and-documenting-police-and-federal-agents",
+   "note": "Your right to record police, ICE, and federal agents in public. They may never make you delete footage.",
+   "verified": true
+  },
+  {
+   "name": "WITNESS — Filming Protests and Police Abuse",
+   "type": "kyr",
+   "threat": "police",
+   "url": "https://www.witness.org/portfolio_page/filming-protests-and-police-abuse/",
+   "note": "How to film safely at protests and make footage count — capture badge numbers, say the date and place, work as a team.",
+   "verified": true
+  },
+  {
+   "name": "The Bail Project — free bail help",
+   "type": "legal",
+   "threat": "police",
+   "url": "https://bailproject.org/help/",
+   "note": "Free help paying bail in branch cities — never charges fees. Request help through the online form.",
+   "verified": true
+  },
+  {
+   "name": "FBI — Report a Hate Crime",
+   "type": "report",
+   "threat": "hate",
+   "tel": "18002255324",
+   "display": "1-800-CALL-FBI",
+   "url": "https://www.fbi.gov/investigate/civilrights/hate-crimes",
+   "note": "Report a hate crime online or by phone — you can stay anonymous, as a victim or a witness.",
+   "verified": true
+  },
+  {
+   "name": "ADL — Report an Antisemitic or Bias Incident",
+   "type": "report",
+   "threat": "hate",
+   "url": "https://www.adl.org/report-incident",
+   "note": "Report antisemitic, bias, or discriminatory incidents; legal and support options follow.",
+   "verified": true
+  },
+  {
+   "name": "Stop AAPI Hate — Report Hate",
+   "type": "report",
+   "threat": "hate",
+   "url": "https://stopaapihate.org/report-hate/",
+   "note": "Report anti-Asian and anti-Pacific-Islander hate, in 20+ languages.",
+   "verified": true
+  },
+  {
+   "name": "VictimConnect — crime-victim helpline",
+   "type": "report",
+   "threat": "hate",
+   "tel": "18554842846",
+   "display": "1-855-484-2846",
+   "url": "https://victimconnect.org/",
+   "note": "National helpline that connects crime-victims (including hate-crime) to local support — phone or live chat, weekdays.",
    "verified": true
   }
  ],
