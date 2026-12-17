@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// White-hat honeypot + canary tripwire. See docs/SECURITY_HONEYPOT.md.
+// White-hat glasshouse + canary tripwire. See docs/SECURITY_GLASSHOUSE.md.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,7 +10,7 @@ process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'cf-hp-test-'));
 process.env.MASTER_KEY_HEX = 'a'.repeat(64);
 
 const { Store } = await import('../server/store.js');
-const HP = await import('../server/honeypot.js');
+const HP = await import('../server/glasshouse.js');
 
 const freshStore = () => new Store(fs.mkdtempSync(path.join(os.tmpdir(), 'cf-hp-s-')));
 const mkReq = (pathname, { method = 'GET', headers = {} } = {}) =>
@@ -38,7 +38,7 @@ test('a scanner probe is served a decoy and logged low severity, never alerts', 
   assert.equal(handled, true);
   assert.equal(res.code, 200);
   assert.match(res.body, /CF_ADMIN_TOKEN=/); // the decoy embeds a canary
-  const log = HP.honeypotLog(s);
+  const log = HP.glasshouseLog(s);
   assert.equal(log.counts.total, 1);
   assert.equal(log.hits[0].severity, 'low');
   assert.equal(c.n, 0); // noise never buzzes
@@ -48,7 +48,7 @@ test('a trap bait path is high severity and buzzes on-duty reviewers', async () 
   const s = freshStore(); onDuty(s); const c = counter();
   const handled = await HP.handle(s, mkReq('/api/internal/backup'), mkRes(), U('/api/internal/backup'), c.fetch);
   assert.equal(handled, true);
-  const log = HP.honeypotLog(s);
+  const log = HP.glasshouseLog(s);
   assert.equal(log.hits[0].severity, 'high');
   assert.equal(log.counts.high, 1);
   assert.equal(c.n, 1);
@@ -60,8 +60,8 @@ test('a planted canary used on a request is critical, alerts, and does not short
   const res = mkRes();
   const handled = await HP.handle(s, mkReq('/api/summaries', { headers: { authorization: 'Bearer ' + adminToken } }), res, U('/api/summaries'), c.fetch);
   assert.equal(handled, false);      // routing continues; the fake token fails auth normally
-  assert.notEqual(res.ended, true);  // the honeypot served nothing
-  const log = HP.honeypotLog(s);
+  assert.notEqual(res.ended, true);  // the glasshouse served nothing
+  const log = HP.glasshouseLog(s);
   assert.equal(log.counts.critical, 1);
   assert.equal(log.hits[0].canary, true);
   assert.equal(c.n, 1);
@@ -78,14 +78,14 @@ test('a normal path is ignored entirely', async () => {
   const s = freshStore();
   const handled = await HP.handle(s, mkReq('/api/summaries'), mkRes(), U('/api/summaries'));
   assert.equal(handled, false);
-  assert.equal(HP.honeypotLog(s).counts.total, 0);
+  assert.equal(HP.glasshouseLog(s).counts.total, 0);
 });
 
-test('sweepHoneypot drops hits past retention', async () => {
+test('sweepGlasshouse drops hits past retention', async () => {
   const s = freshStore();
   await HP.handle(s, mkReq('/.env'), mkRes(), U('/.env'));
-  const id = Object.keys(s.data.honeypot)[0];
-  s.data.honeypot[id].at = new Date(Date.now() - 999 * 86400e3).toISOString();
-  assert.equal(HP.sweepHoneypot(s), 1);
-  assert.equal(HP.honeypotLog(s).counts.total, 0);
+  const id = Object.keys(s.data.glasshouse)[0];
+  s.data.glasshouse[id].at = new Date(Date.now() - 999 * 86400e3).toISOString();
+  assert.equal(HP.sweepGlasshouse(s), 1);
+  assert.equal(HP.glasshouseLog(s).counts.total, 0);
 });

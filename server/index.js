@@ -16,7 +16,7 @@ import { stripImageMetadata } from './imgstrip.js';
 import * as V from './volunteers.js';
 import * as RS from './resources.js';
 import * as CAM from './cameras.js';
-import * as HP from './honeypot.js';
+import * as GH from './glasshouse.js';
 import * as COV from './coverage.js';
 import { issueChallenge, verifyPow, sourceKey, hashToken, verifyPassword, hashPassword, decryptEvidence, decryptSmall, verifyTotp, randomId } from './crypto.js';
 
@@ -165,8 +165,13 @@ export function createServer(store = openStore()) {
       verified: round(Object.values(store.data.summaries).filter((x) => x.status === 'published' && Date.parse(x.publishAfter) <= now).length, config.PULSE_MIN_VERIFIED),
     };
   };
+  // Glasshouse counters are internal-only and must never appear on any public endpoint.
+  // Admins see glasshouse activity via the gated /api/review/glasshouse view. The legacy
+  // 'honeypot.' prefix is filtered too, for stores written before the rename.
+  const isInternalCounter = (k) => k.startsWith('glasshouse.') || k.startsWith('honeypot.');
+  const publicCounters = (c) => Object.fromEntries(Object.entries(c).filter(([k]) => !isInternalCounter(k)));
   const transparencyView = () => ({
-    counters: store.data.counters,
+    counters: publicCounters(store.data.counters),
     open: {
       reports: Object.values(store.data.reports).filter((r) => ['submitted', 'in_review', 'under_appeal'].includes(r.status)).length,
       appeals: Object.values(store.data.appeals).filter((a) => a.status === 'open').length,
@@ -809,7 +814,7 @@ export function createServer(store = openStore()) {
     RS.removeFromDenylist(store, me, { number: b.number, host: b.host }); store.save(); return { ok: true };
   });
 
-  on('GET', '/api/review/honeypot', (req) => { admin(req); return HP.honeypotLog(store); });
+  on('GET', '/api/review/glasshouse', (req) => { admin(req); return GH.glasshouseLog(store); });
 
   // ------------------------------------------------------------------ static files
   function serveStatic(req, res) {
@@ -863,8 +868,8 @@ export function createServer(store = openStore()) {
 
   return http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
-    // Honeypot tripwire: catch recon on bait paths and any use of a planted canary token first.
-    if (await HP.handle(store, req, res, url)) return;
+    // Glasshouse tripwire: catch recon on bait paths and any use of a planted canary token first.
+    if (await GH.handle(store, req, res, url)) return;
     if (url.pathname.startsWith('/api/')) {
       // Federation: allow cross-origin API calls ONLY from other nodes listed in our registry,
       // so a client served by a peer node can report to / read from this one. Never a wildcard.
@@ -923,7 +928,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const runBackup = () => { try { const b = store.backup(); console.log(`[common-front] backup written; ${b.pruned} expired backup(s) removed`); } catch (e) { console.error('[common-front] backup failed:', e.message); } };
     setInterval(runBackup, config.BACKUP_INTERVAL_HOURS * 3600e3).unref();
   }
-  const runSweep = () => { try { D.sweep(store); A.sweepAlerts(store); V.sweepVolunteers(store); RS.sweepResources(store); CAM.sweepCameras(store); HP.sweepHoneypot(store); COV.pruneCoverage(store, Date.now()); store.save(); } catch (e) { console.error('[common-front] sweep failed:', e.message); } };
+  const runSweep = () => { try { D.sweep(store); A.sweepAlerts(store); V.sweepVolunteers(store); RS.sweepResources(store); CAM.sweepCameras(store); GH.sweepGlasshouse(store); COV.pruneCoverage(store, Date.now()); store.save(); } catch (e) { console.error('[common-front] sweep failed:', e.message); } };
   runSweep();
   setInterval(runSweep, config.SWEEP_INTERVAL_MINUTES * 60e3).unref();
   M.startMirror(store);
