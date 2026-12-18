@@ -768,5 +768,10 @@
  "theme.intersex": "Intersex",
  "theme.disability": "Disability Pride",
  "theme.group.solidarity": "Pagkakaisa",
- "theme.group.national": "Ayon sa bansa"
+ "theme.group.national": "Ayon sa bansa",
+ "doors.privacy": "Walang itinatago tungkol sa kung aling landas ang pipiliin mo — wala sa amin, wala sa iyong telepono.",
+ "live.here.note": "Ginagamit ang iyong tinatayang lokasyon para i-sentro ang bilog — hindi ito kailanman umaalis sa iyong telepono.",
+ "resist.resources.btn": "Tingnan ang mga mapagkukunan",
+ "push.blocked": "Naka-block ang mga notipikasyon para sa site na ito. Buksan ang mga setting ng site sa iyong browser — i-tap ang icon ng kandado o impormasyon sa address bar, pagkatapos ay Mga Pahintulot, pagkatapos ay Mga Notipikasyon, at piliin ang Payagan — pagkatapos ay bumalik at i-on ang mga ito.",
+ "theme.lowsensory": "Mababang sensory (kalmado)"
 }

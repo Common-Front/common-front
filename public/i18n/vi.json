@@ -811,5 +811,10 @@
  "resist.weigh.h": "Những điều cần cân nhắc",
  "resist.weigh.p": "Đứng lên là điều mạnh mẽ, và cũng có rủi ro. Tại một cuộc biểu tình: bị bắt, bị thương, có hồ sơ. Nếu bạn không có giấy tờ: tiếp xúc với ICE hoặc cảnh sát có thể dẫn đến bị giam hoặc trục xuất — cái giá mà một người biểu tình có quốc tịch không phải gánh. Khi đối đầu với các nhóm thù hận có tổ chức: lời đe dọa hoặc bạo lực từ họ. Không điều nào trong số đó là lý do để ngồi yên. Đó là lý do để lên kế hoạch — chọn vai trò của bạn (một số an toàn hơn: chuỗi điện thoại, hỗ trợ người bị giam, gây quỹ, quay phim từ bên kia đường) và biết mình đang bước vào điều gì.",
  "resist.resources.h": "Nơi nhận trợ giúp",
- "resist.resources.p": "Biết quyền của bạn, người quan sát pháp lý, phản ứng nhanh, quỹ tiền bảo lãnh và hơn thế nữa — các nguồn lực đã được kiểm chứng sắp có ở đây."
+ "resist.resources.p": "Biết quyền của bạn, người quan sát pháp lý, phản ứng nhanh, quỹ tiền bảo lãnh và hơn thế nữa — các nguồn lực đã được kiểm chứng sắp có ở đây.",
+ "doors.privacy": "Không có gì về con đường bạn chọn được lưu lại — không ở phía chúng tôi, cũng không trên điện thoại của bạn.",
+ "live.here.note": "Dùng vị trí gần đúng của bạn để căn giữa vòng tròn — nó không bao giờ rời khỏi điện thoại của bạn.",
+ "resist.resources.btn": "Xem các nguồn trợ giúp",
+ "push.blocked": "Thông báo đang bị chặn cho trang này. Mở cài đặt trang trong trình duyệt của bạn — chạm vào biểu tượng ổ khóa hoặc thông tin trên thanh địa chỉ, rồi Quyền, rồi Thông báo, và chọn Cho phép — sau đó quay lại và bật chúng lên.",
+ "theme.lowsensory": "Ít kích thích giác quan (yên tĩnh)"
 }

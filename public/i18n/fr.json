@@ -768,5 +768,10 @@
  "theme.intersex": "Intersexe",
  "theme.disability": "Fierté du handicap",
  "theme.group.solidarity": "Solidarité",
- "theme.group.national": "Par pays"
+ "theme.group.national": "Par pays",
+ "doors.privacy": "Rien de ce que vous choisissez comme voie n'est enregistré — ni de notre côté, ni sur votre téléphone.",
+ "live.here.note": "Utilise votre position approximative pour centrer le cercle — elle ne quitte jamais votre téléphone.",
+ "resist.resources.btn": "Voir les ressources",
+ "push.blocked": "Les notifications sont bloquées pour ce site. Ouvrez les paramètres du site dans votre navigateur — touchez l'icône de cadenas ou d'information dans la barre d'adresse, puis Autorisations, puis Notifications, et choisissez Autoriser — puis revenez et activez-les.",
+ "theme.lowsensory": "Faible stimulation sensorielle (calme)"
 }
