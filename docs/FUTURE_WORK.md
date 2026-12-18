@@ -4,6 +4,13 @@
 Features that are built and reviewed but deliberately **not** in the running app yet. Each
 points at the commit where the full implementation lives, so resuming is one step.
 
+> **Product direction & adoption strategy** now live in companion docs: the must-have feature
+> set in [FLAGSHIP_FEATURES.md](FLAGSHIP_FEATURES.md), the prioritized plan in
+> [ADOPTION_BACKLOG.md](ADOPTION_BACKLOG.md), the deep-research basis in
+> [ADOPTION_RESEARCH.md](ADOPTION_RESEARCH.md), and the partner-vetting one-pager in
+> [ORG_SECURITY_BRIEF.md](ORG_SECURITY_BRIEF.md). Several items below (verifiable record, offline
+> report queue, iOS install prompt) are flagship-feature building blocks.
+
 ## Security backlog from the 2026-12-05 audit
 
 Full detail, evidence and fixes in [SECURITY_AUDIT_2026-12-05.md](../SECURITY_AUDIT_2026-12-05.md).
