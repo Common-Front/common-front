@@ -44,7 +44,9 @@ because a change in the code silently makes copy elsewhere stale or incomplete:
    (`how.*`), About (`about.*`), the Stay Safe / Resist doors (`door.*`), Share (`share.*`) and
    Install (`install.*`) — and reflect a new flagship capability where it belongs. Favor the right
    surface over every surface: a line on every page re-creates the overwhelm we fight. About carries
-   the full description; home and How stay lean.
+   the full description; home and How stay lean. **Keep these updates subtle and non-disruptive**
+   unless a change is explicitly meant to be prominent — reflect a new capability in a clause or a
+   line, never rewrite a working section around it.
 3. **Voice.** Run `node scripts/voice-lint.mjs` and resolve any new candidates.
 4. **Translations.** When you change an English string materially, delete that key from each
    `public/i18n/*.json` so non-English users fall back to the current English instead of stale
