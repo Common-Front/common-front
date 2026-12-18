@@ -176,7 +176,7 @@ const ROUTES = {
   vault: viewVault, cameras: viewCameras,
 };
 // Which of the four main places each screen belongs to.
-const SECTION = { help: 'help', stay: '-', resist: '-', kyr: 'help', how: 'help', suggest: 'help', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', press: '-', install: 'join', 'report-camera': 'map', transparency: '-', verify: '-', vault: '-', cameras: 'map' };
+const SECTION = { help: 'help', stay: '-', resist: '-', safety: '-', kyr: 'help', how: 'help', suggest: 'help', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', press: '-', install: 'join', 'report-camera': 'map', transparency: '-', verify: '-', vault: '-', cameras: 'map' };
 // Navigate without pushing a new history entry, so the app stays a single entry
 // and Quick Exit (which replaces it with a decoy) can't be walked back into.
 function go(hash) { if (hash && hash !== location.hash) history.replaceState(null, '', hash); route(); }
@@ -934,7 +934,7 @@ function viewStay() {
       <a class="path-card" href="#/kyr"><strong>${t('stay.kyr.h')}</strong><span>${t('stay.kyr.p')}</span></a>
       <a class="path-card" href="#/alerts"><strong>${t('stay.raids.h')}</strong><span>${t('stay.raids.p')}</span></a>
       <a class="path-card" href="#/vault"><strong>${t('vault.card.h')}</strong><span>${t('vault.card.p')}</span></a>
-      <a class="path-card" href="#/help/safety"><strong>${t('stay.lock.h')}</strong><span>${t('stay.lock.p')}</span></a>
+      <a class="path-card" href="#/safety"><strong>${t('stay.lock.h')}</strong><span>${t('stay.lock.p')}</span></a>
       <a class="path-card" href="#/help"><strong>${t('stay.help.h')}</strong><span>${t('stay.help.p')}</span></a>
     </div>`;
 }
@@ -1049,28 +1049,15 @@ function viewResist() {
     <section class="path-sec weigh"><h2>${t('resist.weigh.h')}</h2><p>${t('resist.weigh.p')}</p></section>
     <section class="path-sec resources"><h2>${t('resist.resources.h')}</h2><p>${t('resist.resources.p')}</p><a class="btn secondary" href="#/help">${t('resist.resources.btn')}</a></section>`;
 }
-function viewSafety() { go('#/help/safety'); }
+function viewSafety() {
+  app.innerHTML = `<h1>${t('sec.h1')}</h1>${safetyBody()}${translationNote()}`;
+  wireSafetyTopics();
+}
 
 async function viewHelp(arg) {
-  const mode = arg === 'tech' ? 'tech' : arg === 'safety' ? 'safety' : 'support';
-  const seg = `<div class="seg seg3" role="group" aria-label="${tt('nav.help')}"><a href="#/help"${mode === 'support' ? ' aria-current="page"' : ''}>${t('help.seg.support')}</a><a href="#/help/tech"${mode === 'tech' ? ' aria-current="page"' : ''}>${t('help.seg.tech')}</a><a href="#/help/safety"${mode === 'safety' ? ' aria-current="page"' : ''}>${t('sec.link')}</a></div>`;
-  if (mode === 'safety') {
-    app.innerHTML = `<h1>${t('sec.h1')}</h1>${seg}${safetyBody()}${translationNote()}`;
-    wireSafetyTopics();
-    return;
-  }
-  if (mode === 'tech') {
-    app.innerHTML = `<h1>${t('help.tech.h1')}</h1>${seg}<p class="lede">${t('help.tech.lede')}</p>
-      <div class="roles3">
-        <div class="card"><strong>${t('help.tech.host.h')}</strong><p>${t('help.tech.host.p')}</p><p><a href="#/join/host">${t('join.host')}</a></p></div>
-        <div class="card"><strong>${t('help.tech.how.h')}</strong><p>${t('help.tech.how.p')}</p><p><a href="#/how">${t('how.link')}</a></p></div>
-        <div class="card"><strong>${t('help.tech.docs.h')}</strong><p>${t('help.tech.docs.p')}</p><p><a href="${esc(META.sourceUrl)}" target="_blank" rel="noopener noreferrer">${t('foot.code')}</a></p></div>
-        <div class="card"><strong>${t('help.tech.contact.h')}</strong><p>${t('help.tech.contact.p', { _email: `<a href="mailto:${esc(META.contacts.admin)}">${esc(META.contacts.admin)}</a>` })}</p></div>
-      </div>${translationNote()}`;
-    return;
-  }
+  if (arg === 'safety') return go('#/safety'); // Safety moved to its own page; keep old links working
   const K = KYR || await api('/data/kyr-resources.json').catch(() => null);
-  if (!K) { app.innerHTML = `<h1>${t('help.h1')}</h1>${seg}<p class="error">${t('load.fail', { msg: '' })}</p>`; return; }
+  if (!K) { app.innerHTML = `<h1>${t('help.h1')}</h1><p class="error">${t('load.fail', { msg: '' })}</p>`; return; }
   // Three tiers: national (always, grouped by the three threats Common Front covers) and
   // local (driven by on-device location). We never pretend to coverage we can't staff \u2014
   // where a region has no vetted local resources, we say so plainly. See docs/FUTURE_WORK.md.
@@ -1126,7 +1113,7 @@ async function viewHelp(arg) {
       <p class="small muted">${t('help.cov.' + cov, { state: code })}</p>
       ${capList(local, cov === 'deep')}</section>`;
   }
-  app.innerHTML = `<h1>${t('help.h1')}</h1>${seg}
+  app.innerHTML = `<h1>${t('help.h1')}</h1>
     <p class="dline">${t('help.danger')}</p>
     <section class="suggest-cta">
       <h2>${t('help.suggest.h')}</h2>
