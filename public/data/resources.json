@@ -523,28 +523,6 @@
    ]
   },
   {
-   "id": "md-oag-hate",
-   "category": "hate",
-   "name": "Maryland Attorney General hate crimes hotline",
-   "what": "Report hate crimes and bias incidents in Maryland and get connected to resources. You can also report online. Call 911 first in an emergency.",
-   "serves": [
-    "md"
-   ],
-   "phones": [
-    {
-     "label": "Hotline",
-     "number": "+18664818361",
-     "display": "1-866-481-8361"
-    }
-   ],
-   "url": "https://nohomeforhate.md.gov",
-   "checked": "2026-11",
-   "sources": [
-    "https://www.marylandattorneygeneral.gov/Pages/CivilRights/HateCrimes.aspx",
-    "https://www.marylandattorneygeneral.gov/press/2024/060424a.pdf"
-   ]
-  },
-  {
    "id": "moco-ohr",
    "category": "hate",
    "name": "Montgomery County Office of Human Rights",
@@ -1004,24 +982,6 @@
    "sources": [
     "https://peoples-law.org/node/51316",
     "https://search.211md.org/search/479c45d3-d98d-5df7-8d27-cfb62b7fa55c"
-   ]
-  },
-  {
-   "id": "nohateva",
-   "category": "hate",
-   "name": "No Hate VA (Virginia Attorney General)",
-   "what": "Report a hate crime or bias incident in Virginia and connect with victim resources through the Attorney General's office.",
-   "serves": [
-    "va"
-   ],
-   "phones": [],
-   "url": "https://oag.state.va.us/programs-outreach/no-hate-va",
-   "languages": [
-    "en"
-   ],
-   "checked": "2026-12",
-   "sources": [
-    "https://oag.state.va.us/programs-outreach/no-hate-va"
    ]
   },
   {

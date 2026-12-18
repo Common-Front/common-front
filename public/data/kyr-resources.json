@@ -8,7 +8,7 @@
   "National Lawyers Guild (nlg.org Mass Defense / Federal Defense), National Police Accountability Project (nlg-npap.org)",
   "SPLC (splcenter.org/reporthate), Lawyers' Committee for Civil Rights Under Law (lawyerscommittee.org), ACLU (aclu.org/know-your-rights)",
   "Washington Lawyers' Committee + ACLU-DC/MD/VA DMV resources; PODER Virginia / Legal Aid Justice Center (justice4all.org); National Immigration Legal Services Directory (immigrationlawhelp.org); organization websites and recent local/state news (per entry)",
-  "Resist-path additions (bail/record/observe/hate) live-verified 2026-12-17: NBFN/Community Justice Exchange, ACLU, WITNESS, The Bail Project, FBI/DOJ, ADL, Stop AAPI Hate, VictimConnect"
+  "Resist-path additions (bail/record/observe/hate) live-verified 2026-12-17: NBFN/Community Justice Exchange, ACLU, WITNESS, The Bail Project, Stop AAPI Hate, VictimConnect"
  ],
  "national": [
   {
@@ -148,24 +148,6 @@
    "threat": "police",
    "url": "https://bailproject.org/help/",
    "note": "Free help paying bail in branch cities — never charges fees. Request help through the online form.",
-   "verified": true
-  },
-  {
-   "name": "FBI — Report a Hate Crime",
-   "type": "report",
-   "threat": "hate",
-   "tel": "18002255324",
-   "display": "1-800-CALL-FBI",
-   "url": "https://www.fbi.gov/investigate/civilrights/hate-crimes",
-   "note": "Report a hate crime online or by phone — you can stay anonymous, as a victim or a witness.",
-   "verified": true
-  },
-  {
-   "name": "ADL — Report an Antisemitic or Bias Incident",
-   "type": "report",
-   "threat": "hate",
-   "url": "https://www.adl.org/report-incident",
-   "note": "Report antisemitic, bias, or discriminatory incidents; legal and support options follow.",
    "verified": true
   },
   {
