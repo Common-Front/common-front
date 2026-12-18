@@ -814,5 +814,7 @@
  "theme.intersex": "Intersexual",
  "theme.disability": "Orgullo de la discapacidad",
  "theme.group.solidarity": "Solidaridad",
- "theme.group.national": "Por país"
+ "theme.group.national": "Por país",
+ "push.blocked": "Las notificaciones están bloqueadas para este sitio. Abre la configuración del sitio en tu navegador — toca el icono de candado o de información en la barra de direcciones, luego Permisos, luego Notificaciones, y elige Permitir — después vuelve y actívalas.",
+ "theme.lowsensory": "Bajo estímulo sensorial (tranquilo)"
 }

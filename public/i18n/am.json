@@ -768,5 +768,10 @@
  "theme.intersex": "ኢንተርሴክስ",
  "theme.disability": "የአካል ጉዳተኝነት ኩራት",
  "theme.group.solidarity": "አንድነት",
- "theme.group.national": "በአገር"
+ "theme.group.national": "በአገር",
+ "doors.privacy": "የመረጥከው መንገድ የትኛውም መረጃ አይቀመጥም — በእኛ በኩልም፣ በስልክህ ላይም።",
+ "live.here.note": "ክቡን መሃል ለማድረግ ግምታዊ ቦታህን ይጠቀማል — ከስልክህ ፈጽሞ አይወጣም።",
+ "resist.resources.btn": "መርጃዎቹን ይመልከቱ",
+ "push.blocked": "ለዚህ ጣቢያ ማሳወቂያዎች ታግደዋል። የአሳሽህን የጣቢያ ቅንብሮች ክፈት — በአድራሻ መስመሩ ላይ ያለውን የቁልፍ ወይም የመረጃ አዶ ንካ፣ ከዚያ ፈቃዶች፣ ከዚያ ማሳወቂያዎች፣ እና ፍቀድ የሚለውን ምረጥ — ከዚያ ተመልሰህ አብራቸው።",
+ "theme.lowsensory": "ዝቅተኛ ስሜት (የተረጋጋ)"
 }
