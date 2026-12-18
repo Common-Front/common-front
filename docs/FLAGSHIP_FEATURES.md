@@ -116,6 +116,14 @@ person (stays clear of the Citizen line).
 **Rides on:** alerts + no-payload push + verification + independence check (all built). New: the
 call-for-support flag, anonymous responder signals, ephemeral incident thread.
 
+**Two phases + legal posture:** the sketch above is **Phase 1** (reactive witness call on a verified
+incident). **Phase 2** adds *commit-to-assemble* — when enough people independently commit in an area, a
+lawful assembly surfaces as forming. Both phases, their threat model, and how the feature is built to
+**maximize legal protection for users and operators** (anonymity by construction; neutral,
+viewpoint-neutral conduit for user-generated lawful coordination; no obstruction; data minimization;
+federation) are specced in `docs/RAPID_RESPONSE_DESIGN.md`. First-Amendment-protected activity only;
+requires civil-liberties legal review (NLG / ACLU / EFF) before Phase 1 ships.
+
 ---
 
 ## F4 — Verifiable accountability record + pattern views
