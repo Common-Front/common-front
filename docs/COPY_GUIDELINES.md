@@ -32,6 +32,29 @@ claim is the most dangerous thing we can ship. So:
   feature not yet built — is a dishonest, misleading claim even when the drift is unintentional.
   If you can't verify it in the code, don't ship it.
 
+### Audit copy after every major change (highest priority)
+
+A **major change** is any PR that adds, removes, renames, or reworks a user-facing feature, page,
+or flow. When you ship one, audit the *whole app's* copy — not only the strings you touched —
+because a change in the code silently makes copy elsewhere stale or incomplete:
+
+1. **Stale references.** Grep `public/i18n/` and `docs/` for the old feature's name, label, and
+   verbs. A removed feature still described, or an old name for a renamed one, is a false claim.
+2. **Missing mentions.** Re-read the self-describing surfaces — home (`home.*`), How it works
+   (`how.*`), About (`about.*`), the Stay Safe / Resist doors (`door.*`), Share (`share.*`) and
+   Install (`install.*`) — and reflect a new flagship capability where it belongs. Favor the right
+   surface over every surface: a line on every page re-creates the overwhelm we fight. About carries
+   the full description; home and How stay lean.
+3. **Voice.** Run `node scripts/voice-lint.mjs` and resolve any new candidates.
+4. **Translations.** When you change an English string materially, delete that key from each
+   `public/i18n/*.json` so non-English users fall back to the current English instead of stale
+   localized text, and flag it for the next translation sweep. Never leave a translation that
+   contradicts the English.
+5. **Verify.** `node scripts/check-i18n.mjs` must pass.
+
+(Added 2026-12-18, after the detention vault, the surveillance-camera map, and the move to
+offline-on-phone KYR shipped without the About page being updated to reflect them.)
+
 ## Every cited source must be real, referenceable, and fact-checked (highest priority)
 
 People will call these numbers and trust these organizations in an emergency. A fabricated,
