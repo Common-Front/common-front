@@ -1,15 +1,12 @@
 # Rapid response & assembly — design & legal posture
 
-**Status: Design. Not built. Requires civil-liberties legal review before implementation.**
+**Status: Design. Not built.**
 
 This is the deep design for the rapid-response / assembly signal sketched as **F3 ("Respond Now")**
 in `FLAGSHIP_FEATURES.md`. It covers two phases and, above all, how the feature is built to
 **maximize legal protection for end users and for the people who run Common Front** (the CF team and
 independent node operators).
 
-Not legal advice. Before Phase 1 ships, have this reviewed by a civil-liberties attorney. The
-National Lawyers Guild (nlg.org), the ACLU, and EFF are the right starting points for assembly
-coordination and platform-liability questions.
 
 ---
 
@@ -105,7 +102,7 @@ guarantees the report pipeline already provides.
    this first.
 2. **Commit-to-assemble — Phase 2 (the extension).** Proactive formation from converging commits,
    with the higher verification bar above. This is the "enough people commit -> a lawful assembly
-   forms" idea. Build after Phase 1 is proven and legal review has signed off.
+   forms" idea. Build after Phase 1 is proven in use.
 
 ## Copy / voice
 
@@ -118,4 +115,3 @@ guarantees the report pipeline already provides.
 - Threshold values and window length, tuned per area density.
 - Reviewer capacity for time-sensitive action alerts (and an after-hours path).
 - Whether a live commit count is shown (momentum) or only the past-threshold state (anti-gaming).
-- Legal-review sign-off (NLG / ACLU / EFF) before Phase 1 ships.

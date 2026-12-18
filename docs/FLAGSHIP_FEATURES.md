@@ -121,8 +121,7 @@ incident). **Phase 2** adds *commit-to-assemble* — when enough people independ
 lawful assembly surfaces as forming. Both phases, their threat model, and how the feature is built to
 **maximize legal protection for users and operators** (anonymity by construction; neutral,
 viewpoint-neutral conduit for user-generated lawful coordination; no obstruction; data minimization;
-federation) are specced in `docs/RAPID_RESPONSE_DESIGN.md`. First-Amendment-protected activity only;
-requires civil-liberties legal review (NLG / ACLU / EFF) before Phase 1 ships.
+federation) are specced in `docs/RAPID_RESPONSE_DESIGN.md`. First-Amendment-protected activity only.
 
 ---
 
