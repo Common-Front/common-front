@@ -13,7 +13,18 @@ start="$(date -Is)"
 echo "START $start" >"$MAINT_DIR/seed.status"
 if LIVE_DATA_DIR="$LIVE_DATA_DIR" SEED_LOG="$MAINT_DIR/seed.log" bash "$APP_DIR/scripts/seed-cameras.sh" >>"$MAINT_DIR/seed.log" 2>&1; then
   logger -t cf-seed "ok (started $start)"
-  echo "OK $(date -Is) started=$start" >"$MAINT_DIR/seed.status"; exit 0
+  echo "OK $(date -Is) started=$start" >"$MAINT_DIR/seed.status"
+  # Post-seed: write stale-camera retirement CANDIDATES (DRY RUN — never applies). A reviewer reads
+  # $MAINT_DIR/retire-candidates.log and, only if the candidates look right, runs the retirement
+  # by hand with --apply. Non-fatal: a failed report never fails the seed.
+  {
+    echo "===== retirement dry-run after seed $(date -Is) ====="
+    ( set -a; [ -f /etc/common-front/env ] && . /etc/common-front/env; set +a
+      DATA_DIR="${DATA_DIR:-$LIVE_DATA_DIR}" node "$APP_DIR/scripts/retire-stale-cameras.mjs" )
+  } >>"$MAINT_DIR/retire-candidates.log" 2>&1 \
+    && logger -t cf-seed "retirement dry-run -> $MAINT_DIR/retire-candidates.log" \
+    || logger -t cf-seed "retirement dry-run failed (non-fatal)"
+  exit 0
 else
   rc=$?
   logger -t cf-seed "FAIL rc=$rc (started $start)"
