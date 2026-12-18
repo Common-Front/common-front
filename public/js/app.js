@@ -2,6 +2,7 @@
 import { esc, api, toast, verifiedIcon, alertStatus, ago, clock, solvePow, kvGet, kvSet, wipeLocal, size, dist, persistStorage } from './util.js';
 import { flushQueue, addEntry } from './report-queue.js';
 import { t, tt, LANGS, setLang, setGlobals, pickInitial, lang } from './i18n.js';
+import { encryptVault, decryptVault, isVaultBlob } from './vault-crypto.js';
 import { FLAGS } from './flags.js';
 import { createMap } from './map.js';
 import { stripImage, kindOf, ACCEPTED } from './media.js';
@@ -172,9 +173,10 @@ const ROUTES = {
   report: viewReport, status: viewStatus, join: viewJoin, volunteer: () => viewJoin('volunteer'), support: () => viewJoin('donate'),
   about: viewAbout, terms: viewTerms, press: viewPress, install: viewInstall, how: viewHow, details: viewDetails, kyr: viewKyr, suggest: viewSuggest, print: viewPrint,
   'report-camera': viewReportCamera, transparency: viewTransparency, verify: viewVerify,
+  vault: viewVault,
 };
 // Which of the four main places each screen belongs to.
-const SECTION = { help: 'help', stay: '-', resist: '-', kyr: 'help', how: 'help', suggest: 'help', print: 'help', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', press: '-', install: 'join', 'report-camera': 'map', transparency: '-', verify: '-' };
+const SECTION = { help: 'help', stay: '-', resist: '-', kyr: 'help', how: 'help', suggest: 'help', print: 'help', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', press: '-', install: 'join', 'report-camera': 'map', transparency: '-', verify: '-', vault: '-' };
 // Navigate without pushing a new history entry, so the app stays a single entry
 // and Quick Exit (which replaces it with a decoy) can't be walked back into.
 function go(hash) { if (hash && hash !== location.hash) history.replaceState(null, '', hash); route(); }
@@ -183,6 +185,7 @@ function route() {
   const section = ROUTES[name] ? (SECTION[name] ?? name) : '';
   document.querySelectorAll('[data-nav]').forEach((a) => { if (a.dataset.nav !== section) a.removeAttribute('aria-current'); else a.setAttribute('aria-current', 'page'); });
   live.onView = null;
+  if (name !== 'vault') vaultLock();
   (ROUTES[name] || viewHome)(arg);
   app.focus({ preventScroll: true });
   window.scrollTo(0, 0);
@@ -856,8 +859,111 @@ function viewStay() {
       <a class="path-card" href="#/alerts"><strong>${t('stay.raids.h')}</strong><span>${t('stay.raids.p')}</span></a>
       <a class="path-card" href="#/help"><strong>${t('stay.people.h')}</strong><span>${t('stay.people.p')}</span></a>
       <a class="path-card" href="#/help/safety"><strong>${t('stay.lock.h')}</strong><span>${t('stay.lock.p')}</span></a>
+      <a class="path-card" href="#/vault"><strong>${t('vault.card.h')}</strong><span>${t('vault.card.p')}</span></a>
     </div>`;
 }
+// =====================================================================================
+// Detention-readiness vault (F1) — an on-device, passphrase-encrypted "if I'm taken" plan.
+// Encrypted on this device; only ciphertext is stored (IndexedDB 'vault' key). Never sent anywhere:
+// no account, no server copy, nothing to subpoena. The decrypted plan and passphrase live in memory
+// only while unlocked and are wiped the moment you leave this screen (see route()). Automated release
+// to chosen contacts is deliberately NOT built yet (see docs/VAULT_DESIGN.md).
+// =====================================================================================
+let vaultPass = null, vaultData = null;
+function vaultLock() { vaultPass = null; vaultData = null; }
+const VAULT_FIELDS = ['childcare', 'lawyer', 'documents', 'medical', 'message', 'other'];
+const vaultBlankPlan = () => Object.fromEntries(VAULT_FIELDS.map((k) => [k, '']));
+function vaultFieldsForm(d) {
+  return VAULT_FIELDS.map((k) => `<label for="vf-${k}">${t('vault.f.' + k)} <span class="hint">${t('vault.f.' + k + '.hint')}</span></label>
+    <textarea id="vf-${k}" rows="3">${esc(d[k] || '')}</textarea>`).join('');
+}
+function vaultReadFields() { const d = {}; for (const k of VAULT_FIELDS) d[k] = document.getElementById('vf-' + k).value.trim(); return d; }
+
+async function viewVault() {
+  const blob = await kvGet('vault');
+  if (vaultData) return vaultEditor();
+  if (isVaultBlob(blob)) return vaultLockScreen(blob);
+  return vaultCreateScreen();
+}
+
+function vaultCreateScreen() {
+  app.innerHTML = `<p><a href="#/stay">${t('vault.back')}</a></p>
+    <h1>${t('vault.h1')}</h1><p class="lede">${t('vault.intro')}</p>
+    <div class="notice">${t('vault.warn')}</div>
+    <form id="vcf" novalidate>
+      <h2>${t('vault.create.h')}</h2>
+      <label for="vp1">${t('vault.pass.new')} <span class="hint">${t('vault.pass.hint')}</span></label>
+      <input type="password" id="vp1" autocomplete="new-password">
+      <label for="vp2">${t('vault.pass.confirm')}</label>
+      <input type="password" id="vp2" autocomplete="new-password">
+      <h2>${t('vault.plan.h')}</h2>
+      ${vaultFieldsForm(vaultBlankPlan())}
+      <p class="error" id="ve" role="alert"></p>
+      <button class="btn go big" id="vsave">${t('vault.create.btn')}</button>
+    </form>${translationNote()}`;
+  document.getElementById('vcf').onsubmit = async (e) => {
+    e.preventDefault();
+    const err = document.getElementById('ve');
+    const p1 = document.getElementById('vp1').value, p2 = document.getElementById('vp2').value;
+    if (p1.length < 8) { err.textContent = tt('vault.pass.short'); return; }
+    if (p1 !== p2) { err.textContent = tt('vault.pass.mismatch'); return; }
+    const data = vaultReadFields(); data.updatedAt = new Date().toISOString();
+    try { await kvSet('vault', await encryptVault(p1, data)); vaultPass = p1; vaultData = data; toast(tt('vault.saved')); vaultEditor(); }
+    catch (ex) { err.textContent = ex.message; }
+  };
+}
+
+function vaultLockScreen(blob) {
+  app.innerHTML = `<p><a href="#/stay">${t('vault.back')}</a></p>
+    <h1>${t('vault.h1')}</h1><p class="lede">${t('vault.unlock.p')}</p>
+    <form id="vuf" novalidate>
+      <label for="vup">${t('vault.pass')}</label>
+      <input type="password" id="vup" autocomplete="current-password">
+      <p class="error" id="ve" role="alert"></p>
+      <button class="btn go big" id="vunlock">${t('vault.unlock.btn')}</button>
+    </form>
+    <p class="small muted">${t('vault.locked.note')}</p>
+    <p class="small"><a href="#" id="vreset">${t('vault.reset')}</a></p>`;
+  document.getElementById('vuf').onsubmit = async (e) => {
+    e.preventDefault();
+    const err = document.getElementById('ve');
+    try { vaultData = await decryptVault(document.getElementById('vup').value, blob); vaultPass = document.getElementById('vup').value; vaultEditor(); }
+    catch { err.textContent = tt('vault.unlock.err'); }
+  };
+  document.getElementById('vreset').onclick = async (e) => {
+    e.preventDefault();
+    if (!confirm(tt('vault.delete.confirm'))) return;
+    await kvSet('vault', undefined); vaultLock(); toast(tt('vault.deleted')); go('#/vault');
+  };
+}
+
+function vaultEditor() {
+  app.innerHTML = `<p><a href="#/stay">${t('vault.back')}</a></p>
+    <h1>${t('vault.h1')}</h1>
+    <div class="notice">${t('vault.warn')}</div>
+    <form id="vef" novalidate>
+      ${vaultFieldsForm(vaultData || vaultBlankPlan())}
+      <p class="error" id="ve" role="alert"></p>
+      <div class="row">
+        <button class="btn go" id="vsave">${t('vault.save.btn')}</button>
+        <button type="button" class="btn secondary" id="vlock">${t('vault.lock.btn')}</button>
+        <button type="button" class="btn danger" id="vdel">${t('vault.delete.btn')}</button>
+      </div>
+    </form>`;
+  document.getElementById('vef').onsubmit = async (e) => {
+    e.preventDefault();
+    const err = document.getElementById('ve');
+    const data = vaultReadFields(); data.updatedAt = new Date().toISOString();
+    try { await kvSet('vault', await encryptVault(vaultPass, data)); vaultData = data; toast(tt('vault.saved')); }
+    catch (ex) { err.textContent = ex.message; }
+  };
+  document.getElementById('vlock').onclick = () => { vaultLock(); go('#/vault'); };
+  document.getElementById('vdel').onclick = async () => {
+    if (!confirm(tt('vault.delete.confirm'))) return;
+    await kvSet('vault', undefined); vaultLock(); toast(tt('vault.deleted')); go('#/stay');
+  };
+}
+
 function viewResist() {
   const sec = (k) => `<section class="path-sec"><h2>${t('resist.' + k + '.h')}</h2><p>${t('resist.' + k + '.p')}</p></section>`;
   app.innerHTML = `
