@@ -173,7 +173,7 @@ const ROUTES = {
   report: viewReport, status: viewStatus, join: viewJoin, volunteer: () => viewJoin('volunteer'), support: () => viewJoin('donate'),
   about: viewAbout, terms: viewTerms, press: viewPress, install: viewInstall, how: viewHow, details: viewDetails, kyr: viewKyr, suggest: viewSuggest,
   'report-camera': viewReportCamera, transparency: viewTransparency, verify: viewVerify,
-  vault: viewVault, cameras: viewCameras,
+  vault: viewVault, cameras: () => viewMap('cameras'),
 };
 // Which of the four main places each screen belongs to.
 const SECTION = { help: 'help', stay: '-', resist: '-', safety: '-', kyr: 'help', how: 'help', suggest: 'help', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', press: '-', install: 'join', 'report-camera': 'map', transparency: '-', verify: '-', vault: '-', cameras: 'map' };
@@ -484,11 +484,6 @@ window.addEventListener('resize', () => fitHeadline(document.querySelector('.her
 // submissions). Reports are never points; these are fixed infrastructure, not people.
 const CAM_TYPES = [['alpr', '--cam-alpr'], ['face', '--cam-face'], ['traffic', '--cam-traffic'], ['cctv', '--cam-cctv'], ['other', '--cam-other']];
 const CAM_COLOR = Object.fromEntries(CAM_TYPES);
-// Camera view preference is kept in memory for this session only — never written to the device.
-// What a person chose to look at (and which camera types) could reveal their situation on a seized
-// phone, so it must not persist (see tests/device-storage.test.js and docs/SAFETY.md).
-const camPrefs = { on: false, types: new Set(CAM_TYPES.map(([k]) => k)) };
-let camData = null; // cached published points for this session
 
 // Report a fixed camera. A mini-map picks a (rounded) point; a reviewer verifies before it shows.
 function viewReportCamera() {
@@ -539,11 +534,11 @@ function viewReportCamera() {
 // type, and export what's shown to your own maps app (GPX/KML/GeoJSON, built on-device). Same public
 // camera layer as the Live map; this surface makes it a destination of its own and lets you take it
 // with you. It never changes anyone's route.
-function viewCameras() {
+function viewCameras(pane) {
   let cams = [], shown = [];
   const types = new Set(CAM_TYPES.map(([k]) => k));
-  app.innerHTML = `
-    <h1>${t('surv.h1')}</h1>
+  pane.innerHTML = `
+    <h2 style="margin-top:0">${t('surv.h1')}</h2>
     <p class="lede">${t('surv.intro')}</p>
     <p class="muted small">${t('cam.layer.note')}</p>
     <details class="camctl" open>
@@ -585,7 +580,7 @@ function viewCameras() {
   const box = document.getElementById('cam-types');
   box.innerHTML = CAM_TYPES.map(([k, v]) => `<label><input type="checkbox" data-camt="${k}" checked><span class="swatch" style="background:var(${v})"></span>${t('cam.type.' + k)}</label>`).join('');
   box.querySelectorAll('[data-camt]').forEach((c) => c.onchange = () => { c.checked ? types.add(c.dataset.camt) : types.delete(c.dataset.camt); render(); });
-  app.querySelectorAll('[data-exp]').forEach((b) => b.onclick = () => camExportFile(shown, b.dataset.exp));
+  pane.querySelectorAll('[data-exp]').forEach((b) => b.onclick = () => camExportFile(shown, b.dataset.exp));
 
   fetchHere();
 }
@@ -618,20 +613,20 @@ function camExportFile(cams, format) {
 function viewMap(mode) {
   if (mode === 'communities') return viewCommunities();
   const toAreas = mode === 'areas';
-  mode = mode === 'record' ? 'record' : 'now';
+  mode = mode === 'record' ? 'record' : mode === 'cameras' ? 'cameras' : 'now';
   app.innerHTML = `<h1 class="sr-only">${t('map.h1')}</h1>
     <div class="split" role="group" aria-label="${tt('map.mode')}">
       <button class="now" data-mode="now" aria-pressed="${mode === 'now'}">${t('map.now')}</button>
       <button data-mode="record" aria-pressed="${mode === 'record'}">${t('map.record')}</button>
+      <button data-mode="cameras" aria-pressed="${mode === 'cameras'}">${t('map.cameras')}</button>
     </div>
     <nav class="sublinks" aria-label="${tt('map.communities')}">
       <a href="#/map/communities">${t('map.communities')}</a>
-      <a href="#/cameras">${t('surv.nav')}</a>
     </nav>
     <div id="pane"></div>`;
-  app.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { go(b.dataset.mode === 'record' ? '#/map/record' : '#/map'); });
+  app.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { const m = b.dataset.mode; go(m === 'record' ? '#/map/record' : m === 'cameras' ? '#/cameras' : '#/map'); });
   const pane = document.getElementById('pane');
-  if (mode === 'record') viewRecord(pane); else viewLive(pane);
+  if (mode === 'record') viewRecord(pane); else if (mode === 'cameras') viewCameras(pane); else viewLive(pane);
   if (toAreas) requestAnimationFrame(() => { const box = document.getElementById('areas'); box?.scrollIntoView({ block: 'start' }); document.getElementById('w-name')?.focus({ preventScroll: true }); });
 }
 
@@ -643,15 +638,6 @@ function viewLive(pane) {
     <div id="alerts" class="rows"></div>
     ${sigKey('alert')}
     <p class="small muted">${t('live.cov.note')}</p>
-    <details class="camctl" id="camctl">
-      <summary>${t('cam.layer.h')}</summary>
-      <p class="muted small">${t('cam.layer.note')}</p>
-      <label class="check small"><input type="checkbox" id="cam-on"> ${t('cam.show')}</label>
-      <p class="muted small">${t('cam.watched')}</p>
-      <div class="camtypes" id="cam-types"></div>
-      <p class="muted small">${t('cam.hollow')}</p>
-      <p class="small linkrow"><a href="#/report-camera">${t('cam.report.link')}&nbsp;→</a></p>
-    </details>
     <label class="check small" style="margin-top:10px"><input type="checkbox" id="show-all"> ${t('live.showall')}</label>
     <p class="row small muted"><span class="dot ${live.connected ? '' : 'off'}" id="conn"></span><span id="conn-label"></span></p>
     <p id="staffing" class="small"></p>
@@ -672,56 +658,13 @@ function viewLive(pane) {
   const map = createMap(document.getElementById('map'), { tileUrl: META.tileUrl, home: META.serviceArea.bounds });
   const nameInput = document.getElementById('w-name');
   const addArea = async (area) => {
-    if (await addWatched(area, nameInput.value.trim())) { nameInput.value = ''; render(true); camKey = null; fetchCams(); }
+    if (await addWatched(area, nameInput.value.trim())) { nameInput.value = ''; render(true); }
   };
   map.onClick(({ lat, lon }) => addArea(areaAround(lat, lon)));
   document.getElementById('w-here').onclick = async () => {
     try { await addArea(await approxArea()); } catch (e) { toast(e.message); }
   };
   document.getElementById('show-all').onchange = (e) => { showAll = e.target.checked; render(); };
-  // Cameras display only inside this person's watched areas, and only on this device. We fetch
-  // just the box covering those areas, then clip to each area's shape — so a nationwide dataset
-  // never loads, and the map only ever shows cameras near somewhere they chose to watch.
-  const inWatched = (lat, lon) => live.watched.some((a) => {
-    if (a.radiusKm) {
-      const dy = (lat - a.lat) * 110.57, dx = (lon - a.lon) * 111.32 * Math.cos((a.lat * Math.PI) / 180);
-      return Math.hypot(dx, dy) <= a.radiusKm;
-    }
-    const [s, w, n, e] = boxOf(cellsOf(a));
-    return lat >= s && lat <= n && lon >= w && lon <= e;
-  });
-  const watchedBbox = () => {
-    if (!live.watched.length) return null;
-    let s = 90, w = 180, n = -90, e = -180;
-    for (const a of live.watched) {
-      if (a.radiusKm) {
-        const dLat = a.radiusKm / 110.57, dLon = a.radiusKm / (111.32 * Math.cos((a.lat * Math.PI) / 180));
-        s = Math.min(s, a.lat - dLat); n = Math.max(n, a.lat + dLat); w = Math.min(w, a.lon - dLon); e = Math.max(e, a.lon + dLon);
-      } else {
-        const [bs, bw, bn, be] = boxOf(cellsOf(a));
-        s = Math.min(s, bs); w = Math.min(w, bw); n = Math.max(n, bn); e = Math.max(e, be);
-      }
-    }
-    return [s, w, n, e];
-  };
-  let camKey = null;
-  const fetchCams = async () => {
-    const b = camPrefs.on ? watchedBbox() : null;
-    const key = b ? b.map((x) => x.toFixed(3)).join(',') : 'none';
-    if (key === camKey) return;
-    camKey = key;
-    if (!b) { camData = []; render(); return; }
-    try { camData = await api(`/api/cameras?bbox=${b.map((x) => x.toFixed(5)).join(',')}`); } catch { camData = []; }
-    render();
-  };
-  const camCtl = () => {
-    const box = document.getElementById('cam-types');
-    box.innerHTML = CAM_TYPES.map(([k, v]) => `<label><input type="checkbox" data-camt="${k}" ${camPrefs.types.has(k) ? 'checked' : ''}><span class="swatch" style="background:var(${v})"></span>${t('cam.type.' + k)}</label>`).join('');
-    box.querySelectorAll('[data-camt]').forEach((c) => c.onchange = () => { c.checked ? camPrefs.types.add(c.dataset.camt) : camPrefs.types.delete(c.dataset.camt); render(); });
-    const on = document.getElementById('cam-on'); on.checked = camPrefs.on; document.getElementById('camctl').open = camPrefs.on;
-    on.onchange = () => { camPrefs.on = on.checked; camKey = null; if (camPrefs.on) fetchCams(); else render(); };
-  };
-  camCtl(); if (camPrefs.on) fetchCams();
 
   async function renderPush() {
     const card = document.getElementById('push-card');
@@ -755,7 +698,7 @@ function viewLive(pane) {
     document.getElementById('watched').innerHTML = live.watched.length
       ? `<div class="chips">${live.watched.map((w, i) => `<span class="chip">${esc(areaLabel(w, i))} <button type="button" data-rm="${i}" aria-label="${tt('remove')} ${esc(areaLabel(w, i))}">×</button></span>`).join('')}</div>`
       : `<p class="muted">${t('live.area.none')}</p>`;
-    document.querySelectorAll('[data-rm]').forEach((b) => b.onclick = async () => { live.watched.splice(Number(b.dataset.rm), 1); await live.saveWatched(); render(); camKey = null; fetchCams(); });
+    document.querySelectorAll('[data-rm]').forEach((b) => b.onclick = async () => { live.watched.splice(Number(b.dataset.rm), 1); await live.saveWatched(); render(); });
 
     const all = live.active();
     const shown = showAll ? all : all.filter((a) => live.matchWatched(a));
@@ -767,7 +710,6 @@ function viewLive(pane) {
       { legend: tt('legend.unconfirmed'), color: '--live', stroke: '--ink', fill: 0.5, dashed: true, items: shown.filter((a) => a.status === 'unconfirmed').map((a) => ({ cell: a.cell })) },
       { legend: tt('legend.verified'), color: '--live', stroke: '--ink', fill: 0.9, items: shown.filter((a) => a.status === 'verified').map((a) => ({ cell: a.cell })) },
       { color: '--retracted', fill: 0.1, dashed: true, items: shown.filter((a) => a.status === 'retracted').map((a) => ({ cell: a.cell })) },
-      ...(camPrefs.on && camData ? [{ items: camData.filter((c) => camPrefs.types.has(c.type) && inWatched(c.lat, c.lon)).map((c) => ({ point: { lat: c.lat, lon: c.lon }, color: CAM_COLOR[c.type] || '--cam-other', hollow: !c.verified })) }] : []),
     ]);
     // Zoom to the person's areas and alerts once they've loaded (they arrive after the page draws).
     const cells = [...live.watched.flatMap(cellsOf), ...shown.map((a) => a.cell)];

@@ -13,6 +13,10 @@ step will invalidate an earlier one, and order the work so nothing is done twice
 - **Translation is always the LAST step.** Freeze all English copy and ship every feature that adds
   user-facing strings *before* touching `public/i18n/*.json`. Translating mid-stream guarantees a
   re-translation as soon as the English changes. Never translate until the English is final.
+- **When a feature ships, update the copy to explain it — subtly.** Reflect a new capability on
+  the surface where it belongs (About carries the full description; home and How stay lean), in a
+  clause or a line, not a rewrite. Keep copy changes non-disruptive unless asked to make one
+  prominent. See the copy-audit rule in `docs/COPY_GUIDELINES.md`.
 - **Change an English string → drop its now-stale translations in the same change** (see the
   "Audit copy after every major change" rule in `docs/COPY_GUIDELINES.md`), so non-English users
   fall back to the current English instead of outdated localized text. Never leave a translation
