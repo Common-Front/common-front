@@ -440,12 +440,6 @@ function renderHome() {
       <a class="hero-how" href="#/how"><strong>${t('how.link')}</strong><span>${t('how.lede')}</span></a>
       ${nums.length ? `<p class="pulse">${nums.join(' · ')}</p>` : ''}
     </section>
-    <ol class="how how-home" aria-label="${tt('how.link')}">
-      <li><strong>${t('how.s1.h')}</strong> ${t('how.s1.p')}</li>
-      <li><strong>${t('how.s2.h')}</strong> ${t('how.s2.p')}</li>
-      <li><strong>${t('how.s3.h')}</strong> ${t('how.s3.p')}</li>
-    </ol>
-    <p class="how-more"><a href="#/how">${t('learn.more')}</a></p>
     ${installNudge('install.nudge')}
     ${translationNote()}`;
   fitHeadline(app.querySelector('.hero h1'));
@@ -939,9 +933,9 @@ function viewStay() {
     <div class="path-cards">
       <a class="path-card" href="#/kyr"><strong>${t('stay.kyr.h')}</strong><span>${t('stay.kyr.p')}</span></a>
       <a class="path-card" href="#/alerts"><strong>${t('stay.raids.h')}</strong><span>${t('stay.raids.p')}</span></a>
-      <a class="path-card" href="#/help"><strong>${t('stay.people.h')}</strong><span>${t('stay.people.p')}</span></a>
-      <a class="path-card" href="#/help/safety"><strong>${t('stay.lock.h')}</strong><span>${t('stay.lock.p')}</span></a>
       <a class="path-card" href="#/vault"><strong>${t('vault.card.h')}</strong><span>${t('vault.card.p')}</span></a>
+      <a class="path-card" href="#/help/safety"><strong>${t('stay.lock.h')}</strong><span>${t('stay.lock.p')}</span></a>
+      <a class="path-card" href="#/help"><strong>${t('stay.help.h')}</strong><span>${t('stay.help.p')}</span></a>
     </div>`;
 }
 // =====================================================================================
