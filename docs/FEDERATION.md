@@ -87,7 +87,7 @@ Evolve `communities.json` from a display list into the **registry**: one entry p
 ```
 
 **Trust anchor.** The registry is the one deliberate coordination point. It holds node
-metadata only — **no user data** — so it is not a glasshouse for reporters, and if the host
+metadata only — **no user data** — so it is not a honeypot for reporters, and if the host
 of the registry is seized, running nodes keep working from their cached copy; only the
 discovery of *new* nodes pauses.
 

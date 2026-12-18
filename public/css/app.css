@@ -210,7 +210,7 @@ legend { font-weight: 800; padding: 0 6px; color: var(--ink); }
 label { display: block; font-weight: 600; margin: 14px 0 5px; }
 .hint { font-weight: 400; color: var(--muted); font-size: 14px; display: block; }
 input[type=text], input[type=datetime-local], input[type=password], select, textarea {
-  width: 100%; font: inherit; color: var(--text); background: var(--paper); border: 2px solid var(--hair); border-radius: 10px; padding: 11px 12px; }
+  width: 100%; font: inherit; font-size: 16px; color: var(--text); background: var(--paper); border: 2px solid var(--hair); border-radius: 10px; padding: 11px 12px; }
 input:focus, select:focus, textarea:focus { border-color: var(--ink); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 35%, transparent); }
 textarea { min-height: 110px; resize: vertical; }
 .choices { display: flex; flex-wrap: wrap; gap: 8px; }
