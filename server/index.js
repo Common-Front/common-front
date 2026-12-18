@@ -296,6 +296,15 @@ export function createServer(store = openStore()) {
   // tick up the moment one particular person subscribes.
   on('GET', '/api/pulse', () => pulseView());
   on('GET', '/api/alerts/stream', (req, p, res) => { A.openStream(req, res, store, securityHeaders, sourceKey(clientIp(req))); });
+  // Anonymous "I'm on the way" to an open witness call. Proof-of-work + per-connection dedup;
+  // no account, no identity. The live count is broadcast to open apps over the alert stream.
+  on('POST', '/api/alerts/:id/witness', async (req, p) => {
+    limit(req, 'witness');
+    const body = await json(req);
+    if (!verifyPow(body.pow?.challenge, body.pow?.nonce)) throw new D.RuleError('Anti-spam check failed. Please try again.', 429);
+    const a = A.recordWitnessSignal(store, p.id, sourceKey(clientIp(req)), body.role);
+    store.save(); A.broadcast(a); return A.publicAlert(a);
+  });
   on('POST', '/api/push/subscribe', async (req) => {
     limit(req, 'push');
     const b = await json(req);
@@ -686,6 +695,11 @@ export function createServer(store = openStore()) {
     const me = reviewer(req);
     const a = store.data.alerts[p.id]; if (!a) throw new D.RuleError('Not found', 404);
     A.verifyAlert(store, me, a); store.save(); emit(a); return A.publicAlert(a);
+  });
+  on('POST', '/api/review/alerts/:id/witness', (req, p) => {
+    const me = reviewer(req);
+    const a = store.data.alerts[p.id]; if (!a) throw new D.RuleError('Not found', 404);
+    A.openWitnessCall(store, me, a); store.save(); emit(a); return A.publicAlert(a);
   });
   on('POST', '/api/review/alerts/:id/retract', async (req, p) => {
     const me = reviewer(req); const b = await json(req);

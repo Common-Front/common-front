@@ -243,7 +243,9 @@ const live = {
       if (where) {
         const vibe = a.status === 'retracted' ? [120] : [300, 120, 300];
         try { if (navigator.vibrate) navigator.vibrate(vibe); } catch { /* vibration unsupported */ }
-        const msg = tt('notif.body', { status: tt(`st.${a.status}`), subject: a.subject.label, category: catLabel(a.category), area: where.name });
+        const witnessing = a.witnessCall && a.witnessCall.active && a.status !== 'retracted';
+        const msg = witnessing ? tt('notif.witness', { subject: a.subject.label, area: where.name })
+          : tt('notif.body', { status: tt(`st.${a.status}`), subject: a.subject.label, category: catLabel(a.category), area: where.name });
         if (document.hidden && Notification?.permission === 'granted') {
           navigator.serviceWorker?.ready.then((r) => r.showNotification(tt('notif.title'), { body: msg, tag: a.id, renotify: isNew, vibrate: vibe, data: { url: '/#/live' } }));
         } else toast(msg);
@@ -759,6 +761,7 @@ function viewLive(pane) {
     const shown = showAll ? all : all.filter((a) => live.matchWatched(a));
     document.getElementById('alerts').innerHTML = shown.length ? shown.map(alertCard).join('')
       : `<p class="muted">${live.watched.length ? t('live.empty.watched') : t('live.empty.none')}</p>`;
+    document.querySelectorAll('#alerts [data-wit]').forEach((b) => b.onclick = () => witnessRespond(b));
     map.setLayers([
       { legend: tt('legend.watched'), color: '--ink-2', fill: 0.06, dashed: true, items: live.watched.map((w, i) => (w.radiusKm ? { circle: { lat: w.lat, lon: w.lon, radiusKm: w.radiusKm }, label: areaLabel(w, i) } : { box: boxOf(cellsOf(w)), label: areaLabel(w, i) })) },
       { legend: tt('legend.unconfirmed'), color: '--live', stroke: '--ink', fill: 0.5, dashed: true, items: shown.filter((a) => a.status === 'unconfirmed').map((a) => ({ cell: a.cell })) },
@@ -787,13 +790,42 @@ function viewLive(pane) {
 
 const shortSubject = (label) => (/\(([^)]+)\)\s*$/.exec(label)?.[1] || label);
 const lowerFirst = (x) => x.charAt(0).toLocaleLowerCase(lang()) + x.slice(1);
+const WIT_ROLES = ['record', 'legal', 'car', 'lang'];
+function witnessRolesSummary(roles) {
+  const parts = WIT_ROLES.filter((k) => roles[k] > 0).map((k) => t('wit.tally.' + k, { n: roles[k] }));
+  return parts.length ? ' · ' + parts.join(' · ') : '';
+}
+function witnessBlock(a, wc) {
+  return `<div class="witness">
+    <p class="wit-h">${t('wit.h')}</p>
+    <p class="wit-note small">${t(a.status === 'verified' ? 'wit.conf' : 'wit.unconf')} ${t('wit.what')}</p>
+    <p class="wit-count">${wc.count ? t('wit.count', { n: wc.count }) : t('wit.count.zero')}${witnessRolesSummary(wc.roles)}</p>
+    <div class="wit-roles chips">${WIT_ROLES.map((k) => `<button type="button" class="chip" data-wit="${esc(a.id)}" data-wrole="${k}">${t('wit.role.' + k)}</button>`).join('')}</div>
+    <button type="button" class="btn go block" data-wit="${esc(a.id)}" data-wrole="">${t('wit.btn')}</button>
+  </div>`;
+}
+async function witnessRespond(btn) {
+  const id = btn.dataset.wit; const role = btn.dataset.wrole || undefined;
+  const box = btn.closest('.witness');
+  box?.querySelectorAll('[data-wit]').forEach((x) => { x.disabled = true; });
+  try {
+    const pow = await solvePow();
+    await api(`/api/alerts/${encodeURIComponent(id)}/witness`, { method: 'POST', body: { pow, role } });
+    toast(tt('wit.sent'));
+  } catch (e) {
+    toast(e.message);
+    box?.querySelectorAll('[data-wit]').forEach((x) => { x.disabled = false; });
+  }
+}
 function alertCard(a) {
   const w = live.matchWatched(a);
   const n = a.reportCount;
-  return `<article class="alert ${a.status}">
+  const wc = a.witnessCall && a.witnessCall.active && a.status !== 'retracted' ? a.witnessCall : null;
+  return `<article class="alert ${a.status}${wc ? ' witness-on' : ''}">
     <h3>${esc(shortSubject(a.subject.label))} · ${esc(lowerFirst(catLabel(a.category)))} ${alertStatus(a)}</h3>
     <p>${w ? t('a.row.area', { name: w.name }) : t('a.row.out')} · ${n === 1 ? t('a.row.one') : t('a.row.many', { n })} · ${ago(a.firstReportedAt)}</p>
     ${a.status === 'retracted' ? `<p>${t('a.retracted')}: ${esc(a.retractionReason)}</p>` : ''}
+    ${wc ? witnessBlock(a, wc) : ''}
   </article>`;
 }
 

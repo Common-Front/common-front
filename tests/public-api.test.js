@@ -17,7 +17,7 @@ const { createServer } = await import('../server/index.js');
 const { Store } = await import('../server/store.js');
 
 // ---- frozen key sets: adding a field here is a deliberate contract change; leaking one fails. ----
-const ALERT_KEYS = ['id', 'cell', 'status', 'subject', 'category', 'size', 'reportCount', 'screened', 'verified', 'firstReportedAt', 'updatedAt', 'expiresAt', 'retractionReason'].sort();
+const ALERT_KEYS = ['id', 'cell', 'status', 'subject', 'category', 'size', 'reportCount', 'screened', 'verified', 'firstReportedAt', 'updatedAt', 'expiresAt', 'witnessCall', 'retractionReason'].sort();
 const SUMMARY_KEYS = ['id', 'cell', 'areaLabel', 'jurisdiction', 'date', 'partOfDay', 'subject', 'category', 'size', 'equipment', 'direction', 'summaryText', 'verifiedFields', 'corroboration', 'images', 'status', 'corrections', 'disputed', 'aiFlagOpen', 'publishedAt'].sort();
 
 // internal objects carry secrets the public must never see; stuff them with extras and confirm none leak.
@@ -38,6 +38,7 @@ test('publicAlert exposes exactly the frozen key set and leaks no internal field
   const out = publicAlert(INTERNAL_ALERT);
   assert.deepEqual(Object.keys(out).sort(), ALERT_KEYS);
   for (const leak of ['reportIds', 'subjectKey', 'screenedByIp', 'notes', 'screenedBy']) assert.ok(!(leak in out), `leaked ${leak}`);
+  if (out.witnessCall) for (const leak of ['openedBy', 'auto']) assert.ok(!(leak in out.witnessCall), `witnessCall leaked ${leak}`);
 });
 
 test('publicSummary exposes exactly the frozen key set and leaks no internal field', () => {

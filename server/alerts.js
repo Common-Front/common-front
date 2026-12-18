@@ -26,6 +26,14 @@ export function noteReportSource(reportId, source) {
   for (const [k, v] of reportSources) if (Date.now() - v.at > 2 * config.ALERT_WINDOW_MINUTES * MIN) reportSources.delete(k);
 }
 
+// alertId -> Set(source). Memory only: which connections have already signalled "on the way"
+// for a witness call, so one connection counts once. Never written to disk; cleared on sweep.
+const witnessSources = new Map();
+const WITNESS_ROLES = ['record', 'legal', 'car', 'lang'];
+// Urgent incidents where neighbours showing up to witness actually matters are the only ones
+// that auto-open a call; everything else waits for a reviewer. Easy to adjust.
+const WITNESS_AUTO_CATEGORIES = new Set(['detention-arrest', 'use-of-force', 'search-entry']);
+
 const SIZE_ORDER = ['unknown', '1', '2-5', '6-10', '11-25', '26-50', '51-100', '100+'];
 const maxSize = (a, b) => (SIZE_ORDER.indexOf(a) >= SIZE_ORDER.indexOf(b) ? a : b);
 
@@ -42,6 +50,7 @@ export function publicAlert(a) {
     id: a.id, cell: a.cell, status: a.status, subject: a.subject, category: a.category, size: a.size,
     reportCount: a.reportCount, screened: !!a.screenedBy, verified: a.status === 'verified',
     firstReportedAt: a.firstReportedAt, updatedAt: a.updatedAt, expiresAt: a.expiresAt,
+    witnessCall: a.witnessCall ? { active: true, count: a.witnessCall.count, roles: a.witnessCall.roles, openedAt: a.witnessCall.openedAt } : null,
     retractionReason: a.retractionReason || null,
   };
 }
@@ -103,7 +112,11 @@ export function evaluateReport(store, report, now = Date.now()) {
   const independent = [report.id];
   for (const p of peers) if (isIndependent(p.id, independent)) independent.push(p.id);
   if (independent.length < config.ALERT_MIN_REPORTS) return null;
-  return createAlert(store, report, cell, independent, null, now);
+  const a = createAlert(store, report, cell, independent, null, now);
+  // Two independent phones on an urgent incident auto-open an UNCONFIRMED witness call; a reviewer
+  // then verifies (confirms) or retracts (kills) it. Non-urgent incidents wait for a reviewer.
+  if (WITNESS_AUTO_CATEGORIES.has(a.category)) openWitnessCall(store, null, a, now);
+  return a;
 }
 
 function isIndependent(id, ids) {
@@ -166,6 +179,38 @@ export function verifyAlert(store, reviewer, alert, now = Date.now()) {
   store.audit(reviewer.username, 'alert.verify', alert.id);
 }
 
+// --- Witness call (F3 Phase 1). Reactive and reviewer-gated: a reviewer opens a call for
+// witnesses on an ALREADY-VERIFIED incident, flipping it from "stay clear" to "come witness."
+// Nearby watchers get a push; people anonymously signal they're on the way. Everything is
+// ephemeral — it lives on the alert, which expires on its own. See docs/RAPID_RESPONSE_DESIGN.md.
+export function openWitnessCall(store, opener, alert, now = Date.now()) {
+  if (alert.status === 'retracted') throw new RuleError('Alert was retracted');
+  const by = opener?.username || 'system';
+  if (!alert.witnessCall) {
+    alert.witnessCall = { openedBy: by, auto: !opener, openedAt: iso(now), count: 0, roles: Object.fromEntries(WITNESS_ROLES.map((r) => [r, 0])) };
+    store.audit(by, opener ? 'alert.witness.open' : 'alert.witness.auto', alert.id);
+  }
+  touch(alert, now);
+  return alert;
+}
+
+// One anonymous "I'm on the way" per connection, optionally with a role chip. No identity, ever;
+// the per-connection dedup is memory-only (like report independence). Does NOT extend the alert's
+// expiry — the call ends with the incident, it is not kept alive by responders.
+export function recordWitnessSignal(store, alertId, source, role, now = Date.now()) {
+  const a = store.data.alerts[alertId];
+  if (!a || !a.witnessCall || a.status === 'retracted') throw new RuleError('No open witness call', 404);
+  if (Date.parse(a.expiresAt) <= now) throw new RuleError('This call has ended', 410);
+  let seen = witnessSources.get(alertId);
+  if (!seen) { seen = new Set(); witnessSources.set(alertId, seen); }
+  if (source && seen.has(source)) return a; // this connection already counted
+  if (source) seen.add(source);
+  a.witnessCall.count += 1;
+  if (WITNESS_ROLES.includes(role)) a.witnessCall.roles[role] += 1;
+  a.updatedAt = iso(now); // live ordering only; expiry is left untouched on purpose
+  return a;
+}
+
 export function retractAlert(store, reviewer, alert, reason, now = Date.now()) {
   if (typeof reason !== 'string' || reason.trim().length < 5) throw new RuleError('Give a short public reason');
   alert.status = 'retracted';
@@ -178,7 +223,7 @@ export function retractAlert(store, reviewer, alert, reason, now = Date.now()) {
 export function sweepAlerts(store, now = Date.now()) {
   let n = 0;
   for (const a of Object.values(store.data.alerts)) {
-    if (now - Date.parse(a.expiresAt) > 24 * 60 * MIN) { delete store.data.alerts[a.id]; n++; }
+    if (now - Date.parse(a.expiresAt) > 24 * 60 * MIN) { delete store.data.alerts[a.id]; witnessSources.delete(a.id); n++; }
   }
   for (const s of Object.values(store.data.pushSubs)) {
     if (now - Date.parse(s.renewedAt) > config.PUSH_SUBSCRIPTION_DAYS * 24 * 60 * MIN) delete store.data.pushSubs[s.id];
