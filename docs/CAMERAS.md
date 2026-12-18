@@ -132,6 +132,11 @@ node /opt/common-front/scripts/retire-stale-cameras.mjs            # dry run —
 node /opt/common-front/scripts/retire-stale-cameras.mjs --apply    # then execute
 ```
 
+After each successful monthly seed, `cf-seed.sh` automatically appends a **dry-run** retirement
+report to `/var/lib/common-front/maint/retire-candidates.log` (it never applies). Review that log;
+if the candidates look right, run the `--apply` command above by hand. Applying stays a deliberate
+manual step — a partial or anomalous seed should never silently retire cameras.
+
 Retirement needs a baseline: a camera must have a seed-stamped `lastSeen` AND a *newer* successful
 seed of its state before it can be judged stale. So it stays inert until at least one full seed has
 run on the current code (two, to detect a disappearance). Run `scripts/migrate-camera-provenance.mjs`
