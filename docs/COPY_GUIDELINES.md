@@ -162,8 +162,18 @@ the number if your phone battery runs out or you lose your phone."
   alone." "Know when ICE is near," not "Know when they're near." "It" is fine for the app itself
   ("use it, share it"), never for the harm. Applies to every language: the Spanish says "el odio,"
   not "lo."
-- **Never target people.** Copy is about agencies and organized groups, never private
-  individuals. No language that could read as surveilling, confronting, or punishing anyone.
+- **Watch power, not people — and never apologize for accountability.** We are abolitionists:
+  copwatch watches those *with power* (agencies, agents, organized hate) acting in public. That is the
+  opposite of cop behavior, which is the powerful surveilling, profiling, and punishing the less
+  powerful. So two rules, not one:
+  - Copy is about agencies and organized groups and their *public conduct*, never private individuals.
+    Never write anything that reads as surveilling, profiling, or tracking private people — that is
+    the cop behavior we reject, and the app must never replicate it or sound like it does.
+  - But do **not** disavow the mission. Holding agencies and organized hate accountable for what they
+    do in public — and the social and legal consequences that follow — is the whole point. That is
+    accountability, not punishment, and not policing. Never soften it with lines like "not a tool to
+    watch, track, or punish anyone," which apologize for the mission and blur copwatch with the thing
+    it opposes. Name the real line instead: we watch power in the open; we never surveil private people.
 
 ## De-paternalized copy (highest priority)
 
