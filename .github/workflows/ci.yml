@@ -20,8 +20,12 @@ jobs:
       - name: No runtime dependencies allowed
         run: node -e "const p=require('./package.json'); if (Object.keys(p.dependencies||{}).length) { console.error('Runtime dependencies are not allowed'); process.exit(1) }"
       - name: No third-party origins in client code
+        # Allow-list note: opengis.net/topografix.com are the standard GPX/KML XML
+        # namespace URIs used in the client-generated camera export (a local Blob the
+        # user downloads). They are schema identifiers, never network origins — nothing
+        # is fetched from them.
         run: |
-          if grep -rnE "https?://[A-Za-z0-9]" public/js public/index.html public/review.html | grep -vE "rcfp.org|weather.gov|localhost"; then
+          if grep -rnE "https?://[A-Za-z0-9]" public/js public/index.html public/review.html | grep -vE "rcfp.org|weather.gov|localhost|opengis.net|topografix.com"; then
             echo "Unexpected external URL in client code"; exit 1; fi
       - name: Syntax check
         run: for f in server/*.js shared/*.js public/js/*.js public/sw.js; do node --check "$f"; done
