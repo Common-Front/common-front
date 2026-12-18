@@ -708,3 +708,14 @@ html[data-solidarity] .solidarity-stripe { display: block; background: var(--cf-
   .hero h1, .hero h1 span + span { text-shadow: 1px 1px 0 var(--paper), 2px 2px 0 var(--misreg); }
   [dir="rtl"] .hero h1, [dir="rtl"] .hero h1 span + span { text-shadow: -1px 1px 0 var(--paper), -2px 2px 0 var(--misreg); }
 }
+
+
+/* Witness call (F3): a verified/auto alert can ask neighbours to come observe and record.
+   Visually distinct from the default "stay clear" alert so the flip in intent reads instantly. */
+.alert.witness-on { border-color: var(--live); }
+.witness { margin-top: 10px; padding-top: 10px; border-top: 2px solid var(--live); }
+.witness .wit-h { font: 700 1.05rem/1.2 var(--font); color: var(--ink); margin: 0 0 2px; }
+.witness .wit-note { margin: 0 0 6px; color: var(--muted, #5b6472); }
+.witness .wit-count { font-weight: 600; margin: 0 0 8px; }
+.witness .wit-roles { margin: 0 0 8px; }
+.witness .chip[disabled], .witness .btn[disabled] { opacity: .5; pointer-events: none; }

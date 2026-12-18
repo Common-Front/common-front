@@ -66,8 +66,11 @@ self.addEventListener('push', (e) => {
       const tag = `${a.id}:${a.status}:${a.reportCount}`;
       if (seenTags.includes(tag)) continue;
       const label = a.status === 'retracted' ? 'Retracted' : a.status === 'verified' ? 'Verified' : 'Unconfirmed';
-      shown.push(self.registration.showNotification(`${label}: near ${w.name}`, {
-        body: `${a.subject.label} · ${a.size} people · ${a.reportCount} firsthand report(s). Do not go to the area.`,
+      const witness = a.witnessCall && a.witnessCall.active && a.status !== 'retracted';
+      shown.push(self.registration.showNotification(witness ? `Witnesses needed: near ${w.name}` : `${label}: near ${w.name}`, {
+        body: witness
+          ? `${a.subject.label} (${a.status === 'verified' ? 'confirmed' : 'unconfirmed'}). Neighbors are asked to come observe, record, and support from a safe distance. Know your rights.`
+          : `${a.subject.label} · ${a.size} people · ${a.reportCount} firsthand report(s). Do not go to the area.`,
         tag: a.id, renotify: true, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', vibrate: a.status === 'retracted' ? [120] : [300, 120, 300], data: { url: '/#/map' },
       }));
       seenTags.push(tag);
