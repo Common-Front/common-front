@@ -768,5 +768,16 @@ export default { "nav.report": "+ Report",
   "vault.f.message": "A message to the people I love",
   "vault.f.message.hint": "optional",
   "vault.f.other": "Anything else",
-  "vault.f.other.hint": "optional"
+  "vault.f.other.hint": "optional",
+  "surv.nav": "Surveillance map",
+  "surv.h1": "Surveillance near you",
+  "surv.intro": "Where the cameras are \u2014 plate readers (ALPR/Flock), face recognition, traffic and fixed CCTV \u2014 mapped by neighbors and from OpenStreetMap. Pan the map to load an area.",
+  "surv.filter": "Camera types",
+  "surv.count": "{n} cameras in view \u00b7 {alpr} plate readers",
+  "surv.export.h": "Take this with you",
+  "surv.export.p": "Download the cameras in view to open them in your own maps app \u2014 OsmAnd, Organic Maps, Locus, Gaia, or Google My Maps. The file is built on your device; nothing is sent.",
+  "surv.export.note": "GPX and KML open in most map apps; GeoJSON suits OsmAnd and mapping tools. These show where cameras are \u2014 they don't change your route.",
+  "surv.export.empty": "No cameras in view yet \u2014 pan to an area first.",
+  "surv.exported": "Saved {n} cameras to a file.",
+  "cam.hollow.short": "unverified"
 };

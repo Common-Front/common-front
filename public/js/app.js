@@ -173,10 +173,10 @@ const ROUTES = {
   report: viewReport, status: viewStatus, join: viewJoin, volunteer: () => viewJoin('volunteer'), support: () => viewJoin('donate'),
   about: viewAbout, terms: viewTerms, press: viewPress, install: viewInstall, how: viewHow, details: viewDetails, kyr: viewKyr, suggest: viewSuggest, print: viewPrint,
   'report-camera': viewReportCamera, transparency: viewTransparency, verify: viewVerify,
-  vault: viewVault,
+  vault: viewVault, cameras: viewCameras,
 };
 // Which of the four main places each screen belongs to.
-const SECTION = { help: 'help', stay: '-', resist: '-', kyr: 'help', how: 'help', suggest: 'help', print: 'help', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', press: '-', install: 'join', 'report-camera': 'map', transparency: '-', verify: '-', vault: '-' };
+const SECTION = { help: 'help', stay: '-', resist: '-', kyr: 'help', how: 'help', suggest: 'help', print: 'help', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', press: '-', install: 'join', 'report-camera': 'map', transparency: '-', verify: '-', vault: '-', cameras: 'map' };
 // Navigate without pushing a new history entry, so the app stays a single entry
 // and Quick Exit (which replaces it with a decoy) can't be walked back into.
 function go(hash) { if (hash && hash !== location.hash) history.replaceState(null, '', hash); route(); }
@@ -538,6 +538,87 @@ function viewReportCamera() {
   };
 }
 
+// ---------------------------------------------------------------- Surveillance map (F2)
+// A dedicated "where you're watched" surface: pan the map to load cameras for that area, filter by
+// type, and export what's shown to your own maps app (GPX/KML/GeoJSON, built on-device). Same public
+// camera layer as the Live map; this surface makes it a destination of its own and lets you take it
+// with you. It never changes anyone's route.
+function viewCameras() {
+  let cams = [], shown = [];
+  const types = new Set(CAM_TYPES.map(([k]) => k));
+  app.innerHTML = `
+    <h1>${t('surv.h1')}</h1>
+    <p class="lede">${t('surv.intro')}</p>
+    <p class="muted small">${t('cam.layer.note')}</p>
+    <details class="camctl" open>
+      <summary>${t('surv.filter')}</summary>
+      <div class="camtypes" id="cam-types"></div>
+      <p class="muted small">${t('cam.hollow')}</p>
+    </details>
+    <div id="map"></div>
+    <p id="surv-count" class="small muted" role="status"></p>
+    <div class="card">
+      <h3 style="margin-top:0">${t('surv.export.h')}</h3>
+      <p>${t('surv.export.p')}</p>
+      <div class="row">
+        <button type="button" class="btn secondary" data-exp="gpx">GPX</button>
+        <button type="button" class="btn secondary" data-exp="kml">KML</button>
+        <button type="button" class="btn secondary" data-exp="geojson">GeoJSON</button>
+      </div>
+      <p class="muted small">${t('surv.export.note')}</p>
+    </div>
+    <p class="linkrow"><a href="#/report-camera">${t('cam.report.link')}&nbsp;&rarr;</a></p>${translationNote()}`;
+
+  const map = createMap(document.getElementById('map'), { tileUrl: META.tileUrl, home: (META.cameraArea || META.serviceArea).bounds });
+  const render = () => {
+    shown = cams.filter((c) => types.has(c.type));
+    map.setLayers([{ items: shown.map((c) => ({ point: { lat: c.lat, lon: c.lon }, color: CAM_COLOR[c.type] || '--cam-other', hollow: !c.verified })) }]);
+    document.getElementById('surv-count').textContent = tt('surv.count', { n: shown.length, alpr: shown.filter((c) => c.type === 'alpr').length });
+  };
+  let key = null;
+  const fetchHere = async () => {
+    const b = map.bounds();
+    const k = b.map((x) => x.toFixed(2)).join(',');
+    if (k === key) return; key = k;
+    try { cams = await api(`/api/cameras?bbox=${b.map((x) => x.toFixed(5)).join(',')}`); } catch { cams = []; }
+    render();
+  };
+  let mv = null;
+  map.onMove(() => { clearTimeout(mv); mv = setTimeout(fetchHere, 400); });
+
+  const box = document.getElementById('cam-types');
+  box.innerHTML = CAM_TYPES.map(([k, v]) => `<label><input type="checkbox" data-camt="${k}" checked><span class="swatch" style="background:var(${v})"></span>${t('cam.type.' + k)}</label>`).join('');
+  box.querySelectorAll('[data-camt]').forEach((c) => c.onchange = () => { c.checked ? types.add(c.dataset.camt) : types.delete(c.dataset.camt); render(); });
+  app.querySelectorAll('[data-exp]').forEach((b) => b.onclick = () => camExportFile(shown, b.dataset.exp));
+
+  fetchHere();
+}
+
+// Build a GPX / KML / GeoJSON file from the cameras in view and download it, entirely on-device.
+function camExportFile(cams, format) {
+  if (!cams.length) return toast(tt('surv.export.empty'));
+  const label = (c) => `${tt('cam.type.' + c.type)}${c.verified ? '' : ' (' + tt('cam.hollow.short') + ')'}`;
+  let text, mime, ext;
+  if (format === 'geojson') {
+    text = JSON.stringify({ type: 'FeatureCollection', features: cams.map((c) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [c.lon, c.lat] }, properties: { camera: c.type, verified: !!c.verified } })) }, null, 1);
+    mime = 'application/geo+json'; ext = 'geojson';
+  } else if (format === 'kml') {
+    text = `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Common Front \u2014 surveillance cameras</name>`
+      + cams.map((c) => `<Placemark><name>${esc(label(c))}</name><Point><coordinates>${c.lon},${c.lat},0</coordinates></Point></Placemark>`).join('')
+      + `</Document></kml>`;
+    mime = 'application/vnd.google-earth.kml+xml'; ext = 'kml';
+  } else {
+    text = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Common Front" xmlns="http://www.topografix.com/GPX/1/1">`
+      + cams.map((c) => `<wpt lat="${c.lat}" lon="${c.lon}"><name>${esc(label(c))}</name><type>${esc(c.type)}</type></wpt>`).join('')
+      + `</gpx>`;
+    mime = 'application/gpx+xml'; ext = 'gpx';
+  }
+  const url = URL.createObjectURL(new Blob([text], { type: mime }));
+  const a = document.createElement('a'); a.href = url; a.download = `common-front-cameras.${ext}`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+  toast(tt('surv.exported', { n: cams.length }));
+}
+
 function viewMap(mode) {
   if (mode === 'communities') return viewCommunities();
   const toAreas = mode === 'areas';
@@ -549,6 +630,7 @@ function viewMap(mode) {
     </div>
     <nav class="sublinks" aria-label="${tt('map.communities')}">
       <a href="#/map/communities">${t('map.communities')}</a>
+      <a href="#/cameras">${t('surv.nav')}</a>
     </nav>
     <div id="pane"></div>`;
   app.querySelectorAll('[data-mode]').forEach((b) => b.onclick = () => { go(b.dataset.mode === 'record' ? '#/map/record' : '#/map'); });
