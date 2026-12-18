@@ -610,32 +610,6 @@ ol.steps-list { padding-inline-start: 22px; } ol.steps-list li { margin: 8px 0; 
 .sigkeyfull .sigfam{margin:0 0 6px}
 .sigkeyfull h3{margin:14px 0 2px;font-size:15px}
 .sigkeyfull .sigbody{padding:0}
-
-/* Printable offline one-pager (#/print). The visibility trick hides all app chrome without
-   depending on its class names, so only .onepager reaches the page. */
-.printbar { display: flex; gap: 8px; margin: 8px 0 16px; }
-.onepager .pt-legal { border: 1px solid var(--ink); border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
-.onepager .pt-res { list-style: none; padding: 0; }
-.onepager .pt-res li { margin: 0 0 8px; }
-.onepager .pt-type { font-size: .85em; color: var(--muted, #5b6472); }
-.onepager .pt-contact { font-weight: 600; }
-.onepager .pt-note { font-size: .9em; color: var(--muted, #5b6472); }
-.onepager .pt-foot { margin-top: 14px; font-size: .9em; color: var(--muted, #5b6472); }
-@media print {
-  /* Print only the one-pager. display:none (not visibility:hidden) so nothing reserves blank
-     pages or leaves a white header bar; the one-pager flows normally across pages. */
-  @page { margin: 14mm; }
-  html, body { background: #fff !important; color: #000 !important; }
-  body > *:not(#app), #app > *:not(.onepager), .noprint, .printbar { display: none !important; }
-  #app { display: block; padding: 0 !important; }
-  .onepager { display: block; color: #000; font-size: 11pt; max-width: none; margin: 0; }
-  .onepager a { color: #000; text-decoration: none; }
-  .onepager h1 { font-size: 18pt; }
-  .onepager h2 { font-size: 13pt; margin: 12pt 0 4pt; border-bottom: 1px solid #000; }
-  .onepager .pt-type, .onepager .pt-note, .onepager .pt-foot { color: #333; }
-  .pt-res { columns: 2; column-gap: 24px; }
-}
-
 /* Solidarity & national-origin themes (opt-in via the picker → html[data-solidarity]).
    The picker's JS sets --cf-stripe plus --action/--live/--misreg/--focus (with contrast-safe ink)
    on <html>, so the flag stripe, the caution-tape banner and the buttons all recolour together. */

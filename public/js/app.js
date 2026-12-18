@@ -171,12 +171,12 @@ function setupQuickExit() {
 const ROUTES = {
   '': viewHome, alerts: quickAlerts, help: viewHelp, safety: viewSafety, stay: viewStay, resist: viewResist, map: viewMap, live: () => viewMap('now'), record: () => viewMap('record'), summary: viewSummary,
   report: viewReport, status: viewStatus, join: viewJoin, volunteer: () => viewJoin('volunteer'), support: () => viewJoin('donate'),
-  about: viewAbout, terms: viewTerms, press: viewPress, install: viewInstall, how: viewHow, details: viewDetails, kyr: viewKyr, suggest: viewSuggest, print: viewPrint,
+  about: viewAbout, terms: viewTerms, press: viewPress, install: viewInstall, how: viewHow, details: viewDetails, kyr: viewKyr, suggest: viewSuggest,
   'report-camera': viewReportCamera, transparency: viewTransparency, verify: viewVerify,
   vault: viewVault, cameras: viewCameras,
 };
 // Which of the four main places each screen belongs to.
-const SECTION = { help: 'help', stay: '-', resist: '-', kyr: 'help', how: 'help', suggest: 'help', print: 'help', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', press: '-', install: 'join', 'report-camera': 'map', transparency: '-', verify: '-', vault: '-', cameras: 'map' };
+const SECTION = { help: 'help', stay: '-', resist: '-', kyr: 'help', how: 'help', suggest: 'help', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', press: '-', install: 'join', 'report-camera': 'map', transparency: '-', verify: '-', vault: '-', cameras: 'map' };
 // Navigate without pushing a new history entry, so the app stays a single entry
 // and Quick Exit (which replaces it with a decoy) can't be walked back into.
 function go(hash) { if (hash && hash !== location.hash) history.replaceState(null, '', hash); route(); }
@@ -1145,7 +1145,6 @@ async function viewHelp(arg) {
       <h2>${t('kyr.link')}&nbsp;→</h2>
       <p>${t('kyr.lede')}</p>
     </a>
-    <a class="btn secondary block" href="#/print/${helpState || ''}">${t('print.cta')}</a>
     ${sigKey('trust')}
     ${installNudge('install.nudge.help')}
     <p class="small muted">${t('help.disclaimer', { _email: `<a href="mailto:${esc(META.contacts.admin)}">${esc(META.contacts.admin)}</a>` })}</p>
@@ -1839,44 +1838,6 @@ function viewKyr() {
 }
 
 // ------------------------------------------------------------------------------- About
-async function viewPrint(arg) {
-  const K = KYR || await api('/data/kyr-resources.json').catch(() => null);
-  const state = arg && /^US-[A-Z]{2}$/.test(arg) ? arg : '';
-  const code = state ? state.replace('US-', '') : '';
-  const resItem = (r) => {
-    const contact = r.tel ? esc(r.display || r.tel)
-      : r.url ? esc(r.url.replace(/^https?:\/\//, ''))
-      : r.social ? esc(r.social.replace(/^https?:\/\//, ''))
-      : (r.email ? esc(r.email) : '');
-    return `<li><strong>${esc(r.name)}</strong> <span class="pt-type">${esc(t('kyr.type.' + r.type))}</span>${contact ? `<br><span class="pt-contact">${contact}</span>` : ''}${r.note ? `<br><span class="pt-note">${esc(r.note)}</span>` : ''}</li>`;
-  };
-  const natl = (K && K.national) ? K.national : [];
-  const stateRes = (state && K && K.states && K.states[state]) ? K.states[state] : [];
-  app.innerHTML = `
-    <div class="printbar noprint"><button class="btn" id="doprint">${t('print.btn')}</button><a class="btn secondary" href="#/help">${t('print.back')}</a></div>
-    <div class="onepager">
-      <h1>${t('kyr.h1')}</h1>
-      <p class="pt-lede">${t('kyr.lede')}</p>
-      <div class="pt-legal">${t('kyr.legal')}</div>
-      <h2>${t('kyr.s1.h')}</h2>
-      <ol>
-        <li><strong>${t('kyr.s1.a.h')}</strong> ${t('kyr.s1.a.p')}</li>
-        <li><strong>${t('kyr.s1.b.h')}</strong> ${t('kyr.s1.b.p')}</li>
-        <li><strong>${t('kyr.s1.c.h')}</strong> ${t('kyr.s1.c.p')}</li>
-        <li><strong>${t('kyr.s1.d.h')}</strong> ${t('kyr.s1.d.p')}</li>
-        <li><strong>${t('kyr.s1.e.h')}</strong> ${t('kyr.s1.e.p')}</li>
-      </ol>
-      <h2>${t('kyr.s2.h')}</h2>
-      <ul><li>${t('kyr.s2.a')}</li><li>${t('kyr.s2.b')}</li><li>${t('kyr.s2.c')}</li></ul>
-      <h2>${t('kyr.s3.h')}</h2>
-      <ul><li>${t('kyr.s3.a')}</li><li>${t('kyr.s3.b')}</li><li>${t('kyr.s3.c')}</li></ul>
-      <h2>${t('print.national')}</h2>
-      <ul class="pt-res">${natl.map(resItem).join('')}</ul>
-      ${state ? `<h2>${t('print.state', { state: code })}</h2><ul class="pt-res">${stateRes.length ? stateRes.map(resItem).join('') : `<li class="pt-note">${t('help.cov.none', { state: code })}</li>`}</ul>` : ''}
-      <p class="pt-foot">${t('print.foot')}</p>
-    </div>`;
-  const b = document.getElementById('doprint'); if (b) b.onclick = () => window.print();
-}
 
 async function viewAbout() {
   const tr = await api('/api/transparency').catch(() => null);
