@@ -142,6 +142,41 @@ the number if your phone battery runs out or you lose your phone."
 - **Never target people.** Copy is about agencies and organized groups, never private
   individuals. No language that could read as surveilling, confronting, or punishing anyone.
 
+## De-paternalized copy (highest priority)
+
+The reader is a capable adult making their own call under pressure — whether they choose to keep
+clear or to stand up. Copy informs that choice; it never makes it for them. Common Front is a
+dual-posture app (**Stay Safe** and **Resist** are both first-class; see
+docs/DIRECTION_STAYSAFE_RESIST.md), so the voice must not default to "stay home and keep quiet."
+
+- **Inform, don't instruct.** Replace "don't do X" directives ("don't confront anyone", "don't go
+  to an alert area") with the right itself and how to exercise it safely: what agents can and can't
+  do, what you never have to answer, your rights if detained, how to record from where you have a
+  right to be. State honest risk as a fact the reader weighs, not a command.
+- **Keep the protective core, drop the lecture.** De-paternalizing is not dropping safety. Keep the
+  real warnings — alerts can be wrong or planted; get to safety first if someone is in immediate
+  danger; for an undocumented person *any* contact with ICE or police carries a detention-and-
+  deportation risk a citizen does not face — but frame them as information, not scolding. The one
+  hard line that stays a directive: never coach violence or physically obstructing officers.
+- **Never shame arrest, detention, or incarceration.** These happen *to* our people, often while
+  they are doing everything right. Copy backs people who are inside or getting out ("fund the bond",
+  "jail support", "ask for a lawyer, sign nothing") — never anything that reads as a mark against
+  them for being held.
+- **No combat or fighting metaphors.** No "fight", "push back", "battle", or "win/lose". We stand
+  up, record, show up, protest, organize. (Name the threat plainly — this is about how we describe
+  meeting it, not softening what it is.)
+- **Don't endorse one organization in body copy.** Educational copy names a role, not a brand
+  ("legal-observer programs train and deploy observers"), so it stays neutral. Specific organizations
+  belong in the resources directory, where a list of many carries no endorsement — never recommended
+  by name in the prose.
+
+(Added after the Stay Safe / Resist reframe. Examples: "Do not follow, block, or confront anyone to
+make a report" became "You don't have to put yourself in harm's way to make a report — keep a safe
+distance, don't physically block anyone, and record from where you have a right to be"; "never go to
+an alert area to confront anyone" was cut from the terms summary; and "Groups like the National
+Lawyers Guild train and send out observers" became "Legal-observer programs train and deploy
+observers.")
+
 ## Formatting
 
 ### Discrete labeled items get their own line — never inline ` · ` separators
