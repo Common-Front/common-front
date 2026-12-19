@@ -248,7 +248,7 @@ textarea { min-height: 110px; resize: vertical; }
 .camctl { margin-top: 10px; border: 1px solid var(--hair); border-radius: var(--radius); padding: 10px 12px; }
 .camctl > summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 8px; }
 .camctl > summary::-webkit-details-marker { display: none; }
-.camctl > summary::after { content: '+'; margin-left: auto; color: var(--muted); font-weight: 700; }
+.camctl > summary::after { content: '+'; margin-inline-start: auto; color: var(--muted); font-weight: 700; }
 .camctl[open] > summary::after { content: '\2212'; }
 .camtypes { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 6px; }
 .camtypes label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
@@ -407,7 +407,7 @@ details[open] > summary { border-bottom: 1px solid var(--hair); margin-bottom: 8
 .barnum { font: 400 22px/1 var(--display); color: var(--ink); }
 .chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 4px; }
 /* Trust signifiers: verified (print-blue shield + check) vs unverified (caution-yellow ? ) */
-.trust { display: inline-flex; width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; flex: none; }
+.trust { display: inline-flex; width: 16px; height: 16px; vertical-align: -3px; margin-inline-end: 4px; flex: none; }
 .trust svg { width: 100%; height: 100%; display: block; }
 .trust.v, .trust.u { color: var(--ink); }
 .trust-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; }
@@ -522,7 +522,7 @@ ol.steps-list { padding-inline-start: 22px; } ol.steps-list li { margin: 8px 0; 
 .chant { margin: 10px 0 0; font-style: italic; color: var(--muted); font-size: 15px; max-width: 58ch; }
 
 .swatches { line-height: 2.2; }
-.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: middle; margin-right: 5px; border: 1px solid var(--hair); }
+.swatch { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: middle; margin-inline-end: 5px; border: 1px solid var(--hair); }
 
 /* Press: spokesperson headshot */
 .headshot { margin: 14px 0 0; max-width: 240px; }
@@ -573,7 +573,7 @@ ol.steps-list { padding-inline-start: 22px; } ol.steps-list li { margin: 8px 0; 
 .install-nudge{margin:14px 0;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;font-size:14px;background:var(--wash)}
 .install-nudge a{color:var(--ink);font-weight:700;text-decoration:none}
 .install-nudge a:hover{text-decoration:underline}
-.live-banner .dot{vertical-align:-1px;margin-right:4px;width:9px;height:9px}
+.live-banner .dot{vertical-align:-1px;margin-inline-end:4px;width:9px;height:9px}
 .live-banner .dot:not(.off){background:#46c23a;filter:drop-shadow(0 0 4px rgba(70,194,58,.95))}
 .live-banner .dot.off{background:var(--live-ink);box-shadow:none;animation:none;filter:none}
 
@@ -587,9 +587,9 @@ ol.steps-list { padding-inline-start: 22px; } ol.steps-list li { margin: 8px 0; 
 .pickfirst{margin:0 0 12px}
 /* entry: org name + inline trust badge, number-forward call buttons */
 .hname{font-weight:800;margin:0 0 6px;font-size:15.5px;line-height:1.3}
-.hname .trust{vertical-align:-6px;margin-right:6px}
+.hname .trust{vertical-align:-6px;margin-inline-end:6px}
 .hname .trust,.sigmark .trust{width:28px;height:28px}
-.callbtn{display:block;background:var(--action);color:var(--action-ink);border:2px solid var(--action);border-radius:12px;padding:10px 14px;text-decoration:none;margin:0 0 6px;text-align:left}
+.callbtn{display:block;background:var(--action);color:var(--action-ink);border:2px solid var(--action);border-radius:12px;padding:10px 14px;text-decoration:none;margin:0 0 6px;text-align:start}
 .callbtn.alt{background:var(--paper);color:var(--ink);border-color:var(--line)}
 .callbtn .cb-lbl{display:block;font-weight:700;font-size:13px;opacity:.92;margin-bottom:1px}
 .callbtn .cb-num{display:block;font-weight:800;font-size:19px;letter-spacing:.01em}
@@ -669,12 +669,12 @@ html[data-solidarity] .solidarity-stripe { display: block; background: var(--cf-
 .doors { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 16px; }
 @media (max-width: 560px) { .doors { grid-template-columns: 1fr; } }
 .door { display: block; padding: 16px; border: 2px solid var(--line); border-radius: var(--radius);
-  background: var(--card); text-decoration: none; color: var(--text); border-left-width: 6px; }
+  background: var(--card); text-decoration: none; color: var(--text); border-inline-start-width: 6px; }
 .door strong { display: block; font-family: var(--display); font-size: 1.6rem; letter-spacing: .02em;
   color: var(--ink); text-transform: uppercase; }
 .door span { display: block; margin-top: 6px; color: var(--muted); font-size: .95rem; line-height: 1.35; }
-.door-stay { border-left-color: var(--live); }
-.door-resist { border-left-color: var(--action); }
+.door-stay { border-inline-start-color: var(--live); }
+.door-resist { border-inline-start-color: var(--action); }
 .door:hover, .door:focus-visible { background: var(--wash); }
 .path-cards { display: grid; gap: 10px; margin-top: 14px; }
 .path-card { display: block; padding: 14px; border: 1px solid var(--hair); border-radius: var(--radius);
