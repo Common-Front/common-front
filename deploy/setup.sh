@@ -83,7 +83,9 @@ SERVICE_AREA=38.40,-78.25,39.80,-76.30
 SERVICE_AREA_NAME=the Washington–Baltimore region (Hagerstown and Frederick to Baltimore, DC and Northern Virginia)
 # States the area touches (ISO codes).
 SERVICE_JURISDICTIONS=US-DC,US-MD,US-VA,US-WV,US-PA
-# OpenStreetMap extracts for the map (Geofabrik paths), smallest that cover the area.
+# OpenStreetMap extracts for the metro basemap (Geofabrik paths), smallest that cover the area.
+# NOTE: for nationwide coverage use deploy/tiles/build-us-tiles.sh + install-us-tiles.sh instead
+# (prebuilt cf-tiles/us-region.mbtiles, maxzoom 12) — that path ignores TILE_REGIONS.
 TILE_REGIONS="north-america/us/district-of-columbia north-america/us/maryland north-america/us/virginia north-america/us/west-virginia north-america/us/pennsylvania"
 # A guide to recording laws where you are. The default covers the US.
 RECORDING_GUIDE_URL=https://www.rcfp.org/reporters-recording-guide/
