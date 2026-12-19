@@ -227,6 +227,12 @@ function viewAlerts() {
         <input type="text" placeholder="Public reason for retraction" data-reason="${a.id}" style="max-width:300px"><button class="btn danger" data-retract="${a.id}">Retract</button></div>
       ${a.witnessCall ? `<p class="small" style="margin-top:6px"><strong>Witnesses called</strong>${a.witnessCall.auto ? ' automatically (2 phones)' : a.witnessCall.openedBy ? ' by ' + esc(a.witnessCall.openedBy) : ''} \u00b7 ${a.witnessCall.count} on the way${witRoles(a.witnessCall.roles)}</p>` : `<div class="row" style="margin-top:6px"><button class="btn secondary" data-witness="${a.id}">Call for witnesses</button><span class="muted small">Asks nearby people to come observe &amp; record from a safe distance.</span></div>`}` : `<p class="small">Retracted: ${esc(a.retractionReason)}</p>`}
     </div>`).join('') : '<p class="muted">None.</p>'}
+    <h2>Forming assemblies</h2>
+    <p class="muted small">Commit-to-assemble: when enough independent people say they'll show up in an area, a lawful-response signal forms Unconfirmed. Confirm authenticity (a real, lawful call) or retract a likely lure. Honeypot risk is highest here — when in doubt, retract.</p>
+    ${(Q.assemblies || []).length ? Q.assemblies.map((a) => `<div class="card"><div class="row" style="justify-content:space-between"><strong>Forming — ${esc(a.cell)} · ${esc(a.kind)}</strong>${a.status === 'verified' ? '<span class="status verified">confirmed</span>' : a.status === 'retracted' ? '<span class="status">retracted</span>' : '<span class="status unconfirmed">unconfirmed</span>'}</div>
+      <p class="small muted">${a.count} committed · window ${esc(a.kind)} · expires ${clock(a.expiresAt)}${a.verifiedBy ? ` · verified by ${esc(a.verifiedBy)}` : ''}</p>
+      ${a.status !== 'retracted' ? `<div class="row">${a.status !== 'verified' ? `<button class="btn" data-asmverify="${a.id}">Confirm forming</button>` : ''}<input type="text" placeholder="Public reason for retraction" data-asmreason="${a.id}" style="max-width:300px"><button class="btn danger" data-asmretract="${a.id}">Retract</button></div>` : `<p class="small">Retracted: ${esc(a.retractionReason)}</p>`}
+    </div>`).join('') : '<p class="muted">None.</p>'}
     <h2>Recent reports eligible for a screened alert</h2>
     <p class="muted small">Single reports from the last ${META.alerts.maxReportAgeMinutes} minutes not already in an alert. ${META.alerts.minReports}+ independent reports alert automatically.</p>
     ${Q.alertable.length ? Q.alertable.map((id) => { const r = byId[id]; return `<div class="card row" style="justify-content:space-between">
@@ -236,6 +242,8 @@ function viewAlerts() {
   app.querySelectorAll('[data-retract]').forEach((b) => b.onclick = () => act(`/api/review/alerts/${b.dataset.retract}/retract`, { reason: app.querySelector(`[data-reason="${b.dataset.retract}"]`).value }, 'Alert retracted'));
   app.querySelectorAll('[data-witness]').forEach((b) => b.onclick = () => { if (confirm('Call for witnesses on this alert? Nearby people get a push asking them to come observe, record and support from a safe distance \u2014 use only for a real, active incident.')) act(`/api/review/alerts/${b.dataset.witness}/witness`, {}, 'Witnesses called'); });
   app.querySelectorAll('[data-screen]').forEach((b) => b.onclick = () => { if (confirm('Release this single report as an Unconfirmed area alert now?')) act(`/api/review/reports/${b.dataset.screen}/screen-alert`, {}, 'Alert released'); });
+  app.querySelectorAll('[data-asmverify]').forEach((b) => b.onclick = () => { if (confirm('Confirm this forming assembly as authentic? It flips to confirmed and pushes to the area.')) act(`/api/review/assemblies/${b.dataset.asmverify}/verify`, {}, 'Assembly confirmed'); });
+  app.querySelectorAll('[data-asmretract]').forEach((b) => b.onclick = () => act(`/api/review/assemblies/${b.dataset.asmretract}/retract`, { reason: app.querySelector(`[data-asmreason="${b.dataset.asmretract}"]`).value }, 'Assembly retracted'));
 }
 // Duty is a persistent flag now (no heartbeat). The header toggle is the control; going on duty
 // also enables push so an on-duty reviewer is buzzed with the console closed.

@@ -291,6 +291,23 @@ export function createServer(store = openStore()) {
 
   // ------------------------------------------------------------------ real-time alerts
   on('GET', '/api/alerts/active', () => A.activeAlerts(store));
+  on('GET', '/api/assemblies/active', () => A.activeAssemblies(store));
+  // Anonymous "I'll show up" for a coarse area + window (F3 Phase 2). Proof-of-work + per-connection
+  // dedup; no account, no identity, never persisted per person. Below the threshold nothing surfaces
+  // (the count is private momentum); at the threshold a forming assembly broadcasts, and the first
+  // crossing pushes to watchers. See docs/RAPID_RESPONSE_DESIGN.md.
+  on('POST', '/api/assemblies/commit', async (req) => {
+    limit(req, 'commit');
+    const body = await json(req);
+    if (!verifyPow(body.pow?.challenge, body.pow?.nonce)) throw new D.RuleError('Anti-spam check failed. Please try again.', 429);
+    const r = A.commitToAssemble(store, body.cell, body.kind, sourceKey(clientIp(req)));
+    if (r.surfaced && r.assembly) {
+      store.save();
+      A.broadcastAssembly(r.assembly);
+      if (r.justFormed) A.pushAlert(store, r.assembly).then(() => store.save()).catch(() => {});
+    }
+    return { count: r.count, threshold: r.threshold, assembly: r.assembly ? A.publicAssembly(r.assembly) : null };
+  });
   on('GET', '/api/alerts/staffing', () => ({ staffed: staffed() }));
   // Home-page numbers. Rounded down to the nearest 10 once past 10, so the count doesn't
   // tick up the moment one particular person subscribes.
@@ -656,7 +673,8 @@ export function createServer(store = openStore()) {
         && !Object.values(store.data.alerts).some((a) => a.reportIds.includes(r.id)))
       .map((r) => r.id);
     const alerts = Object.values(store.data.alerts).filter((a) => Date.parse(a.expiresAt) > Date.now());
-    return { me: { username: me.username, role: me.role, onDuty: !!me.onDuty, twoFactor: !!me.totpSecret, recoveryCodesLeft: D.recoveryCodesLeft(me) }, staffed: staffed(), onDutyCount: staffedCount(), coverage: COV.coverageStats(store, Date.now()), reports, summaries, appeals, alerts, alertable };
+    const assemblies = Object.values(store.data.assemblies).filter((a) => Date.parse(a.expiresAt) > Date.now());
+    return { me: { username: me.username, role: me.role, onDuty: !!me.onDuty, twoFactor: !!me.totpSecret, recoveryCodesLeft: D.recoveryCodesLeft(me) }, staffed: staffed(), onDutyCount: staffedCount(), coverage: COV.coverageStats(store, Date.now()), reports, summaries, appeals, alerts, assemblies, alertable };
   });
   on('GET', '/api/review/reports/:id', (req, p) => {
     reviewer(req);
@@ -700,6 +718,19 @@ export function createServer(store = openStore()) {
     const me = reviewer(req);
     const a = store.data.alerts[p.id]; if (!a) throw new D.RuleError('Not found', 404);
     A.openWitnessCall(store, me, a); store.save(); emit(a); return A.publicAlert(a);
+  });
+  on('POST', '/api/review/assemblies/:id/verify', (req, p) => {
+    const me = reviewer(req);
+    const a = store.data.assemblies[p.id]; if (!a) throw new D.RuleError('Not found', 404);
+    A.verifyAssembly(store, me, a); store.save(); A.broadcastAssembly(a);
+    A.pushAlert(store, a).then(() => store.save()).catch(() => {});
+    return A.publicAssembly(a);
+  });
+  on('POST', '/api/review/assemblies/:id/retract', async (req, p) => {
+    const me = reviewer(req); const b = await json(req);
+    const a = store.data.assemblies[p.id]; if (!a) throw new D.RuleError('Not found', 404);
+    A.retractAssembly(store, me, a, b.reason); store.save(); A.broadcastAssembly(a);
+    return A.publicAssembly(a);
   });
   on('POST', '/api/review/alerts/:id/retract', async (req, p) => {
     const me = reviewer(req); const b = await json(req);
@@ -942,7 +973,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const runBackup = () => { try { const b = store.backup(); console.log(`[common-front] backup written; ${b.pruned} expired backup(s) removed`); } catch (e) { console.error('[common-front] backup failed:', e.message); } };
     setInterval(runBackup, config.BACKUP_INTERVAL_HOURS * 3600e3).unref();
   }
-  const runSweep = () => { try { D.sweep(store); A.sweepAlerts(store); V.sweepVolunteers(store); RS.sweepResources(store); CAM.sweepCameras(store); GH.sweepGlasshouse(store); COV.pruneCoverage(store, Date.now()); store.save(); } catch (e) { console.error('[common-front] sweep failed:', e.message); } };
+  const runSweep = () => { try { D.sweep(store); A.sweepAlerts(store); A.sweepAssemblies(store); V.sweepVolunteers(store); RS.sweepResources(store); CAM.sweepCameras(store); GH.sweepGlasshouse(store); COV.pruneCoverage(store, Date.now()); store.save(); } catch (e) { console.error('[common-front] sweep failed:', e.message); } };
   runSweep();
   setInterval(runSweep, config.SWEEP_INTERVAL_MINUTES * 60e3).unref();
   M.startMirror(store);

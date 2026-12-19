@@ -16,6 +16,7 @@ const EMPTY = () => ({
   sessions: {},    // tokenHash -> { username, expiresAt }
   holds: {},       // id -> legal hold
   alerts: {},      // id -> ephemeral real-time alert (deleted 24h after expiry)
+  assemblies: {},  // id -> ephemeral commit-to-assemble bucket (F3 Phase 2); no identity, deleted 24h after expiry
   pushSubs: {},    // id -> { endpoint, regions[], createdAt, renewedAt }
   reviewerPushSubs: {}, // id -> { endpoint, keys, username, createdAt } — reviewer device push for the on-duty buzz
   volunteers: {},  // id -> reviewer application (contact details encrypted), short retention
@@ -89,7 +90,7 @@ export class Store {
 // =====================================================================================
 import { createRequire } from 'node:module';
 
-const KEYED = ['reports', 'evidence', 'summaries', 'appeals', 'reviewers', 'sessions', 'holds', 'alerts', 'pushSubs', 'reviewerPushSubs', 'volunteers', 'resourceSubmissions', 'communityResources', 'cameras', 'glasshouse', 'record', 'mirror'];
+const KEYED = ['reports', 'evidence', 'summaries', 'appeals', 'reviewers', 'sessions', 'holds', 'alerts', 'assemblies', 'pushSubs', 'reviewerPushSubs', 'volunteers', 'resourceSubmissions', 'communityResources', 'cameras', 'glasshouse', 'record', 'mirror'];
 
 function loadSqlite() {
   try {

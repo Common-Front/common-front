@@ -290,6 +290,117 @@ export function broadcast(alert) {
 }
 
 // =====================================================================================
+// Commit-to-assemble (F3 Phase 2): proactive lawful-assembly formation.
+//
+// A person taps "I'll show up" for a coarse area + a time window. When enough INDEPENDENT
+// commits converge, an UNCONFIRMED "forming" signal surfaces to people watching that area; a
+// reviewer confirms authenticity (verify) or kills it (retract) — a higher bar than a report
+// alert, because a fake "forming" signal is the honeypot risk in docs/RAPID_RESPONSE_DESIGN.md.
+//
+// Legal/privacy posture, by construction: First-Amendment-protected activity only (assemble,
+// witness, record, support); no obstruction, ever; the app surfaces a COARSE area + window and a
+// converging count, never a precise muster point and never a person. Individual commits live in
+// memory only, keyed by a connection hash for independence, and are never written to disk — there
+// is no record tying anyone to "planned to attend."
+export const ASSEMBLY_WINDOWS = {
+  now: config.ASSEMBLY_WINDOW_NOW_MIN,
+  hours: config.ASSEMBLY_WINDOW_HOURS_MIN,
+  evening: config.ASSEMBLY_WINDOW_EVENING_MIN,
+};
+
+// store -> Map(`${cell}|${kind}` -> Map(source -> expiresAt)). Memory only; never persisted, and
+// per-store so nodes never share. One commit per connection per bucket (a repeat just refreshes its
+// window). Cleared as commits expire.
+const assemblyCommits = new WeakMap();
+function bucketsFor(store) { let m = assemblyCommits.get(store); if (!m) { m = new Map(); assemblyCommits.set(store, m); } return m; }
+function pruneBucket(b, now) { for (const [src, exp] of b) if (exp <= now) b.delete(src); }
+
+export function publicAssembly(a) {
+  return {
+    id: a.id, cell: a.cell, kind: a.kind, status: a.status, count: a.count,
+    verified: a.status === 'verified', startsAt: a.startsAt, endsAt: a.endsAt,
+    updatedAt: a.updatedAt, expiresAt: a.expiresAt, retractionReason: a.retractionReason || null,
+  };
+}
+
+export function activeAssemblies(store, at = Date.now()) {
+  return Object.values(store.data.assemblies)
+    .filter((a) => a.status !== 'retracted' && Date.parse(a.expiresAt) > at)
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .map(publicAssembly);
+}
+
+/** Record one anonymous "I'll show up" for a coarse cell + window. Returns the live bucket count
+ *  and, once the threshold is crossed, the forming assembly. Below threshold nothing surfaces —
+ *  the count is private momentum for the committer only. `justFormed` is true only on the commit
+ *  that first crosses the threshold (so the caller pushes once, not on every later commit). */
+export function commitToAssemble(store, cellRaw, kind, source, now = Date.now()) {
+  if (!ASSEMBLY_WINDOWS[kind]) throw new RuleError('Pick a window');
+  if (!cellRaw || !gh.isValid(cellRaw)) throw new RuleError('Pick an area first');
+  const cell = gh.coarsen(cellRaw, config.ALERT_CELL_PRECISION);
+  const dur = ASSEMBLY_WINDOWS[kind] * MIN;
+  const key = `${cell}|${kind}`;
+  const buckets = bucketsFor(store);
+  let b = buckets.get(key);
+  if (!b) { b = new Map(); buckets.set(key, b); }
+  pruneBucket(b, now);
+  if (source) b.set(source, now + dur); // dedup + refresh this connection's window
+  const count = b.size;
+  const threshold = config.ASSEMBLY_MIN_COMMITS;
+
+  let a = Object.values(store.data.assemblies).find((x) => x.cell === cell && x.kind === kind
+    && x.status !== 'retracted' && Date.parse(x.expiresAt) > now);
+  let justFormed = false;
+  if (count >= threshold && !a) {
+    const endsAt = iso(now + dur);
+    a = { id: randomId(), cell, kind, status: 'forming', count, startsAt: iso(now), endsAt,
+      verifiedBy: null, retractionReason: null, createdAt: iso(now), updatedAt: iso(now), expiresAt: endsAt };
+    store.data.assemblies[a.id] = a;
+    store.bump('assemblies.formed');
+    store.audit('system', 'assembly.form', a.id);
+    justFormed = true;
+  } else if (a) {
+    a.count = count;
+    a.updatedAt = iso(now);
+    a.expiresAt = iso(Math.max(Date.parse(a.expiresAt), now + dur));
+  }
+  return { count, threshold, assembly: a || null, surfaced: !!a, justFormed };
+}
+
+export function verifyAssembly(store, reviewer, a, now = Date.now()) {
+  if (a.status === 'retracted') throw new RuleError('This assembly was retracted');
+  a.status = 'verified';
+  a.verifiedBy = reviewer.username;
+  a.updatedAt = iso(now);
+  store.audit(reviewer.username, 'assembly.verify', a.id);
+}
+
+export function retractAssembly(store, reviewer, a, reason, now = Date.now()) {
+  if (typeof reason !== 'string' || reason.trim().length < 5) throw new RuleError('Give a short public reason');
+  a.status = 'retracted';
+  a.retractionReason = reason.trim();
+  a.updatedAt = iso(now);
+  store.audit(reviewer.username, 'assembly.retract', a.id);
+}
+
+export function sweepAssemblies(store, now = Date.now()) {
+  let n = 0;
+  const buckets = bucketsFor(store);
+  for (const a of Object.values(store.data.assemblies)) {
+    const b = buckets.get(`${a.cell}|${a.kind}`);
+    if (b) { pruneBucket(b, now); if (a.status !== 'retracted') a.count = b.size; }
+    if (now - Date.parse(a.expiresAt) > 24 * 60 * MIN) { delete store.data.assemblies[a.id]; n++; }
+  }
+  for (const [k, b] of buckets) { pruneBucket(b, now); if (!b.size) buckets.delete(k); }
+  return n;
+}
+
+export function broadcastAssembly(a) {
+  const msg = `event: assembly\ndata: ${JSON.stringify(publicAssembly(a))}\n\n`;
+  for (const res of streams) { try { res.write(msg); } catch { streams.delete(res); } }
+}
+
+// =====================================================================================
 // Background delivery: Web Push with NO payload.
 // The push service (Google, Apple, Mozilla) learns only that "something happened".
 // The device's service worker then fetches active alerts and decides locally whether
