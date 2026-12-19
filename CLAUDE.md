@@ -30,6 +30,12 @@ step will invalidate an earlier one, and order the work so nothing is done twice
 
 - **Commits carry no AI attribution (OPSEC).** Author every commit as the maintainer:
   `git -c user.name="Maxwell Neely" -c user.email="admin@commonfront.app" -c commit.gpgsign=false commit -m "..."`
+- **Ship with `scripts/ship.sh "<message>"` — the standard path.** It replaces the old GitHub Desktop +
+  browser routine: it commits with the no-attribution identity above, pushes, opens the PR, and turns on
+  auto-merge. Run it on `main` to auto-name a branch, or on a feature branch to ship that branch; a second
+  arg names the branch. The agent bridge cannot push (proxy-blocked), so make the edits + run validation
+  here, then hand the maintainer the exact `ship.sh` line to run in their terminal. One-time: `brew install
+  gh && gh auth login`.
 - **Deploy is the maintainer's step, never automated from here.** The exact command is in
   `docs/DEPLOY.md`. The deploy script stamps the service-worker VERSION to the commit hash, so never
   hand-bump `VERSION` in `public/sw.js`.
