@@ -1,6 +1,6 @@
 # Common Front — Hand-off
 
-**As of 2026-12-05.** A point-in-time snapshot for anyone taking over or returning to the
+**As of 2026-12-19.** A point-in-time snapshot for anyone taking over or returning to the
 project after a gap. It is a *map*, not a manual: each section links to the deeper doc that
 owns the detail. For long-term custody and succession, read `CONTINUITY.md` and
 `GOVERNANCE.md` alongside this.
@@ -25,14 +25,17 @@ published. Zero accounts, zero tracking, minimal retention by construction.
 Good. Verified in the 2026-12-05 audit:
 
 - ~9,500 LOC app code; **0 npm dependencies**; **0 TODO/FIXME/HACK** markers.
-- Test suite: **92/92 passing** (`node --run test`). i18n parity enforced
-  (`node scripts/check-i18n.mjs`).
+- Test suite: **166/166 passing** (`npm test`). i18n parity enforced and at 100% for all 10
+  languages (`node scripts/check-i18n.mjs`).
 - Every tracked module is referenced — no orphaned source files.
 - Integrity is strong and *verified against code* (see section 5).
 
-Most recent feature work: live reviewer presence in the console, a multilingual user
-safety guide + in-app Safety tab, a versioned public read API (`/api/v1`), reviewer
-coverage tracking, and federation groundwork.
+Most recent feature work (Dec 17–19): the F2 surveillance-camera map with on-device export, the
+information-architecture overhaul, F3 rapid response — **Phase 1 witness call** and **Phase 2
+commit-to-assemble** (see `docs/RAPID_RESPONSE_DESIGN.md`), the Now/Record/Surveillance map merge,
+Help covering all three threats plus a device-located local tier, RTL layout QA, and translations to
+100%. Earlier: live reviewer presence, the multilingual safety guide + Safety page, a versioned public
+read API (`/api/v1`), reviewer coverage tracking, and federation groundwork.
 
 ## 3. Repository layout
 
@@ -62,8 +65,9 @@ Untracked, correctly gitignored (do **not** commit): `cf-tiles/` (map-build arti
   app dir, so deploys never touch them.
 - systemd unit: `common-front`. Reverse proxy: Caddy (`deploy/Caddyfile`).
 
-**Deploy** — the standard loop. Code is edited on the maintainer's Mac checkout, committed
-in GitHub Desktop, pushed, then:
+**Deploy** — the standard loop. Code is edited on the maintainer's Mac checkout, then shipped with
+`scripts/ship.sh "<message>"` (commit with no AI attribution → push → PR → auto-merge once CI passes).
+After it merges, deploy:
 
 ```
 ssh -i ~/.ssh/cf_commonfront root@80.78.26.229 'bash /root/common-front/deploy/deploy.sh'

@@ -42,8 +42,8 @@ Decisions taken this cycle (deliberately **no** code change):
 
 Remaining:
 
-- **Deploy** M4, M2, M6, M7 and M8a to the server — merged but not yet deployed (M5 is CI-only,
-  no deploy). Command: `ssh -i ~/.ssh/cf_commonfront root@80.78.26.229 'bash /root/common-front/deploy/deploy.sh'`.
+- **Deploy of the audit fixes — done.** Later deploys pulled all of `main`, so M4, M2, M6, M7 and
+  M8a are live (M5 was CI-only).
 - **H2** live master-key handling — deferred.
 - **H3 last step** — move the registry signing key (`~/.common-front/registry-key.json`) offline.
   Owner-only; never read or touched by tooling.
@@ -124,22 +124,38 @@ The app currently offers **in-app web-push notifications only** for alerts, whic
 - **One-tap "copy receipt" + firmer save nudge** — the receipt screen has a copy button and a
   stronger reminder, since a lost receipt orphans a report.
 
+**Shipped 2026-12-17 to 19 (two build sessions):**
+
+- **F2 surveillance map** + client-side camera export (GPX/KML/GeoJSON, built on-device).
+- **Printing removed**; KYR carried offline on the phone instead.
+- **Information-architecture overhaul** — decluttered Home and the Stay Safe guide, Help as a
+  directory, Safety as its own page, a link + alerts-label audit.
+- **F3 Phase 1 — witness call**: two independent phones on an urgent incident auto-open an
+  Unconfirmed witness call; a reviewer confirms or retracts; anonymous responder UI; witness-aware push.
+- **Map consolidation** — one Map with Now / Record / Surveillance tabs; duplicate camera overlay dropped.
+- **F3 Phase 2 — commit-to-assemble**: anonymous "I'll show up" (coarse cell + window); 5 independent
+  commits surface an Unconfirmed forming signal, reviewer-gated, with a live count; console review panel.
+- **Help covers all three threats** (immigration/police/hate) and shows a device-located local tier.
+- **RTL (Arabic/Urdu) layout QA** — door-card border, back-arrows, logical icon margins fixed.
+- **Translations to 100%** across all 10 languages (916/916).
+- **`scripts/ship.sh`** — one command replaces the GitHub Desktop + browser release dance.
+
 ## Backlog — low-hanging, high-value (not yet started)
 
 Ideas vetted as worth doing, kept here so they don't get lost or sneak into unrelated work:
 
-- **iOS "Add to Home Screen" hint.** Improves notification reliability and lets the quieter
-  home-screen icon do its job.
-- **RTL layout QA for Arabic and Urdu.** `dir` switching is wired, but the mirrored layout (nav,
-  icon sides, alert cards) needs a real pass now that two RTL languages ship.
+- **iOS "Add to Home Screen" hint** — BUILT (an install nudge links to an `#/install` page; the
+  `beforeinstallprompt` path is handled).
+- **RTL layout QA for Arabic and Urdu** — DONE (2026-12-19): door-card border → `border-inline-start`,
+  back-arrows flipped in ar/ur, icon margins → logical properties.
 
-Real features, designed but each a separate decision to build:
+Real features (now shipped):
 
-- **Offline report queue** — holds a finished report on the device and sends it when the
-  connection returns. Full design in [OFFLINE_REPORT_QUEUE.md](OFFLINE_REPORT_QUEUE.md).
-- **Cryptographically verifiable public record** — an append-only, hash-chained, signed log of
-  public-record events with a standalone verifier, so anyone can confirm the record wasn't altered
-  or back-dated. Full design in [VERIFIABLE_RECORD.md](VERIFIABLE_RECORD.md).
+- **Offline report queue — BUILT.** A finished report is held on the device (`enqueueReport`) and
+  sent automatically when the connection returns (`flushReports` on `online`); a "Saved on this phone"
+  view manages the queue. Design: [OFFLINE_REPORT_QUEUE.md](OFFLINE_REPORT_QUEUE.md).
+- **Cryptographically verifiable public record — BUILT.** Append-only, hash-chained `record` store
+  with the standalone `scripts/verify-record.mjs` verifier. Design: [VERIFIABLE_RECORD.md](VERIFIABLE_RECORD.md).
 
 ## Map coverage: expanding cheaply
 
@@ -151,17 +167,21 @@ small server. To expand: add regions to `TILE_REGIONS` in `setup.sh`/`build-tile
 `build-tiles.sh`. Raising max zoom to 14–15 gives street-level detail at a steep cost in build
 time, disk and RAM; reserve that for a small area.
 
-## Help directory: national / state / local, by location (deferred)
+## Help directory: national / state / local, by location — BUILT
 
-The Help page is currently **national-only, same for everyone** (national hotlines + know-your-rights), because per-state content is incomplete (7 states had no data, several single-source) and the old DMV-only `resources.json` leaked into every state.
+`viewHelp` renders a **national tier grouped by the three threats** (immigration/police/hate) plus a
+**device-located local tier**: `locateState()` resolves a coarse state on the phone (coordinates never
+leave it), state/local resources show with honest deep/early/none coverage messaging, and
+community-contributed resources merge on top. What remains is **data, not code** — per-state coverage is
+thin outside DC/MD/VA and grows through the community resource-contribution pipeline (submission →
+≥2-source reviewer verification → publish).
 
-The target design is **one Help view with three tiers — national, state, local — all together**, selected by the user's location (not a state picker, and not a special "DMV" directory). Building blocks already in the code: `STATE_BOX` + `stateAt()` (on-device point→state, coordinates never leave the phone), the verified/unverified trust system, and the signifier key. What's needed:
+## Solidarity themes ("Pride mode" + variants) — BUILT
 
-1. Reclassify `resources.json` from a "DMV directory" into **local** resources keyed to metro regions, so it's one tier among three rather than a special case.
-2. Fill per-state (`kyr-resources.json`) coverage — ideally via the **community resource-contribution pipeline** (submission → reviewer verification against ≥2 sources → publish), so it isn't one person's job.
-3. Re-introduce **"Use my location"** (no state picker) to drive which state/local tiers show, national always on top.
-
-## Solidarity themes ("Pride mode" + variants) — deferred
+Shipped and live: an opt-in theme picker in the header offers solidarity variants (Pride, Trans,
+Nonbinary, Bi, Lesbian, Pan, Ace, Intersex, Pan-African, Disability Pride) plus a by-country group,
+built over the CSS-variable color system and held to the safety-critical contrast rules below. The
+original design notes follow for reference.
 
 An opt-in theme toggle offering solidarity/identity variants for the communities Common
 Front defends and that face the threats it stands against (ICE, police abuse, organized hate):
@@ -177,11 +197,11 @@ light/dark themes). Must be **opt-in** and must never compromise the safety-crit
 keep full contrast/legibility on the live banner, the call buttons, the alert-status badges,
 and the trust badges. Consider naming it **"Solidarity themes"** since it spans more than Pride.
 
-## Help: resources beyond immigration — deferred
+## Help: resources beyond immigration — BUILT
 
-The national Help resources are all immigration-focused today (MigraWatch, Freedom for
-Immigrants, National Immigration Legal Services Directory, ACLU immigrants' rights, ILRC red
-cards). The app covers **three** threats — ICE, police abuse, and organized hate — so Help
-needs vetted national resources for **police-misconduct/abuse** and **hate-incident response**
-too. Each must be vetted against two or more current sources (the accuracy rule) before it is
-listed.
+National Help resources now cover all three threats, each vetted against ≥2 sources (last checked
+2026-12-17): **immigration** (7), **police misconduct** (6 — NLG legal-support hotline, National
+Police Accountability Project, ACLU know-your-rights + recording, WITNESS, The Bail Project), and
+**hate** (4 — Lawyers' Committee Stop Hate, SPLC Report Hate, Stop AAPI Hate, VictimConnect). Optional
+later: broaden the hate set for more targeted communities (anti-Muslim, anti-trans, antisemitism-specific),
+keeping the ≥2-source rule.
