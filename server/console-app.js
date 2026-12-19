@@ -213,6 +213,8 @@ async function viewStatus() {
 // ------------------------------------------------------------------------------- alerts
 function viewAlerts() {
   const byId = Object.fromEntries(Q.reports.map((r) => [r.id, r]));
+  const witRoles = (r) => { const m = { record: 'filming', legal: 'legal', car: 'car', lang: 'interpret' };
+    const parts = Object.keys(m).filter((k) => (r?.[k] || 0) > 0).map((k) => `${r[k]} ${m[k]}`); return parts.length ? ' \u00b7 ' + parts.join(', ') : ''; };
   app.innerHTML = `<h1>Live alerts</h1>
     <p class="muted small">${Q.staffed ? 'The public sees: reviewers on duty.' : 'The public sees: no reviewers on duty.'} Use the duty toggle in the header to go on or off duty.</p>
     <p class="muted small">Reviewer coverage (internal, not public): ${Q.coverage ? (Q.coverage['1'].pct + '% today · ' + Q.coverage['7'].pct + '% 7-day · ' + Q.coverage['30'].pct + '% 30-day') : '—'}. Goal: a reviewer on duty across local daytime hours.</p>
@@ -222,7 +224,8 @@ function viewAlerts() {
       <p class="small muted">Cell ${esc(a.cell)} · ${esc(a.size)} people · ${a.reportCount} report(s) · first ${clock(a.firstReportedAt)} · expires ${clock(a.expiresAt)}${a.screenedBy ? ` · screened by ${esc(a.screenedBy)}` : ''}${a.verifiedBy ? ` · verified by ${esc(a.verifiedBy)}` : ''}</p>
       <p class="small">Reports: ${a.reportIds.map((id) => `<a href="#queue/${esc(id)}">${esc(id.slice(0, 6))}</a>`).join(', ')}</p>
       ${a.status !== 'retracted' ? `<div class="row">${a.status !== 'verified' ? `<button class="btn" data-verify="${a.id}">Verify alert</button>` : ''}
-        <input type="text" placeholder="Public reason for retraction" data-reason="${a.id}" style="max-width:300px"><button class="btn danger" data-retract="${a.id}">Retract</button></div>` : `<p class="small">Retracted: ${esc(a.retractionReason)}</p>`}
+        <input type="text" placeholder="Public reason for retraction" data-reason="${a.id}" style="max-width:300px"><button class="btn danger" data-retract="${a.id}">Retract</button></div>
+      ${a.witnessCall ? `<p class="small" style="margin-top:6px"><strong>Witnesses called</strong>${a.witnessCall.auto ? ' automatically (2 phones)' : a.witnessCall.openedBy ? ' by ' + esc(a.witnessCall.openedBy) : ''} \u00b7 ${a.witnessCall.count} on the way${witRoles(a.witnessCall.roles)}</p>` : `<div class="row" style="margin-top:6px"><button class="btn secondary" data-witness="${a.id}">Call for witnesses</button><span class="muted small">Asks nearby people to come observe &amp; record from a safe distance.</span></div>`}` : `<p class="small">Retracted: ${esc(a.retractionReason)}</p>`}
     </div>`).join('') : '<p class="muted">None.</p>'}
     <h2>Recent reports eligible for a screened alert</h2>
     <p class="muted small">Single reports from the last ${META.alerts.maxReportAgeMinutes} minutes not already in an alert. ${META.alerts.minReports}+ independent reports alert automatically.</p>
@@ -231,6 +234,7 @@ function viewAlerts() {
       <button class="btn secondary" data-screen="${esc(id)}">Release as unconfirmed alert</button></div>`; }).join('') : '<p class="muted">None.</p>'}`;
   app.querySelectorAll('[data-verify]').forEach((b) => b.onclick = () => act(`/api/review/alerts/${b.dataset.verify}/verify`, {}, 'Alert verified'));
   app.querySelectorAll('[data-retract]').forEach((b) => b.onclick = () => act(`/api/review/alerts/${b.dataset.retract}/retract`, { reason: app.querySelector(`[data-reason="${b.dataset.retract}"]`).value }, 'Alert retracted'));
+  app.querySelectorAll('[data-witness]').forEach((b) => b.onclick = () => { if (confirm('Call for witnesses on this alert? Nearby people get a push asking them to come observe, record and support from a safe distance \u2014 use only for a real, active incident.')) act(`/api/review/alerts/${b.dataset.witness}/witness`, {}, 'Witnesses called'); });
   app.querySelectorAll('[data-screen]').forEach((b) => b.onclick = () => { if (confirm('Release this single report as an Unconfirmed area alert now?')) act(`/api/review/reports/${b.dataset.screen}/screen-alert`, {}, 'Alert released'); });
 }
 // Duty is a persistent flag now (no heartbeat). The header toggle is the control; going on duty
