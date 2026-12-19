@@ -79,6 +79,14 @@ export const config = {
   ALERT_MIN_REPORTS: num('ALERT_MIN_REPORTS', 2),                // independent reports to auto-alert
   ALERT_MAX_REPORT_AGE_MINUTES: num('ALERT_MAX_REPORT_AGE_MINUTES', 60), // older reports never alert
   ALERT_TTL_MINUTES: num('ALERT_TTL_MINUTES', 120),              // alerts disappear after this
+  // ---- Commit-to-assemble (F3 Phase 2): proactive lawful-assembly formation. ----
+  // Independent 'I'll show up' commits in a coarse cell + window; at the threshold an
+  // UNCONFIRMED 'forming' signal surfaces for a reviewer to confirm or kill. Higher bar than
+  // a report alert (honeypot risk). Commits are memory-only, area-scoped, never tied to a person.
+  ASSEMBLY_MIN_COMMITS: num('ASSEMBLY_MIN_COMMITS', 5),           // independent commits to surface a forming assembly
+  ASSEMBLY_WINDOW_NOW_MIN: num('ASSEMBLY_WINDOW_NOW_MIN', 120),   // 'right now' window length
+  ASSEMBLY_WINDOW_HOURS_MIN: num('ASSEMBLY_WINDOW_HOURS_MIN', 300), // 'next few hours'
+  ASSEMBLY_WINDOW_EVENING_MIN: num('ASSEMBLY_WINDOW_EVENING_MIN', 600), // 'this evening / later today'
   // Push subscriptions are filed under a very coarse region (3 ≈ 156 km cells) so the
   // server never learns which neighbourhood a subscriber watches. The device filters finely.
   PUSH_REGION_PRECISION: num('PUSH_REGION_PRECISION', 3),

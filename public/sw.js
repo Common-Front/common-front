@@ -53,9 +53,10 @@ function kvSet(key, value) {
 // whether any fall in a watched area. The server never learns the user's areas.
 self.addEventListener('push', (e) => {
   e.waitUntil((async () => {
-    const [watched, seen, alerts] = await Promise.all([
+    const [watched, seen, alerts, assemblies] = await Promise.all([
       kvGet('watched'), kvGet('seen'),
       fetch('/api/alerts/active', { cache: 'no-store' }).then((r) => r.json()).catch(() => []),
+      fetch('/api/assemblies/active', { cache: 'no-store' }).then((r) => r.json()).catch(() => []),
     ]);
     const areas = watched || [];
     const seenTags = Array.isArray(seen) ? seen : [];
@@ -72,6 +73,17 @@ self.addEventListener('push', (e) => {
           ? `${a.subject.label} (${a.status === 'verified' ? 'confirmed' : 'unconfirmed'}). Neighbors are asked to come observe, record, and support from a safe distance. Know your rights.`
           : `${a.subject.label} · ${a.size} people · ${a.reportCount} firsthand report(s). Do not go to the area.`,
         tag: a.id, renotify: true, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', vibrate: a.status === 'retracted' ? [120] : [300, 120, 300], data: { url: '/#/map' },
+      }));
+      seenTags.push(tag);
+    }
+    for (const a of (Array.isArray(assemblies) ? assemblies : [])) {
+      const w = areas.find((x) => (x.cells || [x.cell]).some((c) => a.cell.startsWith(c)));
+      if (!w || a.status === 'retracted') continue;
+      const tag = `asm:${a.id}:${a.status}:${a.count}`;
+      if (seenTags.includes(tag)) continue;
+      shown.push(self.registration.showNotification(`A lawful response is forming: near ${w.name}`, {
+        body: `${a.count} neighbors in (${a.status === 'verified' ? 'confirmed' : 'unconfirmed'}). Come observe, record, and support from a safe distance. Keep it lawful \u2014 know your rights.`,
+        tag: `asm-${a.id}`, renotify: true, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', vibrate: [200, 80, 200], data: { url: '/#/live' },
       }));
       seenTags.push(tag);
     }

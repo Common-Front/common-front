@@ -719,3 +719,10 @@ html[data-solidarity] .solidarity-stripe { display: block; background: var(--cf-
 .witness .wit-count { font-weight: 600; margin: 0 0 8px; }
 .witness .wit-roles { margin: 0 0 8px; }
 .witness .chip[disabled], .witness .btn[disabled] { opacity: .5; pointer-events: none; }
+
+/* Commit-to-assemble (F3 Phase 2): a forming lawful-response card. */
+.respond .asm { margin-top: 10px; padding-top: 10px; border-top: 2px solid var(--live); }
+.respond .asm-h { font: 700 1.05rem/1.2 var(--font); color: var(--ink); margin: 0 0 2px; }
+.respond .asm-count { font-weight: 600; margin: 0 0 6px; }
+.respond .asm-commit { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--hair); }
+.respond select { padding: 8px; font: inherit; max-width: 240px; }

@@ -196,6 +196,7 @@ function route() {
 // =====================================================================================
 const live = {
   alerts: new Map(),
+  assemblies: new Map(),   // id -> forming/verified lawful-assembly signal (F3 Phase 2)
   watched: [],          // [{ name, cell(gh4) }]
   _conns: new Map(),    // base origin ('' = this node) -> { es, open, backoff, retry }
   get connected() { for (const c of this._conns.values()) if (c.open) return true; return false; },
@@ -223,7 +224,7 @@ const live = {
     }
     this.update();
   },
-  _dropBase(base) { for (const [id, a] of this.alerts) if ((a._base ?? '') === base) this.alerts.delete(id); this._save(); },
+  _dropBase(base) { for (const [id, a] of this.alerts) if ((a._base ?? '') === base) this.alerts.delete(id); for (const [id, a] of this.assemblies) if ((a._base ?? '') === base) this.assemblies.delete(id); this._save(); },
   _applySnapshot(base, arr) {
     for (const [id, a] of this.alerts) if ((a._base ?? '') === base) this.alerts.delete(id);
     for (const a of arr) { a._base = base; this.alerts.set(a.id, a); }
@@ -252,7 +253,19 @@ const live = {
       }
       this.update();
     });
-    es.onopen = () => { c.open = true; c.backoff = 0; this.update(); };
+    es.addEventListener('assembly', (e) => {
+      const a = JSON.parse(e.data); a._base = base;
+      this.assemblies.set(a.id, a);
+      const where = this.matchWatched(a);
+      if (where && a.status !== 'retracted') {
+        try { if (navigator.vibrate) navigator.vibrate([200, 80, 200]); } catch { /* vibration unsupported */ }
+        const msg = tt('asm.notif', { area: where.name, n: a.count });
+        if (document.hidden && Notification?.permission === 'granted') navigator.serviceWorker?.ready.then((r) => r.showNotification(tt('notif.title'), { body: msg, tag: a.id, renotify: true, data: { url: '/#/live' } }));
+        else toast(msg);
+      }
+      this.update();
+    });
+    es.onopen = () => { c.open = true; c.backoff = 0; this._fetchAssemblies(base); this.update(); };
     // Reconnect this connection with jittered exponential backoff (not the browser's fixed retry),
     // so a server restart or a 503 (load-shed) doesn't bring every client back at once.
     es.onerror = () => {
@@ -269,6 +282,18 @@ const live = {
   active() {
     const now = Date.now();
     return [...this.alerts.values()].filter((a) => Date.parse(a.expiresAt) > now).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  },
+  async _fetchAssemblies(base = '') {
+    try {
+      const arr = await api((base || '') + '/api/assemblies/active');
+      for (const [id, a] of this.assemblies) if ((a._base ?? '') === base) this.assemblies.delete(id);
+      for (const a of arr) { a._base = base; this.assemblies.set(a.id, a); }
+      this.update();
+    } catch { /* keep what we have */ }
+  },
+  activeAssemblies() {
+    const now = Date.now();
+    return [...this.assemblies.values()].filter((a) => a.status !== 'retracted' && Date.parse(a.expiresAt) > now).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   },
   matchWatched(a) { return this.watched.find((w) => cellsOf(w).some((c) => a.cell.startsWith(c))); },
   async _save() { try { await kvSet('alerts-cache', { at: this.cachedAt || Date.now(), alerts: [...this.alerts.values()] }); } catch {} },
@@ -630,12 +655,29 @@ function viewMap(mode) {
   if (toAreas) requestAnimationFrame(() => { const box = document.getElementById('areas'); box?.scrollIntoView({ block: 'start' }); document.getElementById('w-name')?.focus({ preventScroll: true }); });
 }
 
+// ------------------------------------------------------------- Commit-to-assemble (F3 Phase 2)
+// Anonymous "I'll show up" for a coarse area + window. Nothing ties a commit to a person; it
+// expires with the window. Below the threshold the count is private momentum; at the threshold a
+// forming signal surfaces to everyone watching that area (a reviewer then confirms or kills it).
+async function commitAssemble(cell, kind, areaName, fbEl) {
+  if (fbEl) fbEl.textContent = tt('asm.sending');
+  try {
+    const pow = await solvePow();
+    const r = await api('/api/assemblies/commit', { method: 'POST', body: { cell, kind, pow } });
+    if (fbEl) fbEl.textContent = r.assembly
+      ? tt('asm.in.surfaced', { n: r.count, area: areaName })
+      : tt('asm.in.building', { n: r.count, threshold: r.threshold, area: areaName });
+    live.update();
+  } catch (e) { if (fbEl) fbEl.textContent = e.message; }
+}
+
 // ------------------------------------------------------------------------------- Live
 function viewLive(pane) {
   let showAll = false, fitted = false;
   pane.innerHTML = `
     <div id="map"></div>
     <div id="alerts" class="rows"></div>
+    <section id="respond"></section>
     ${sigKey('alert')}
     <p class="small muted">${t('live.cov.note')}</p>
     <label class="check small" style="margin-top:10px"><input type="checkbox" id="show-all"> ${t('live.showall')}</label>
@@ -665,6 +707,32 @@ function viewLive(pane) {
     try { await addArea(await approxArea()); } catch (e) { toast(e.message); }
   };
   document.getElementById('show-all').onchange = (e) => { showAll = e.target.checked; render(); };
+
+  function renderRespond() {
+    const el = document.getElementById('respond'); if (!el) return;
+    const forming = live.activeAssemblies().filter((a) => live.matchWatched(a));
+    const areas = live.watched;
+    const WINS = [['now', 'asm.win.now'], ['hours', 'asm.win.hours'], ['evening', 'asm.win.evening']];
+    el.innerHTML = `<div class="card respond">
+      <h3 style="margin-top:0">${t('asm.h')}</h3>
+      <p class="muted small">${t('asm.lede')}</p>
+      ${forming.map((a) => { const w = live.matchWatched(a); return `<div class="asm ${a.status}">
+        <p class="asm-h"><strong>${t('asm.forming', { area: w ? esc(w.name) : '' })}</strong> ${a.status === 'verified' ? `<span class="status verified">${t('asm.confirmed')}</span>` : `<span class="status unconfirmed">${t('asm.unconfirmed')}</span>`}</p>
+        <p class="asm-count">${t('asm.count', { n: a.count })} \u00b7 ${t('asm.win.' + a.kind)}</p>
+        <p class="small muted">${t('asm.rights')}</p>
+        <button type="button" class="btn go" data-join="${esc(a.cell)}" data-jkind="${esc(a.kind)}" data-jarea="${esc(w ? w.name : '')}">${t('asm.join')}</button>
+      </div>`; }).join('')}
+      ${areas.length ? `<div class="asm-commit">
+        <p class="small">${t('asm.commit.h')}</p>
+        <label class="small" for="asm-area">${t('asm.commit.area')}</label>
+        <select id="asm-area">${areas.map((w, i) => `<option value="${i}">${esc(areaLabel(w, i))}</option>`).join('')}</select>
+        <div class="row" id="asm-wins" style="margin-top:8px">${WINS.map(([k, lab]) => `<button type="button" class="btn secondary" data-win="${k}">${t(lab)}</button>`).join('')}</div>
+        <p class="muted small" id="asm-fb" role="status" style="margin-top:8px">${t('asm.commit.note')}</p>
+      </div>` : `<p class="muted small">${t('asm.commit.needarea')}</p>`}
+    </div>`;
+    el.querySelectorAll('[data-join]').forEach((b) => b.onclick = () => commitAssemble(b.dataset.join, b.dataset.jkind, b.dataset.jarea, document.getElementById('asm-fb')));
+    el.querySelectorAll('[data-win]').forEach((b) => b.onclick = () => { const i = Number(document.getElementById('asm-area').value); const w = areas[i]; if (!w) return; commitAssemble(cellsOf(w)[0], b.dataset.win, areaLabel(w, i), document.getElementById('asm-fb')); });
+  }
 
   async function renderPush() {
     const card = document.getElementById('push-card');
@@ -705,6 +773,7 @@ function viewLive(pane) {
     document.getElementById('alerts').innerHTML = shown.length ? shown.map(alertCard).join('')
       : `<p class="muted">${live.watched.length ? t('live.empty.watched') : t('live.empty.none')}</p>`;
     document.querySelectorAll('#alerts [data-wit]').forEach((b) => b.onclick = () => witnessRespond(b));
+    renderRespond();
     map.setLayers([
       { legend: tt('legend.watched'), color: '--ink-2', fill: 0.06, dashed: true, items: live.watched.map((w, i) => (w.radiusKm ? { circle: { lat: w.lat, lon: w.lon, radiusKm: w.radiusKm }, label: areaLabel(w, i) } : { box: boxOf(cellsOf(w)), label: areaLabel(w, i) })) },
       { legend: tt('legend.unconfirmed'), color: '--live', stroke: '--ink', fill: 0.5, dashed: true, items: shown.filter((a) => a.status === 'unconfirmed').map((a) => ({ cell: a.cell })) },

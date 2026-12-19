@@ -1,6 +1,6 @@
 # Rapid response & assembly — design & legal posture
 
-**Status: Design. Not built.**
+**Status: Phase 1 (witness call) and Phase 2 (commit-to-assemble) BUILT and tested. Live pending deploy.**
 
 This is the deep design for the rapid-response / assembly signal sketched as **F3 ("Respond Now")**
 in `FLAGSHIP_FEATURES.md`. It covers two phases and, above all, how the feature is built to
@@ -100,9 +100,15 @@ guarantees the report pipeline already provides.
    enforcement action: "witnesses needed nearby to observe, record, and support." Reactive,
    defensive, closest to the existing report -> verify -> alert flow, and legally the safest. Build
    this first.
-2. **Commit-to-assemble — Phase 2 (the extension).** Proactive formation from converging commits,
-   with the higher verification bar above. This is the "enough people commit -> a lawful assembly
-   forms" idea. Build after Phase 1 is proven in use.
+2. **Commit-to-assemble — Phase 2 (the extension). BUILT.** Proactive formation from converging
+   commits, with the higher verification bar above — the "enough people commit -> a lawful assembly
+   forms" idea. As built: an anonymous, proof-of-work-gated "I'll show up" for a coarse cell + a
+   person-chosen window (right now / next few hours / this evening); **5** independent commits
+   (`ASSEMBLY_MIN_COMMITS`, > the report bar of 2) surface a **forming** signal as **Unconfirmed**,
+   which a reviewer confirms or retracts (console “Forming assemblies”). A **live count** shows once
+   formed; below threshold the count is private momentum to the committer only. Commits are
+   memory-only, per-node, keyed by a connection hash for independence, never written to disk or tied
+   to a person. Surfaces a coarse area + window only, never a muster point.
 
 ## Copy / voice
 
@@ -110,8 +116,17 @@ guarantees the report pipeline already provides.
 - Inform, don't instruct; no combat metaphors; no obstruction language anywhere.
 - Label every activation plainly: lawful, protected, your choice to attend. Surface rights each time.
 
-## Open questions
+## Decisions (Phase 2 build)
 
-- Threshold values and window length, tuned per area density.
-- Reviewer capacity for time-sensitive action alerts (and an after-hours path).
-- Whether a live commit count is shown (momentum) or only the past-threshold state (anti-gaming).
+- **Threshold:** 5 independent commits (`ASSEMBLY_MIN_COMMITS`), configurable. Higher than the
+  report alert's 2, per the honeypot bar.
+- **Windows:** person-chosen — right now (120 min), next few hours (300), this evening (600),
+  all configurable (`ASSEMBLY_WINDOW_*_MIN`). Different windows are different buckets.
+- **Surface timing:** Unconfirmed first, reviewer confirms or kills — same posture as reports and
+  the witness call, so momentum isn't lost waiting for a reviewer.
+- **Momentum vs anti-gaming:** a live count is shown once formed; below threshold nothing surfaces.
+
+## Still open
+
+- Reviewer capacity for time-sensitive forming alerts (and an after-hours path).
+- Tuning threshold and windows per area density once there's real usage.

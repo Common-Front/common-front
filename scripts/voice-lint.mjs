@@ -29,6 +29,8 @@ const ALLOW = [
   "don't agree", 'avoid the raids',
   // Software-license obligation (AGPL), not user-facing safety copy
   'publish any changes', 'you must publish',
+  // Commit-to-assemble: the no-obstruction stance states plainly what the app never coordinates (required by the legal posture)
+  'no blocking, no confronting', 'blocking, confronting, or interfering',
 ];
 
 // Drift patterns.
