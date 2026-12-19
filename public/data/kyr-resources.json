@@ -1,6 +1,6 @@
 {
  "_about": "Know Your Rights help resources for Common Front. National resources are shown to everyone; state/local resources show when the app knows the user's region (location stays on the device). Common Front covers three threats, so national resources are grouped by 'threat': immigration (ICE/CBP), police (police misconduct), and hate (organized hate). Every entry was cross-checked against at least two current public sources on the 'verified' date. Numbers and hotlines change — re-verify before each release. type: report = report an incident / rapid response; legal = legal help / find a lawyer; kyr = know-your-rights info; detention = help for people in ICE detention.",
- "verified": "2026-12-17",
+ "verified": "2026-12-19",
  "sources": [
   "CLINIC (Catholic Legal Immigration Network) 50-State Rapid Response Numbers, updated 2026-01",
   "2026 Rapid Response Networks, Hotlines & Resources directory, updated 2026-03",
@@ -166,6 +166,16 @@
    "display": "1-855-484-2846",
    "url": "https://victimconnect.org/",
    "note": "National helpline that connects crime-victims (including hate-crime) to local support — phone or live chat, weekdays.",
+   "verified": true
+  },
+  {
+   "name": "Transgender Law Center — Legal Information Helpdesk",
+   "type": "legal",
+   "threat": "hate",
+   "tel": "15105879696",
+   "display": "510-587-9696",
+   "url": "https://transgenderlawcenter.org/get-help",
+   "note": "The largest national trans-led legal organization. Its helpdesk gives trans people information about their rights and referrals to attorneys — not police, not individual representation.",
    "verified": true
   }
  ],
