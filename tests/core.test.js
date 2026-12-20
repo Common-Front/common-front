@@ -273,11 +273,14 @@ test('push subscriptions store only a coarse region and reject non-push hosts', 
   assert.equal(await A.pushAlert(s, { cell: '9q8yy' }, fakeFetch), 0, 'other regions not pushed');
 });
 
-test('coverage area: reports outside the region or from other states are refused; photos not published by default', () => {
+test('coverage area: US reports across states are accepted; non-US or missing-jurisdiction reports refused; photos not published by default', () => {
   const s = freshStore();
-  assert.throws(() => D.createReport(s, input({ cell: gh.encode(40.7128, -74.006, 6), jurisdiction: 'US-NY' })), /Choose the state|outside/);
-  assert.throws(() => D.createReport(s, input({ cell: gh.encode(40.7128, -74.006, 6) })), /outside/);
-  for (const [lat, lon, j] of [[39.6418, -77.72, 'US-MD'], [39.4143, -77.4105, 'US-MD'], [39.2904, -76.6122, 'US-MD'], [38.9072, -77.0369, 'US-DC'], [38.8462, -77.3064, 'US-VA']]) {
+  // Outside the US (London) is still refused by the service-area box.
+  assert.throws(() => D.createReport(s, input({ cell: gh.encode(51.5074, -0.1278, 6), jurisdiction: 'US-NY' })), /outside/);
+  // A US location with no jurisdiction chosen is still refused.
+  assert.throws(() => D.createReport(s, input({ cell: gh.encode(40.7128, -74.006, 6), jurisdiction: undefined })), /Choose the state/);
+  // Service is nationwide: reports from across the country are accepted.
+  for (const [lat, lon, j] of [[40.7128, -74.006, 'US-NY'], [34.0522, -118.2437, 'US-CA'], [29.7604, -95.3698, 'US-TX'], [41.8781, -87.6298, 'US-IL'], [38.9072, -77.0369, 'US-DC'], [39.2904, -76.6122, 'US-MD']]) {
     assert.ok(D.createReport(s, input({ cell: gh.encode(lat, lon, 6), jurisdiction: j })).report, `${lat},${lon}`);
   }
   assert.equal(config.PUBLISH_IMAGES, false);

@@ -33,11 +33,13 @@ export const config = {
   DONATE_BTC: process.env.DONATE_BTC || '',   // Bitcoin address
 
   // ---- Coverage area ----------------------------------------------------------
-  // Hagerstown and Frederick west/north, Baltimore east, Northern Virginia south.
-  // "south,west,north,east" in degrees. Reports outside are refused politely.
-  SERVICE_AREA: (process.env.SERVICE_AREA || '38.40,-78.25,39.80,-76.30').split(',').map(Number),
-  SERVICE_AREA_NAME: process.env.SERVICE_AREA_NAME || 'the Washington–Baltimore region (Hagerstown and Frederick to Baltimore, DC and Northern Virginia)',
-  SERVICE_JURISDICTIONS: (process.env.SERVICE_JURISDICTIONS || 'US-DC,US-MD,US-VA,US-WV,US-PA').split(','),
+  // Nationwide by default: the box spans the 50 states. "south,west,north,east" in degrees.
+  // Reports outside are refused politely. An operator can narrow it with SERVICE_AREA in the env.
+  SERVICE_AREA: (process.env.SERVICE_AREA || '18.0,-170.0,72.0,-66.0').split(',').map(Number),
+  SERVICE_AREA_NAME: process.env.SERVICE_AREA_NAME || 'the United States',
+  SERVICE_JURISDICTIONS: (process.env.SERVICE_JURISDICTIONS || 'US-AL,US-AK,US-AZ,US-AR,US-CA,US-CO,US-CT,US-DE,US-DC,US-FL,US-GA,US-HI,US-ID,US-IL,US-IN,US-IA,US-KS,US-KY,US-LA,US-ME,US-MD,US-MA,US-MI,US-MN,US-MS,US-MO,US-MT,US-NE,US-NV,US-NH,US-NJ,US-NM,US-NY,US-NC,US-ND,US-OH,US-OK,US-OR,US-PA,US-RI,US-SC,US-SD,US-TN,US-TX,US-UT,US-VT,US-VA,US-WA,US-WV,US-WI,US-WY').split(','),
+  // Map's empty-state view (before any area is watched): the lower 48, so a new user isn't zoomed out over the Pacific. "south,west,north,east".
+  MAP_HOME: (process.env.MAP_HOME || '24.4,-125.0,49.4,-66.9').split(',').map(Number),
 
   // ---- Federation (phase 2) ---------------------------------------------------
   // How often this node pulls and re-verifies peer records (minutes). Mirroring is read-only
