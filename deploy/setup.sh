@@ -79,10 +79,10 @@ SOURCE_URL=https://github.com/Common-Front/common-front
 
 # ---- Your area. Change these for your metro area (see docs/HOST_YOUR_OWN.md). ----
 # Bounding box: south,west,north,east in degrees. Reports outside it are refused.
-SERVICE_AREA=38.40,-78.25,39.80,-76.30
-SERVICE_AREA_NAME=the Washington–Baltimore region (Hagerstown and Frederick to Baltimore, DC and Northern Virginia)
+SERVICE_AREA=18.0,-170.0,72.0,-66.0
+SERVICE_AREA_NAME=the United States
 # States the area touches (ISO codes).
-SERVICE_JURISDICTIONS=US-DC,US-MD,US-VA,US-WV,US-PA
+SERVICE_JURISDICTIONS=US-AL,US-AK,US-AZ,US-AR,US-CA,US-CO,US-CT,US-DE,US-DC,US-FL,US-GA,US-HI,US-ID,US-IL,US-IN,US-IA,US-KS,US-KY,US-LA,US-ME,US-MD,US-MA,US-MI,US-MN,US-MS,US-MO,US-MT,US-NE,US-NV,US-NH,US-NJ,US-NM,US-NY,US-NC,US-ND,US-OH,US-OK,US-OR,US-PA,US-RI,US-SC,US-SD,US-TN,US-TX,US-UT,US-VT,US-VA,US-WA,US-WV,US-WI,US-WY
 # OpenStreetMap extracts for the metro basemap (Geofabrik paths), smallest that cover the area.
 # NOTE: for nationwide coverage use deploy/tiles/build-us-tiles.sh + install-us-tiles.sh instead
 # (prebuilt cf-tiles/us-region.mbtiles, maxzoom 12) — that path ignores TILE_REGIONS.

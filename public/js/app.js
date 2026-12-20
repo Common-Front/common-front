@@ -173,10 +173,10 @@ const ROUTES = {
   report: viewReport, status: viewStatus, join: viewJoin, volunteer: () => viewJoin('volunteer'), support: () => viewJoin('donate'),
   about: viewAbout, terms: viewTerms, press: viewPress, install: viewInstall, how: viewHow, details: viewDetails, kyr: viewKyr, suggest: viewSuggest,
   'report-camera': viewReportCamera, transparency: viewTransparency, verify: viewVerify,
-  vault: viewVault, cameras: () => viewMap('cameras'),
+  vault: viewVault, cameras: () => viewMap('cameras'), run: viewRun,
 };
 // Which of the four main places each screen belongs to.
-const SECTION = { help: 'help', stay: '-', resist: '-', safety: '-', kyr: 'help', how: 'help', suggest: 'help', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', press: '-', install: 'join', 'report-camera': 'map', transparency: '-', verify: '-', vault: '-', cameras: 'map' };
+const SECTION = { help: 'help', stay: '-', resist: '-', safety: '-', kyr: 'help', how: 'help', suggest: 'help', alerts: 'map', live: 'map', record: 'map', summary: 'map', status: 'report', volunteer: 'join', support: 'join', about: '-', terms: '-', press: '-', install: 'join', 'report-camera': 'map', transparency: '-', verify: '-', vault: '-', cameras: 'map', run: '-' };
 // Navigate without pushing a new history entry, so the app stays a single entry
 // and Quick Exit (which replaces it with a decoy) can't be walked back into.
 function go(hash) { if (hash && hash !== location.hash) history.replaceState(null, '', hash); route(); }
@@ -532,7 +532,7 @@ function viewReportCamera() {
       <p class="error" id="cre" role="alert"></p>
       <button class="btn go big" id="crsub">${t('cam.rep.submit')}</button>
     </form>${translationNote()}`;
-  const map = createMap(document.getElementById('map'), { tileUrl: META.tileUrl, home: META.serviceArea.bounds });
+  const map = createMap(document.getElementById('map'), { tileUrl: META.tileUrl, home: (META.serviceArea.mapHome || META.serviceArea.bounds) });
   const draw = () => map.setLayers(picked ? [{ items: [{ point: picked, color: CAM_COLOR[document.getElementById('crtype').value] || '--cam-other' }] }] : []);
   const setLoc = (lat, lon) => { picked = { lat: Math.round(lat * 1e6) / 1e6, lon: Math.round(lon * 1e6) / 1e6 }; document.getElementById('cr-loc').textContent = t('cam.rep.set'); draw(); };
   map.onClick(({ lat, lon }) => setLoc(lat, lon));
@@ -585,7 +585,7 @@ function viewCameras(pane) {
     </div>
     <p class="linkrow"><a href="#/report-camera">${t('cam.report.link')}&nbsp;&rarr;</a></p>${translationNote()}`;
 
-  const map = createMap(document.getElementById('map'), { tileUrl: META.tileUrl, home: (META.cameraArea || META.serviceArea).bounds });
+  const map = createMap(document.getElementById('map'), { tileUrl: META.tileUrl, home: (META.cameraArea ? META.cameraArea.bounds : (META.serviceArea.mapHome || META.serviceArea.bounds)) });
   const render = () => {
     shown = cams.filter((c) => types.has(c.type));
     map.setLayers([{ items: shown.map((c) => ({ point: { lat: c.lat, lon: c.lon }, color: CAM_COLOR[c.type] || '--cam-other', hollow: !c.verified })) }]);
@@ -697,7 +697,7 @@ function viewLive(pane) {
     </div>
     <p class="small muted">${t('live.safety')}</p>`;
 
-  const map = createMap(document.getElementById('map'), { tileUrl: META.tileUrl, home: META.serviceArea.bounds });
+  const map = createMap(document.getElementById('map'), { tileUrl: META.tileUrl, home: (META.serviceArea.mapHome || META.serviceArea.bounds) });
   const nameInput = document.getElementById('w-name');
   const addArea = async (area) => {
     if (await addWatched(area, nameInput.value.trim())) { nameInput.value = ''; render(true); }
@@ -863,7 +863,7 @@ async function viewCommunities() {
     <p>${t('com.add.p')}</p>
     <p><a class="btn secondary" href="#/join/host">${t('com.add.btn')}</a></p>
     ${translationNote()}`;
-  const map = createMap(document.getElementById('map'), { tileUrl: META.tileUrl, home: META.serviceArea.bounds });
+  const map = createMap(document.getElementById('map'), { tileUrl: META.tileUrl, home: (META.serviceArea.mapHome || META.serviceArea.bounds) });
   // One gold star per running Common Front server, placed at its home base. The mesh grows —
   // and goes international — as more communities stand up their own node.
   const homeOf = (c) => (Array.isArray(c.at) && c.at.length === 2 && c.at.every(Number.isFinite)) ? c.at
@@ -1244,7 +1244,7 @@ function viewReport() {
             <label for="lm">${t('r.landmark')} <span class="hint">${t('r.landmark.hint')}</span></label>
             <input type="text" id="lm" maxlength="120" value="${esc(st.data.landmark || '')}">
           </fieldset>`);
-        const map = createMap(document.getElementById('map'), { tileUrl: META.tileUrl, home: META.serviceArea.bounds });
+        const map = createMap(document.getElementById('map'), { tileUrl: META.tileUrl, home: (META.serviceArea.mapHome || META.serviceArea.bounds) });
         const show = () => { map.setLayers([{ legend: tt('legend.reported'), color: '--ink', items: st.data.cell ? [{ cell: st.data.cell }] : [] }]); if (st.data.cell) map.fitCells([coarsen(st.data.cell, 4)]); document.getElementById('cell-label').textContent = st.data.cell ? tt('r.area.set') : tt('r.area.unset'); };
         map.onClick(({ cellAt }) => { if (!covered(cellAt(6))) return toast(tt('loc.outside.tap', { area: areaName() })); st.data.cell = cellAt(6); map.setLayers([{ legend: tt('legend.reported'), color: '--ink', items: [{ cell: st.data.cell }] }]); document.getElementById('cell-label').textContent = tt('r.area.set'); });
         document.getElementById('here').onclick = async () => {
@@ -1545,7 +1545,7 @@ async function viewRecord(pane) {
     <p class="muted small">${t('rec.patterns.note')}</p>
     <div id="stats"></div>`;
   const [items, stats] = await Promise.all([api('/api/summaries'), api('/api/stats')]);
-  const map = createMap(document.getElementById('map'), { tileUrl: META.tileUrl, home: META.serviceArea.bounds });
+  const map = createMap(document.getElementById('map'), { tileUrl: META.tileUrl, home: (META.serviceArea.mapHome || META.serviceArea.bounds) });
   let cellFilter = null;
   map.onClick(({ cellAt }) => { cellFilter = cellFilter === cellAt(5) ? null : cellAt(5); draw(); });
   const draw = (refit) => {
@@ -1699,6 +1699,8 @@ function viewHow() {
       <li><strong>${t('how.s5.h')}</strong> ${t('how.s5.p', { h: META.policy.publishDelayHours })}</li>
     </ol>
     <div class="card"><h2>${t('how.trust.h')}</h2><p>${t('how.trust.p')}</p></div>
+    <div class="card"><h2>${t('how.respond.h')}</h2><p>${t('how.respond.p')}</p></div>
+    <div class="card"><h2>${t('how.five.h')}</h2><p>${t('how.five.p')}</p></div>
     <div class="card"><h2>${t('how.fed.h')}</h2><p>${t('how.fed.p')}</p></div>
     <a class="detail-link" href="#/details"><strong>${t('how.details')}&nbsp;→</strong><span>${t('how.details.p')}</span></a>
     <div class="cta">
@@ -1863,6 +1865,18 @@ function viewKyr() {
 
 // ------------------------------------------------------------------------------- About
 
+async function viewRun() {
+  app.innerHTML = `<div class="page-mark">${brandMark()}</div><h1>${t('run.h1')}</h1>
+    <p class="lede">${t('run.lede')}</p>
+    <div class="roles3">
+      <div class="card"><strong>${t('run.host.h')}</strong><p>${t('run.host.p')}</p><p><a href="#/join/host">${t('join.host')}</a></p></div>
+      <div class="card"><strong>${t('run.how.h')}</strong><p>${t('run.how.p')}</p><p><a href="#/how">${t('how.link')}</a></p></div>
+      <div class="card"><strong>${t('run.docs.h')}</strong><p>${t('run.docs.p')}</p><p><a href="${esc(META.sourceUrl)}" target="_blank" rel="noopener noreferrer">${t('foot.code')}</a></p></div>
+      <div class="card"><strong>${t('run.contact.h')}</strong><p>${t('run.contact.p', { _email: `<a href="mailto:${esc(META.contacts.admin)}">${esc(META.contacts.admin)}</a>` })}</p></div>
+    </div>
+    <p class="linkrow">${midrow([`<a href="#/about">${t('foot.about')}</a>`, `<a href="#/how">${t('how.link')}</a>`])}</p>${translationNote()}`;
+}
+
 async function viewAbout() {
   const tr = await api('/api/transparency').catch(() => null);
   app.innerHTML = `<div class="page-mark">${brandMark()}</div><h1>${t('about.h1')}</h1>
@@ -1890,6 +1904,7 @@ async function viewAbout() {
 
     <h2>${t('about.source.h')}</h2>
     <p>${t('about.source', { _link: `<a href="${esc(META.sourceUrl)}">`, _end: '</a>' })}</p>
+    <p><a class="callforward" href="#/run">${t('run.link')}&nbsp;&rarr;</a></p>
     <p class="linkrow">${midrow([`<a href="#/how">${t('how.link')}</a>`, `<a href="#/terms">${t('foot.terms')}</a>`])}</p>
     ${lang() === 'en' ? '' : translationNote()}
 

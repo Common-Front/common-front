@@ -187,7 +187,7 @@ export function createServer(store = openStore()) {
   });
   // Allow-listed config only — never dumps config or process.env.
   const policyView = () => ({
-    serviceArea: { bounds: config.SERVICE_AREA, name: config.SERVICE_AREA_NAME, jurisdictions: config.SERVICE_JURISDICTIONS },
+    serviceArea: { bounds: config.SERVICE_AREA, mapHome: config.MAP_HOME, name: config.SERVICE_AREA_NAME, jurisdictions: config.SERVICE_JURISDICTIONS },
     alerts: { cellKm: '\u22484.9 \u00d7 4.9 km', windowMinutes: config.ALERT_WINDOW_MINUTES, minReports: config.ALERT_MIN_REPORTS, ttlMinutes: config.ALERT_TTL_MINUTES, maxReportAgeMinutes: config.ALERT_MAX_REPORT_AGE_MINUTES },
     policy: { publishDelayHours: config.PUBLISH_DELAY_HOURS, reportCellKm: '\u22481.2 \u00d7 0.6 km', publicCellKm: '\u22484.9 \u00d7 4.9 km', timeRoundingMinutes: config.TIME_ROUNDING_MINUTES, publishImages: config.PUBLISH_IMAGES },
     license: 'AGPL-3.0-or-later',
@@ -220,7 +220,7 @@ export function createServer(store = openStore()) {
     subjects: { agencies: D.subjects(store).agencies, groups: D.subjects(store).groups.map(({ id, label, source }) => ({ id, label, source })) },
     tileUrl: TILE_URL, sourceUrl: SOURCE_URL,
     contacts: { admin: config.CONTACT_ADMIN, legal: config.CONTACT_LEGAL, press: config.CONTACT_PRESS, donate: config.CONTACT_DONATE, volunteer: config.CONTACT_VOLUNTEER },
-    serviceArea: { bounds: config.SERVICE_AREA, name: config.SERVICE_AREA_NAME, custom: !!process.env.SERVICE_AREA_NAME && !process.env.SERVICE_AREA_NAME.startsWith('the Washington–Baltimore'), jurisdictions: config.SERVICE_JURISDICTIONS },
+    serviceArea: { bounds: config.SERVICE_AREA, mapHome: config.MAP_HOME, name: config.SERVICE_AREA_NAME, custom: !!process.env.SERVICE_AREA_NAME && !process.env.SERVICE_AREA_NAME.startsWith('the Washington–Baltimore'), jurisdictions: config.SERVICE_JURISDICTIONS },
     cameraArea: { bounds: config.CAMERA_AREA, name: config.CAMERA_AREA_NAME },
     recordingGuideUrl: config.RECORDING_GUIDE_URL,
     donate: { openCollective: config.DONATE_OPEN_COLLECTIVE_URL, xmr: config.DONATE_XMR, btc: config.DONATE_BTC },
