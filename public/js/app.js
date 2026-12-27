@@ -1691,6 +1691,8 @@ async function viewStatus() {
 function viewHow() {
   app.innerHTML = `<div class="page-mark">${brandMark()}</div><h1>${t('how.h1')}</h1>
     <p class="lede">${t('how.lede')}</p>
+    <div class="card"><h2>${t('how.what.h')}</h2><p>${t('how.what.p')}</p></div>
+    <h2>${t('how.steps.h')}</h2>
     <ol class="how">
       <li><strong>${t('how.s1.h')}</strong> ${t('how.s1.p')}</li>
       <li><strong>${t('how.s2.h')}</strong> ${t('how.s2.p')}</li>
@@ -1698,9 +1700,18 @@ function viewHow() {
       <li><strong>${t('how.s4.h')}</strong> ${t('how.s4.p')}</li>
       <li><strong>${t('how.s5.h')}</strong> ${t('how.s5.p', { h: META.policy.publishDelayHours })}</li>
     </ol>
-    <div class="card"><h2>${t('how.trust.h')}</h2><p>${t('how.trust.p')}</p></div>
     <div class="card"><h2>${t('how.respond.h')}</h2><p>${t('how.respond.p')}</p></div>
     <div class="card"><h2>${t('how.five.h')}</h2><p>${t('how.five.p')}</p></div>
+    <div class="card"><h2>${t('how.safe.h')}</h2><p>${t('how.safe.p')}</p>
+      <ul>
+        <li><strong>${t('how.safe.a.h')}</strong> ${t('how.safe.a.p')}</li>
+        <li><strong>${t('how.safe.b.h')}</strong> ${t('how.safe.b.p')}</li>
+        <li><strong>${t('how.safe.c.h')}</strong> ${t('how.safe.c.p')}</li>
+        <li><strong>${t('how.safe.d.h')}</strong> ${t('how.safe.d.p')}</li>
+        <li><strong>${t('how.safe.e.h')}</strong> ${t('how.safe.e.p')}</li>
+        <li><strong>${t('how.safe.f.h')}</strong> ${t('how.safe.f.p')}</li>
+      </ul>
+    </div>
     <div class="card"><h2>${t('how.fed.h')}</h2><p>${t('how.fed.p')}</p></div>
     <a class="detail-link" href="#/details"><strong>${t('how.details')}&nbsp;→</strong><span>${t('how.details.p')}</span></a>
     <div class="cta">
