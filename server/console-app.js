@@ -72,6 +72,8 @@ function start() {
 async function route() {
   const [tab, id] = location.hash.slice(1).split('/');
   document.querySelectorAll('[data-nav]').forEach((a) => (a.dataset.nav === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+  const nmore = document.getElementById('nav-more');
+  if (nmore) { nmore.removeAttribute('open'); nmore.classList.toggle('active', ['dashboard', 'appeals', 'admin', 'security', 'status'].includes(tab)); }
   try {
     Q = await api('/api/review/queue');
     setPresence(Q.onDutyCount);
