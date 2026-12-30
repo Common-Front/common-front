@@ -55,8 +55,6 @@ function start() {
   document.getElementById('tabs').hidden = false;
   const lo = document.getElementById('logout'); lo.hidden = false;
   lo.onclick = async () => { await api('/api/review/logout', { method: 'POST' }); location.reload(); };
-  const loa = document.getElementById('logout-all');
-  if (loa) { loa.hidden = false; loa.onclick = async () => { if (confirm('Sign out of every device, including this one?')) { await api('/api/review/logout-all', { method: 'POST' }); location.reload(); } }; }
   const duty = document.getElementById('duty');
   if (duty) { duty.onclick = () => setDuty(duty.dataset.on !== '1'); api('/api/review/me').then((me) => setDutyUI(!!me.onDuty)).catch(() => {}); }
   // Live reviewer presence (count only). Refreshes on navigation (from the queue payload) and on a
@@ -218,9 +216,9 @@ function viewAlerts() {
   const witRoles = (r) => { const m = { record: 'filming', legal: 'legal', car: 'car', lang: 'interpret' };
     const parts = Object.keys(m).filter((k) => (r?.[k] || 0) > 0).map((k) => `${r[k]} ${m[k]}`); return parts.length ? ' \u00b7 ' + parts.join(', ') : ''; };
   app.innerHTML = `<h1>Live alerts</h1>
-    <p class="muted small">${Q.staffed ? 'The public sees: reviewers on duty.' : 'The public sees: no reviewers on duty.'} Use the duty toggle in the header to go on or off duty.</p>
-    <p class="muted small">Reviewer coverage (internal, not public): ${Q.coverage ? (Q.coverage['1'].pct + '% today · ' + Q.coverage['7'].pct + '% 7-day · ' + Q.coverage['30'].pct + '% 30-day') : '—'}. Goal: a reviewer on duty across local daytime hours.</p>
-    <p class="muted">Speed matters here, but so does restraint. Screen a single report only if it is plausible, firsthand, recent, and not an obvious attempt to draw people somewhere. Retract anything that looks false; retractions are pushed to devices.</p>
+    <p class="muted small">${Q.staffed ? 'Public status: reviewers on duty.' : 'Public status: nobody on duty.'} Duty toggle is in the header.</p>
+    <details class="guidance"><summary class="muted small">Screening guidance</summary>
+      <p class="muted small">Screen a single report only if it is plausible, firsthand, recent, and not an obvious attempt to draw people somewhere. Retract anything that looks false — retractions are pushed to devices. Honeypot risk is highest for forming assemblies: confirm a real, lawful call, or retract a likely lure.</p></details>
     <h2>Active alerts</h2>
     ${Q.alerts.length ? Q.alerts.map((a) => `<div class="card"><div class="row" style="justify-content:space-between"><strong>${esc(a.subject.label)} — ${esc(catLabel(a.category))}</strong>${alertStatus(a)}</div>
       <p class="small muted">Cell ${esc(a.cell)} · ${esc(a.size)} people · ${a.reportCount} report(s) · first ${clock(a.firstReportedAt)} · expires ${clock(a.expiresAt)}${a.screenedBy ? ` · screened by ${esc(a.screenedBy)}` : ''}${a.verifiedBy ? ` · verified by ${esc(a.verifiedBy)}` : ''}</p>
@@ -230,7 +228,7 @@ function viewAlerts() {
       ${a.witnessCall ? `<p class="small" style="margin-top:6px"><strong>Witnesses called</strong>${a.witnessCall.auto ? ' automatically (2 phones)' : a.witnessCall.openedBy ? ' by ' + esc(a.witnessCall.openedBy) : ''} \u00b7 ${a.witnessCall.count} on the way${witRoles(a.witnessCall.roles)}</p>` : `<div class="row" style="margin-top:6px"><button class="btn secondary" data-witness="${a.id}">Call for witnesses</button><span class="muted small">Asks nearby people to come observe &amp; record from a safe distance.</span></div>`}` : `<p class="small">Retracted: ${esc(a.retractionReason)}</p>`}
     </div>`).join('') : '<p class="muted">None.</p>'}
     <h2>Forming assemblies</h2>
-    <p class="muted small">Commit-to-assemble: when enough independent people say they'll show up in an area, a lawful-response signal forms Unconfirmed. Confirm authenticity (a real, lawful call) or retract a likely lure. Honeypot risk is highest here — when in doubt, retract.</p>
+    <p class="muted small">Independent commitments to show up form an Unconfirmed signal here (see guidance above).</p>
     ${(Q.assemblies || []).length ? Q.assemblies.map((a) => `<div class="card"><div class="row" style="justify-content:space-between"><strong>Forming — ${esc(a.cell)} · ${esc(a.kind)}</strong>${a.status === 'verified' ? '<span class="status verified">confirmed</span>' : a.status === 'retracted' ? '<span class="status">retracted</span>' : '<span class="status unconfirmed">unconfirmed</span>'}</div>
       <p class="small muted">${a.count} committed · window ${esc(a.kind)} · expires ${clock(a.expiresAt)}${a.verifiedBy ? ` · verified by ${esc(a.verifiedBy)}` : ''}</p>
       ${a.status !== 'retracted' ? `<div class="row">${a.status !== 'verified' ? `<button class="btn" data-asmverify="${a.id}">Confirm forming</button>` : ''}<input type="text" placeholder="Public reason for retraction" data-asmreason="${a.id}" style="max-width:300px"><button class="btn danger" data-asmretract="${a.id}">Retract</button></div>` : `<p class="small">Retracted: ${esc(a.retractionReason)}</p>`}
@@ -638,7 +636,10 @@ const accountHtml = () => {
              <p class="muted small">This replaces any codes you have now — the old ones stop working immediately.</p></form>
            <div id="rcout"></div>`
         : `<p class="muted small">Two-factor sign-in isn't on for your account yet. Ask an admin to run <code>cf enroll-totp ${esc(Q.me.username)}</code> — recovery codes are issued with it.</p>`}
-    </div>`;
+    </div>
+    <div class="card" style="max-width:420px"><h3 style="margin-top:0">This session</h3>
+      <button class="btn secondary" id="logout-all-acct">Sign out everywhere</button>
+      <p class="muted small">Ends every session on every device, including this one.</p></div>`;
 };
 function bindAccount() {
   document.getElementById('pwf').onsubmit = (e) => { e.preventDefault(); act('/api/review/password', { current: val('cur'), next: val('nxt') }, 'Password changed'); };
@@ -651,6 +652,8 @@ function bindAccount() {
       showRecoveryCodes(codes);
     } catch (ex) { toast(ex.message); }
   };
+  const loaAcct = document.getElementById('logout-all-acct');
+  if (loaAcct) loaAcct.onclick = async () => { if (confirm('Sign out of every device, including this one?')) { await api('/api/review/logout-all', { method: 'POST' }); location.reload(); } };
 }
 function showRecoveryCodes(codes) {
   const text = codes.join('\n');
