@@ -17,19 +17,29 @@
   <header class="top">
     <a class="brand" href="/console/"><img src="/console/icons/console.svg" alt="" width="28" height="28"><span>Console</span></a>
     <nav class="nav" id="tabs" aria-label="Review sections" hidden>
-      <a href="#alerts" data-nav="alerts">Alerts</a>
-      <a href="#queue" data-nav="queue">Reports</a>
-      <a href="#summaries" data-nav="summaries">Summaries</a>
-      <a href="#resources" data-nav="resources">Resources</a>
-      <a href="#cameras" data-nav="cameras">Cameras</a>
-      <details class="nav-more" id="nav-more">
-        <summary>More</summary>
-        <div class="nav-more-menu">
-          <a href="#dashboard" data-nav="dashboard">Dashboard</a>
+      <details class="nav-group" data-group="review">
+        <summary>Review</summary>
+        <div class="nav-group-menu">
+          <a href="#alerts" data-nav="alerts">Live alerts</a>
+          <a href="#queue" data-nav="queue">Reports</a>
+          <a href="#summaries" data-nav="summaries">Summaries</a>
           <a href="#appeals" data-nav="appeals">Appeals</a>
+        </div>
+      </details>
+      <details class="nav-group" data-group="content">
+        <summary>Content</summary>
+        <div class="nav-group-menu">
+          <a href="#cameras" data-nav="cameras">Cameras</a>
+          <a href="#resources" data-nav="resources">Resources</a>
+        </div>
+      </details>
+      <details class="nav-group" data-group="admin">
+        <summary>Admin</summary>
+        <div class="nav-group-menu">
+          <a href="#dashboard" data-nav="dashboard">Dashboard</a>
           <a href="#admin" data-nav="admin">Account &amp; admin</a>
-          <a href="#security" data-nav="security">Security</a>
           <a href="#status" data-nav="status">Status</a>
+          <a href="#security" data-nav="security">Security</a>
         </div>
       </details>
     </nav>
