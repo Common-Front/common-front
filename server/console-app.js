@@ -70,8 +70,8 @@ function start() {
 async function route() {
   const [tab, id] = location.hash.slice(1).split('/');
   document.querySelectorAll('[data-nav]').forEach((a) => (a.dataset.nav === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
-  const nmore = document.getElementById('nav-more');
-  if (nmore) { nmore.removeAttribute('open'); nmore.classList.toggle('active', ['dashboard', 'appeals', 'admin', 'security', 'status'].includes(tab)); }
+  const groups = { review: ['alerts', 'queue', 'summaries', 'appeals'], content: ['cameras', 'resources'], admin: ['dashboard', 'admin', 'status', 'security'] };
+  document.querySelectorAll('.nav-group').forEach((g) => { g.removeAttribute('open'); g.classList.toggle('active', (groups[g.dataset.group] || []).includes(tab)); });
   try {
     Q = await api('/api/review/queue');
     setPresence(Q.onDutyCount);
